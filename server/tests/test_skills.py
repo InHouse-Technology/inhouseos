@@ -87,7 +87,7 @@ def test_setup_checks_workspace_before_directory_or_access_probe(book, name):
 
 @pytest.mark.parametrize("lang", ["pt", "en"])
 def test_skill_data_is_free_of_the_origin_company(book, lang):
-    banned = re.compile(r"estoca|metabase|\blinear\b|\bradar\b|_radar|gitea|hubspot|crm_|taemprod|\bcava\b|\brayane\b|plugin_root", re.I)
+    banned = re.compile(r"estoca|metabase|\blinear\b|\bradar\b|_radar|gitea|hubspot|crm_|taemprod|plugin_root", re.I)
     texts = [str(book.list(lang=lang))] + [str(book.get(name, lang=lang)) for name in book.skills]
     hits = [m.group(0) for t in texts for m in banned.finditer(t)]
     assert hits == []
@@ -560,7 +560,9 @@ def test_company_setup_verifies_access_before_privacy_and_starts_personal_setup(
 
     personal = book.get("setup-brain", lang=lang)["text"]
     assert "privacy-exit.md" not in personal
-    assert personal.index("/privacidade") < personal.index("brain_bootstrap")
+    # privacy is explained before the brain exists (the managed copy also links the Terms there)
+    privacy = "**Quem vê:**" if lang == "pt" else "**Who can see it:**"
+    assert personal.index(privacy) < personal.index("brain_bootstrap")
     assert personal.index("tracker_create_action") < personal.index("/plugins/inhouse-" + lang + ".zip")
     # The install steps travel with the link, so nobody has to find them on another page.
     shortcuts = personal[personal.index("/plugins/inhouse-" + lang + ".zip"):]

@@ -150,7 +150,7 @@ def test_expires_after_45_days_without_movement(tracker):
 def test_digest_warns_from_30_days_on(tracker):
     soon = action(tracker, "Fechar orcamento")
     later = action(tracker, "Revisar processo")
-    other = run(tracker, "tracker_create_action", {"waiting_on_email": "caio@example.com", "title": "Do Caio"}, BIA)
+    other = run(tracker, "tracker_create_action", {"waiting_on_email": "ciro@example.com", "title": "Do Ciro"}, BIA)
     age(tracker, soon["id"], 38)
     age(tracker, later["id"], 20)
     age(tracker, other["id"], 38)
@@ -163,11 +163,11 @@ def test_digest_lists_stale_actions_for_the_cleanup(tracker):
     """Faxina: paradas de 14 a 29 dias, antes do aviso; a mais antiga primeiro; rodizio de 7 dias."""
     older = action(tracker, "Mapear fornecedores")
     newer = action(tracker, "Revisar politica")
-    fresh = action(tracker, "Responder o Caio")
+    fresh = action(tracker, "Responder o Ciro")
     warned = action(tracker, "Fechar orcamento")
     due = action(tracker, "Entregar relatorio", due_at=(date.today() + timedelta(days=10)).isoformat())
     external = action(tracker, "Aprovacao da conta", waiting_external="TikTok")
-    other = run(tracker, "tracker_create_action", {"waiting_on_email": "caio@example.com", "title": "Do Caio"}, BIA)
+    other = run(tracker, "tracker_create_action", {"waiting_on_email": "ciro@example.com", "title": "Do Ciro"}, BIA)
     for a, days in ((older, 25), (newer, 14), (fresh, 13), (warned, 31), (due, 20), (external, 20), (other, 20)):
         age(tracker, a["id"], days)
 

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 700" width="720" height="700" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 664" width="720" height="664" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif">
   <title id="t">Where your data lives and how requests reach it</title>
-  <desc id="d">Your assistant reads your sources directly with your own login, never through InHouse. The single InHouse connector reaches inhouse.technology, which signs you in and passes each request on, without storing content, through a Cloudflare tunnel to your company's dedicated machine on AWS. There, one InHouseOS container checks who is asking on every call and keeps private second brains, the Playbook with the Compass, and the tracker. Snapshots are copied off the machine to S3.</desc>
+  <desc id="d">Your assistant reads your sources directly with your own login. Through one connector it reaches your company's InHouseOS server over HTTPS, with your login attached. There, one container checks who is asking on every call and keeps private second brains, the Playbook with the Compass, and the tracker. Snapshots are copied off the server.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#44484b"/>
@@ -10,7 +10,7 @@
     </marker>
   </defs>
 
-  <rect x="0.5" y="0.5" width="719" height="699" rx="16" fill="#f6f3ec" stroke="#e3ddd0"/>
+  <rect x="0.5" y="0.5" width="719" height="663" rx="16" fill="#f6f3ec" stroke="#e3ddd0"/>
 
   <!-- the person and their assistant -->
   <rect x="200" y="24" width="320" height="92" rx="10" fill="#fffdf8" stroke="#d4ccbb"/>
@@ -22,56 +22,48 @@
   <path d="M260 116 V150 H165 V192" fill="none" stroke="#c8642c" stroke-width="1.6" marker-end="url(#b)"/>
   <text x="175" y="176" font-size="12" fill="#44484b">reads with your login</text>
 
-  <!-- to the door: the one InHouse connector -->
-  <path d="M460 116 V150 H540 V192" fill="none" stroke="#44484b" stroke-width="1.6" marker-end="url(#a)"/>
-  <text x="530" y="176" text-anchor="end" font-size="12" fill="#44484b">one InHouse connector</text>
-
   <rect x="40" y="196" width="250" height="84" rx="10" fill="#fffdf8" stroke="#d4ccbb"/>
   <text x="165" y="226" text-anchor="middle" font-size="14" font-weight="600" fill="#15181a">Your source connectors</text>
   <text x="165" y="246" text-anchor="middle" font-size="12" fill="#44484b">Slack · email · calendar · docs</text>
-  <text x="165" y="266" text-anchor="middle" font-size="12" font-weight="600" fill="#c8642c">never through InHouse</text>
+  <text x="165" y="266" text-anchor="middle" font-size="12" font-weight="600" fill="#c8642c">never through InHouseOS</text>
 
-  <rect x="400" y="196" width="280" height="84" rx="10" fill="#fffdf8" stroke="#d4ccbb"/>
-  <text x="540" y="226" text-anchor="middle" font-size="14" font-weight="600" fill="#15181a">inhouse.technology</text>
-  <text x="540" y="246" text-anchor="middle" font-size="12" fill="#44484b">sign-in · one MCP door</text>
-  <text x="540" y="266" text-anchor="middle" font-size="12" fill="#44484b">passes requests on, stores no content</text>
+  <!-- to the company's server: the one connector -->
+  <path d="M460 116 V150 H540 V296" fill="none" stroke="#44484b" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="530" y="196" text-anchor="end" font-size="12" fill="#44484b">one connector</text>
+  <text x="530" y="214" text-anchor="end" font-size="12" fill="#44484b">HTTPS · your login attached</text>
 
-  <!-- door to the machine -->
-  <path d="M540 280 V332" fill="none" stroke="#44484b" stroke-width="1.6" marker-end="url(#a)"/>
-  <text x="530" y="312" text-anchor="end" font-size="12" fill="#44484b">Cloudflare tunnel · your login attached</text>
+  <!-- the company's server -->
+  <rect x="40" y="300" width="640" height="252" rx="12" fill="#e3eee7" stroke="#0f4c3a" stroke-width="1.2"/>
+  <text x="60" y="326" font-size="14" font-weight="600" fill="#0f4c3a">Your company's InHouseOS server</text>
+  <text x="60" y="346" font-size="12" fill="#44484b">one per company · run by InHouse or by your own team</text>
 
-  <!-- the company's machine -->
-  <rect x="40" y="336" width="640" height="252" rx="12" fill="#e3eee7" stroke="#0f4c3a" stroke-width="1.2"/>
-  <text x="60" y="362" font-size="14" font-weight="600" fill="#0f4c3a">Your company's machine</text>
-  <text x="60" y="382" font-size="12" fill="#44484b">dedicated to your company · AWS us-east-1 · encrypted disk · no inbound ports</text>
+  <rect x="60" y="360" width="600" height="176" rx="10" fill="#fffdf8" stroke="#d4ccbb"/>
+  <text x="76" y="382" font-size="13" font-weight="600" fill="#15181a">InHouseOS · one container</text>
 
-  <rect x="60" y="396" width="600" height="176" rx="10" fill="#fffdf8" stroke="#d4ccbb"/>
-  <text x="76" y="418" font-size="13" font-weight="600" fill="#15181a">InHouseOS · one container</text>
+  <rect x="210" y="394" width="300" height="44" rx="8" fill="#f6f3ec" stroke="#d4ccbb"/>
+  <text x="360" y="413" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">MCP endpoint</text>
+  <text x="360" y="430" text-anchor="middle" font-size="11.5" fill="#44484b">checks who is asking, on every call</text>
 
-  <rect x="210" y="430" width="300" height="44" rx="8" fill="#f6f3ec" stroke="#d4ccbb"/>
-  <text x="360" y="449" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">MCP endpoint</text>
-  <text x="360" y="466" text-anchor="middle" font-size="11.5" fill="#44484b">checks who is asking, on every call</text>
+  <path d="M360 438 V452 H164 V466" fill="none" stroke="#44484b" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M360 438 V466" fill="none" stroke="#44484b" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M360 438 V452 H556 V466" fill="none" stroke="#44484b" stroke-width="1.4" marker-end="url(#a)"/>
 
-  <path d="M360 474 V488 H164 V502" fill="none" stroke="#44484b" stroke-width="1.4" marker-end="url(#a)"/>
-  <path d="M360 474 V502" fill="none" stroke="#44484b" stroke-width="1.4" marker-end="url(#a)"/>
-  <path d="M360 474 V488 H556 V502" fill="none" stroke="#44484b" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="76" y="470" width="176" height="50" rx="8" fill="#f6f3ec" stroke="#d4ccbb"/>
+  <text x="164" y="491" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">Second brains</text>
+  <text x="164" y="509" text-anchor="middle" font-size="11.5" fill="#44484b">private git repo per person</text>
 
-  <rect x="76" y="506" width="176" height="50" rx="8" fill="#f6f3ec" stroke="#d4ccbb"/>
-  <text x="164" y="527" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">Second brains</text>
-  <text x="164" y="545" text-anchor="middle" font-size="11.5" fill="#44484b">private git repo per person</text>
+  <rect x="272" y="470" width="176" height="50" rx="8" fill="#f6f3ec" stroke="#d4ccbb"/>
+  <text x="360" y="491" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">Playbook + Compass</text>
+  <text x="360" y="509" text-anchor="middle" font-size="11.5" fill="#44484b">company git repo</text>
 
-  <rect x="272" y="506" width="176" height="50" rx="8" fill="#f6f3ec" stroke="#d4ccbb"/>
-  <text x="360" y="527" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">Playbook + Compass</text>
-  <text x="360" y="545" text-anchor="middle" font-size="11.5" fill="#44484b">company git repo</text>
+  <rect x="468" y="470" width="176" height="50" rx="8" fill="#f6f3ec" stroke="#d4ccbb"/>
+  <text x="556" y="491" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">Tracker</text>
+  <text x="556" y="509" text-anchor="middle" font-size="11.5" fill="#44484b">actions · decisions · SQLite</text>
 
-  <rect x="468" y="506" width="176" height="50" rx="8" fill="#f6f3ec" stroke="#d4ccbb"/>
-  <text x="556" y="527" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">Tracker</text>
-  <text x="556" y="545" text-anchor="middle" font-size="11.5" fill="#44484b">actions · decisions · SQLite</text>
-
-  <!-- off the machine -->
-  <path d="M360 588 V626" fill="none" stroke="#44484b" stroke-width="1.6" marker-end="url(#a)"/>
-  <text x="370" y="612" font-size="12" fill="#44484b">copied off the machine</text>
-  <rect x="215" y="630" width="290" height="52" rx="10" fill="#fffdf8" stroke="#d4ccbb"/>
-  <text x="360" y="652" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">Backups</text>
-  <text x="360" y="670" text-anchor="middle" font-size="11.5" fill="#44484b">snapshots in S3, encrypted at rest</text>
+  <!-- off the server -->
+  <path d="M360 552 V590" fill="none" stroke="#44484b" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="370" y="576" font-size="12" fill="#44484b">copied off the server</text>
+  <rect x="215" y="594" width="290" height="52" rx="10" fill="#fffdf8" stroke="#d4ccbb"/>
+  <text x="360" y="616" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">Backups</text>
+  <text x="360" y="634" text-anchor="middle" font-size="11.5" fill="#44484b">scheduled snapshots of all three</text>
 </svg>

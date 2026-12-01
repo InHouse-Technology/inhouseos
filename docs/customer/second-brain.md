@@ -16,7 +16,8 @@ The assistant keeps sources with its notes. It marks uncertain statements and di
 
 Ask: "Show me what you saved about this project and which sources support it."
 
-You can ask the assistant to correct a note or check the evidence. Corrections preserve earlier context. A correction is not an erasure of earlier versions. For removal requests, see [leaving](leaving.md).
+You can ask the assistant to correct a note or check the evidence. Corrections preserve earlier context. A correction is not an erasure of earlier versions.
+
 
 ## Share only an approved item
 

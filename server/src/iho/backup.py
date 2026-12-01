@@ -174,6 +174,8 @@ def export_snapshot(settings: Settings, dest: Path, *, company_export: bool = Fa
         logger.info("snapshot archive input bytes=%d", estimated)
         manifest = {"format": COMPANY_EXPORT_FORMAT if company_export else FORMAT,
                     "version": __version__, "created_at": started_at.isoformat(),
+                    # the image's commit, so a restore can pick a compatible release
+                    "commit": os.environ.get("GIT_COMMIT_SHA") or None,
                     "db": "iho.db" if db_copy.exists() else None, "repos": repos,
                     # An empty memory entry so a server from before Company Memory was removed (which
                     # requires it) can still restore this snapshot. Drop once no such image is in use.

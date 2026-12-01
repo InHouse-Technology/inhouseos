@@ -32,4 +32,5 @@ The default retention setting is 183 days, with expiry by week. Cleanup happens 
 
 Ask: "Show my company's confirmed privacy and departure policy."
 
-See [leaving](leaving.md) for export, deactivation and removal requests. A policy recorded during setup does not itself delete data or run a retention job.
+
+A policy recorded during setup does not itself delete data or run a retention job.

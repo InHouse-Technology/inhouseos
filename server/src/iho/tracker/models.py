@@ -13,7 +13,7 @@ Regras que o modelo carrega:
   movimento, a acao expira (tracker/expiry.py).
 - events e append-only: e o "feito por quem e quando" e tambem onde fica
   registrado que a LLM cobrou e a pessoa nao agiu.
-- papel/cargo NAO vive aqui. Vem do Feedz pelo MCP interno, em tempo de chamada.
+- papel/cargo NAO vive aqui. Vem do diretório de pessoas da empresa, em tempo de chamada.
 """
 from datetime import date, datetime, timezone
 

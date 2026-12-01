@@ -21,7 +21,7 @@ from iho.tracker.tools import CATALOG
 
 ANA = Actor("ana@example.com", "test")
 BIA = Actor("bia@example.com", "test")
-CAIO = Actor("caio@example.com", "test")
+CIRO = Actor("ciro@example.com", "test")
 
 MARK = "SEGREDO-DO-CONTEXTO"
 CONTEXT = f"## Por que\n\nO frete subiu 12% ({MARK}).\n\n- opção A: renegociar\n- opção B: [trocar](https://example.com/b)\n"
@@ -112,30 +112,30 @@ def test_size_limit(tracker):
 
 
 def test_only_who_edits_title_or_question_edits_context(tracker):
-    # acao de Bia para Ana: Caio nao e parte; Ana (quem deve) edita o titulo e o contexto
+    # acao de Bia para Ana: Ciro nao e parte; Ana (quem deve) edita o titulo e o contexto
     a = run(tracker, "tracker_create_action", {"waiting_on_email": ANA.email, "title": "Mandar a planilha",
                                                 "project": None}, BIA)
-    # Caio enxerga a acao pelo projeto, mas nao e quem pediu, deve ou criou: nao edita nenhum dos dois
+    # Ciro enxerga a acao pelo projeto, mas nao e quem pediu, deve ou criou: nao edita nenhum dos dois
     run(tracker, "tracker_create_project", {"slug": "frete", "name": "Frete"}, ANA)
-    run(tracker, "tracker_add_project_member", {"slug": "frete", "email": CAIO.email}, ANA)
+    run(tracker, "tracker_add_project_member", {"slug": "frete", "email": CIRO.email}, ANA)
     run(tracker, "tracker_update_action", {"action_id": a["id"], "project": "frete"}, ANA)
     for field in ("title", "context"):
         with pytest.raises(IhoError) as err:
-            run(tracker, "tracker_update_action", {"action_id": a["id"], field: "outro texto"}, CAIO)
+            run(tracker, "tracker_update_action", {"action_id": a["id"], field: "outro texto"}, CIRO)
         assert err.value.status == 403
     assert run(tracker, "tracker_update_action", {"action_id": a["id"], "context": "Pedido na reunião de segunda."},
                ANA)["context"] == "Pedido na reunião de segunda."
 
-    d = decision(tracker, project="frete")  # Ana decide, Ana pediu; Caio ve pelo projeto
-    assert listed(tracker, "tracker_list_decisions", d["id"], CAIO)
+    d = decision(tracker, project="frete")  # Ana decide, Ana pediu; Ciro ve pelo projeto
+    assert listed(tracker, "tracker_list_decisions", d["id"], CIRO)
     for field in ("question", "context"):
         with pytest.raises(IhoError) as err:
-            run(tracker, "tracker_update_decision", {"decision_id": d["id"], field: "outro texto"}, CAIO)
+            run(tracker, "tracker_update_decision", {"decision_id": d["id"], field: "outro texto"}, CIRO)
         assert err.value.status == 403
-    # quem decide passa a ser Caio: agora ele edita os dois
-    run(tracker, "tracker_update_decision", {"decision_id": d["id"], "decider_email": CAIO.email})
+    # quem decide passa a ser Ciro: agora ele edita os dois
+    run(tracker, "tracker_update_decision", {"decision_id": d["id"], "decider_email": CIRO.email})
     assert run(tracker, "tracker_update_decision", {"decision_id": d["id"], "context": "Cotação nova chegou."},
-               CAIO)["context"] == "Cotação nova chegou."
+               CIRO)["context"] == "Cotação nova chegou."
 
     # fechada nao se edita, contexto incluido (como o titulo)
     run(tracker, "tracker_close_action", {"action_id": a["id"], "evidence": "https://example.com/feito"}, ANA)
@@ -154,14 +154,14 @@ def test_visibility_follows_the_item(tracker):
     seen = run(tracker, "tracker_list_decisions", {"include_context": True}, BIA)["items"]
     assert [d["id"] for d in seen] == [public["id"]] and seen[0]["context"] == "Duas cotações."
     assert MARK not in json.dumps(seen, ensure_ascii=False)
-    assert not run(tracker, "tracker_list_decisions", {"include_context": True, "status": "all"}, CAIO)["items"]
+    assert not run(tracker, "tracker_list_decisions", {"include_context": True, "status": "all"}, CIRO)["items"]
     with pytest.raises(IhoError) as err:
         run(tracker, "tracker_update_decision", {"decision_id": private["id"], "context": "x"}, BIA)
     assert err.value.status == 404
 
     # acao: quem nao e parte nem do projeto nao ve, nem com include_context
     a = action(tracker, context=CONTEXT)
-    assert listed(tracker, "tracker_list_actions", a["id"], CAIO, include_context=True, status="all") is None
+    assert listed(tracker, "tracker_list_actions", a["id"], CIRO, include_context=True, status="all") is None
     assert listed(tracker, "tracker_list_actions", a["id"], BIA, include_context=True)["context"] == CONTEXT.strip("\n")
 
 
@@ -260,7 +260,7 @@ def test_item_page_api_returns_text_and_safe_html(tracker, client):
 
 
 def test_item_page_hides_context_of_an_invisible_decision(tracker, monkeypatch):
-    monkeypatch.setattr(tracker_settings, "local_auth_mock_email", CAIO.email)
+    monkeypatch.setattr(tracker_settings, "local_auth_mock_email", CIRO.email)
     monkeypatch.setattr(tracker_settings, "app_env", "test")
     d = decision(tracker, visibility="private", context=CONTEXT)
     app = FastAPI()

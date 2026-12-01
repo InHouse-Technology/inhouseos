@@ -9,11 +9,23 @@ With self-hosting, your company operates the server, sign-in, HTTPS, updates and
 ## What you need
 
 - A Linux host with at least 1 vCPU, 1 GiB RAM (2 GiB recommended), 10 GiB disk and 5 GiB free for Docker. Allow more space for company data and backups.
-- Bash, git, curl, Python 3, Docker and Docker Compose v2. Your installation user must be able to run `docker info` and `docker compose version`.
+- Bash, git, curl, Python 3.9 or later, Docker and Docker Compose 2.24 or later. Your installation user must be able to run `docker info` and `docker compose version`.
 - For rootless Docker, enable linger so the service survives logout and reboot. The installer reports required host changes, including permission to bind ports 80/443 when using Caddy.
 - Outbound access to download images, reach your sign-in provider and obtain HTTPS. Choose a hostname you control, such as `os.example.com`.
-- Permission to create a login app in Google Workspace or your company's OpenID Connect provider.
+- Permission to create a login app in your company's OpenID Connect provider, such as Google Workspace, Microsoft Entra ID, Okta, Keycloak or Authentik.
 - A backup destination and a separate way to copy snapshots off the server.
+
+### Prepare the server
+
+On Ubuntu 24.04, the packages from the distribution meet these versions (Docker 29, Compose 2.40, Python 3.12). This was tested on a 1 GiB ARM machine:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose-v2 git curl python3
+sudo usermod -aG docker "$USER"
+```
+
+Log out and back in so the `docker` group applies, then check that `docker info` and `docker compose version` work without `sudo`. On other distributions, install Docker Engine and the Compose plugin from Docker's documentation.
 
 ## Install
 
@@ -59,9 +71,24 @@ The installer builds the server image from the checkout. Company data lives in t
 
 ## Choose sign-in
 
-Both direct sign-in options use your company's own login app. Register the exact callback `https://os.example.com/oauth/callback`, replacing the hostname with yours.
+Claude's remote connector signs in with OAuth. The InHouseOS server is that OAuth server: when someone connects, it sends them to your company's login provider and admits them by the e-mail address the provider returns. Any OpenID Connect provider with discovery works; Google Workspace has a shortcut. Register the exact callback `https://os.example.com/oauth/callback`, replacing the hostname with yours.
 
 `ADMIN_EMAILS` names the instance admins. `ALLOWED_DOMAINS` admits verified email addresses from those domains; `ALLOWED_EMAILS` adds individual addresses from other domains. Lists are comma-separated. Every admin must also be admitted by one of these lists. The login provider's audience restrictions still apply.
+
+### Your OpenID Connect provider
+
+Use `AUTH_PROVIDER=oidc` for Microsoft Entra ID, Okta, Keycloak, Authentik or any other provider with discovery. Create a confidential web client with scopes `openid email profile`, then set:
+
+```ini
+AUTH_PROVIDER=oidc
+OIDC_ISSUER=https://login.example.com
+OIDC_CLIENT_ID=your-client-id
+OIDC_CLIENT_SECRET_FILE=/home/ubuntu/iho-client-secret
+```
+
+Use the provider's HTTPS issuer URL. Its `/.well-known/openid-configuration` endpoint must answer. Keep the admin and admission lists configured. See [server settings and authentication](../server/README.md#settings) for details.
+
+The provider must send `email_verified: true`; a login without it is refused. If your provider does not send the claim at all and every address in its directory is set by your admins, add `IHO_OIDC_TRUST_MISSING_EMAIL_VERIFIED=true` to `server/.env` and run `./install.sh --apply`. An explicit `email_verified: false` is always refused.
 
 ### Google Workspace
 
@@ -71,20 +98,7 @@ Use `AUTH_PROVIDER=google`. Create an internal OAuth web application for your Wo
 ./install.sh guide google --host os.example.com
 ```
 
-Put the client ID in `OIDC_CLIENT_ID` and the secret-file path in `OIDC_CLIENT_SECRET_FILE`. An internal Google app admits only your Workspace. With Google, the Workspace domain must also be allowed.
-
-### Another OpenID Connect provider
-
-Use `AUTH_PROVIDER=oidc` for your company's own OpenID Connect login app. Create a confidential web client with scopes `openid email profile`. Replace the Google settings with:
-
-```ini
-AUTH_PROVIDER=oidc
-OIDC_ISSUER=https://login.example.com
-OIDC_CLIENT_ID=your-client-id
-OIDC_CLIENT_SECRET_FILE=/home/ubuntu/iho-client-secret
-```
-
-Use the provider's HTTPS issuer URL. Its `/.well-known/openid-configuration` endpoint must answer. Register the same callback as above and keep the admin and admission lists configured. See [server settings and authentication](../server/README.md#settings) for details.
+Put the client ID in `OIDC_CLIENT_ID` and the secret-file path in `OIDC_CLIENT_SECRET_FILE`. An internal Google app admits only your Workspace. With Google, the Workspace domain must also be allowed, and Google must report the address as verified.
 
 InHouse can connect a self-hosted instance to the inhouse.technology sign-in and connector under an Enterprise agreement.
 
@@ -133,7 +147,7 @@ An optional MCP gateway door is also available and is documented in [server/READ
 
 Expect a completed installation, a running commit matching the checkout, healthy service and a successful backup. Smoke checks transport and authentication plumbing; it does not prove that a real person can sign in.
 
-In Claude's connector settings, add `https://os.example.com/mcp` and sign in with an admitted company account. Ask the assistant to call `iho_whoami` and confirm the company, account and admin permissions.
+In Claude's connector settings, add `https://os.example.com/mcp` and sign in with an admitted company account. This guide covers Claude. The inhouse.technology plugin for ChatGPT and Codex connects to the managed service; connecting ChatGPT directly to your own server is not documented in this release. Ask the assistant to call `iho_whoami` and confirm the company, account and admin permissions.
 
 An admin runs `setup-os` once for the company. Each person, including the admin, runs `setup-brain` and opens their first daily brief. Follow the chat steps in [Get started](customer/get-started.md), using your instance URL above for the connection.
 
@@ -160,7 +174,9 @@ Snapshots exclude provider credentials, server environment, tunnel configuration
 
 Prepare the destination using the installation steps above, with a compatible server version. Configure its sign-in, HTTPS and backups separately. Do not start people's onboarding before restoring. Agree on a final write window for a move so later source writes are not lost.
 
-Check the archive's `manifest.json`: import accepts `iho-snapshot/1` and `iho-snapshot/2`. A company export or outer archive is not automatically a restorable snapshot. The manifest records the source version.
+Personal brains come back only from a snapshot less than 30 days old, and never for people deactivated since it was taken. An older snapshot restores the tracker, the Playbook and the Compass without any personal brain. This is deliberate: a personal brain is deleted 30 days after its owner is deactivated, and an old backup must not bring it back.
+
+Check the archive's `manifest.json`: import accepts `iho-snapshot/1` and `iho-snapshot/2`. It records the release commit the snapshot came from. A company export or outer archive is not automatically a restorable snapshot. The manifest records the source version.
 
 Copy the snapshot securely into the destination's configured backup folder. It must be readable by container uid 10001, and the folder must be traversable by that user. From the destination checkout, stop the server and import using the installed container's image, environment and volumes:
 
@@ -213,7 +229,7 @@ Report mode changes nothing. The doctor checks installation state, commit drift,
 
 ## Uninstall or leave
 
-Before stopping the service, take a final snapshot, copy it off-host and verify it. For migration, also verify the destination before retiring the source. Each person can request `brain_download_link` while authorized to download their own saved brain files; that download is not a full instance snapshot or complete history. See [personal exports](customer/leaving.md#export-your-personal-brain).
+Before stopping the service, take a final snapshot, copy it off-host and verify it. For migration, also verify the destination before retiring the source. Each person can request `brain_download_link` while authorized to download their own saved brain files; that download is not a full instance snapshot or complete history.
 
 There is no installer uninstall command. Stop the server with `docker stop iho`, then remove the deployment's containers using your Docker administration tools: `iho`, and `iho-caddy` or `iho-cloudflared` when used. Remove the public route and login app when no longer needed.
 

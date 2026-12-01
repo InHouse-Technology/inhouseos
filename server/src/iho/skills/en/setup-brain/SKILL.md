@@ -27,16 +27,11 @@ lines:
   sex life, union membership, biometrics and personal finances (rules in brain.md).
   1:1s, HR and pay are marked sensitive and never go up to the company.
 - **Who can see it:** nobody in the company, admins included, through the service. Only
-  they can download the brain or promote non-sensitive work items, one at a time. On
-  InHouseOS hosted by inhouse.technology, the inhouse.technology team has technical access to the machine and
-  the backups, only for support the company asks for, security or legal requirements,
-  and every access is logged for the admins (Terms of Use, 8.3).
+  they can download the brain or promote non-sensitive work items, one at a time.
 - **How to delete:** at any time they can ask the agent to delete a page or a source; the
   file leaves the brain, and the brain's version history keeps the earlier copy until the
   brain is deleted. When they leave the company and their access is deactivated, the brain
   is deleted after 30 days.
-Link the [Privacy Policy](https://inhouse.technology/privacidade?lang=en) and the
-[Terms of Use](https://inhouse.technology/termos?lang=en).
 
 Ask whether they agree to go ahead on these terms. Continue only on an explicit yes.
 Answer any questions. If they do not agree, stop without creating the brain or reading

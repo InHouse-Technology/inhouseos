@@ -71,8 +71,8 @@ COMPANY = {
     ".gitignore": "x\n",
     "raw/chat/thread-1.md": "fonte-crua-da-empresa\n",
     "wiki/compass.md": "---\nversion: 2026-11-18.1\n---\n# Compass\n\nPrioridade: clientes.\n",
-    "wiki/processes/compras.md": "# Compras\n\nVer o [compass](../compass.md) e [[pessoas/victor]].\n",
-    "pessoas/victor.md": "# Victor\n",
+    "wiki/processes/compras.md": "# Compras\n\nVer o [compass](../compass.md) e [[pessoas/davi]].\n",
+    "pessoas/davi.md": "# Davi\n",
     "projetos/sunset-kafka.md": ("---\nowner: ana@example.com\n---\n# Sunset do Kafka\n\n"
                                 "Ver [[wiki/compass]] e [[raw/chat/thread-1]].\n\n| a | b |\n|---|---|\n| 1 | 2 |\n"),
     "decisoes/2026-11-01-a.md": "# Decisão A\n\nUsar [[projetos/sunset-kafka|o projeto]].\n",
@@ -129,7 +129,7 @@ def test_company_brain_pages_links_backlinks_and_search(site):
     assert 'href="/b/company/decisoes/2026-11-01-a.md"' in body  # backlink, "Citada em"
 
     compras = main_of(httpx.get(f"{base}/b/company/wiki/processes/compras.md", cookies=jar))
-    assert 'href="/b/company/wiki/compass.md">compass</a>' in compras and 'href="/b/company/pessoas/victor.md"' in compras
+    assert 'href="/b/company/wiki/compass.md">compass</a>' in compras and 'href="/b/company/pessoas/davi.md"' in compras
 
     # without .md and a folder without / are redirected to the canonical address
     r = httpx.get(f"{base}/b/company/wiki/compass", cookies=jar)
@@ -311,10 +311,10 @@ def test_links_resolve_to_shown_pages_only():
 
 
 def test_company_links_from_the_root():
-    pages = ("index.md", "wiki/compass.md", "pessoas/victor.md", "projetos/x.md")
-    out = _render("[[wiki/compass]] [[pessoas/victor]] [up](../index.md) [w](../wiki/) [[raw/a]]",
+    pages = ("index.md", "wiki/compass.md", "pessoas/davi.md", "projetos/x.md")
+    out = _render("[[wiki/compass]] [[pessoas/davi]] [up](../index.md) [w](../wiki/) [[raw/a]]",
                   here="projetos/x.md", brain="company", base="", pages=pages)
-    assert 'href="/b/company/wiki/compass.md"' in out and 'href="/b/company/pessoas/victor.md"' in out
+    assert 'href="/b/company/wiki/compass.md"' in out and 'href="/b/company/pessoas/davi.md"' in out
     assert 'href="/b/company/index.md"' in out and 'href="/b/company/wiki/"' in out
     assert ">fonte</span>" in out
 
@@ -353,9 +353,9 @@ Toda LLM lê esta tabela antes de priorizar.
 
 | Peso | Projeto ou tema | Slug no tracker | Dono | Por que agora |
 |---|---|---|---|---|
-| 3 | Inventário | `inventario` | @mariana | Maior alavanca de **retenção** |
-| 3 | Marketplace | `marketplace` | @matheus | Receita de curto prazo |
-| 2 | Gestor de contratos | `gestor-de-contratos` | @matheus | Pipeline do jurídico |
+| 3 | Inventário | `inventario` | @luma | Maior alavanca de **retenção** |
+| 3 | Marketplace | `marketplace` | @rui | Receita de curto prazo |
+| 2 | Gestor de contratos | `gestor-de-contratos` | @rui | Pipeline do jurídico |
 | 1 | Playbook B2B | sem slug | @icaro | Base padronizada |
 | 2 | | | | |
 
@@ -379,7 +379,7 @@ def test_compass_screen(site):
     weights = body.split('<div class="weights">')[1].split('<article class="page compass-doc">')[0]
     w3, w2, w1 = (weights.split(f'<section class="weight w{w}">')[1].split("</section>")[0] for w in (3, 2, 1))
     assert "Inventário" in w3 and "Marketplace" in w3 and '<span class="count">2</span>' in w3
-    assert "<code>inventario</code>" in w3 and "<strong>retenção</strong>" in w3 and "@mariana" in w3
+    assert "<code>inventario</code>" in w3 and "<strong>retenção</strong>" in w3 and "@luma" in w3
     assert '<span class="tag none">Fora do tracker</span>' in w3 and 'href="/p/' not in w3  # no such project yet
     assert "Gestor de contratos" in w2 and '<span class="count">1</span>' in w2  # the empty template row is skipped
     assert "Playbook B2B" in w1 and 'href="/p/' not in w1                       # no slug, no link

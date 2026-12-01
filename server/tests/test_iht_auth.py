@@ -131,6 +131,32 @@ def test_iht_mode_browser_login_is_iht_membership(tmp_path, provider):
         oauth.admit({"email": "robot@agents.iho", "email_verified": True})
 
 
+@pytest.mark.parametrize("trust", [False, True])
+def test_oidc_login_needs_a_verified_email(tmp_path, trust):
+    """Generic OIDC: email_verified must be true. A missing claim passes only when the operator trusts the
+    provider's directory (IHO_OIDC_TRUST_MISSING_EMAIL_VERIFIED); an explicit false never does."""
+    s = settings(tmp_path, auth_mode="standalone", oidc_provider="oidc", oidc_issuer="https://login.example.com",
+                 oidc_client_id="client", oidc_client_secret="secret", oidc_trust_missing_email_verified=trust)
+    oauth = OAuthProvider(s, s.db_path)
+    assert oauth.admit({"email": "ana@example.com", "email_verified": True}) == "ana@example.com"
+    assert oauth.admit({"email": "ana@example.com", "email_verified": "true"}) == "ana@example.com"
+    for refused in (False, "false", "", 0):
+        with pytest.raises(LoginRefused, match="not verified"):
+            oauth.admit({"email": "ana@example.com", "email_verified": refused})
+    if trust:
+        assert oauth.admit({"email": "ana@example.com"}) == "ana@example.com"
+    else:
+        with pytest.raises(LoginRefused, match="not verified"):
+            oauth.admit({"email": "ana@example.com"})
+
+
+def test_google_login_never_trusts_a_missing_claim(tmp_path):
+    s = settings(tmp_path, auth_mode="standalone", oidc_provider="google", oidc_client_id="client",
+                 oidc_client_secret="secret", oidc_trust_missing_email_verified=True)
+    with pytest.raises(LoginRefused, match="not verified"):
+        OAuthProvider(s, s.db_path).admit({"email": "ana@example.com", "hd": "example.com"})
+
+
 def test_cache_rotation_and_expiry(tmp_path, keys, monkeypatch):
     calls = []
     async def fetch(url):

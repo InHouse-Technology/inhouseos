@@ -27,16 +27,11 @@ poucas linhas:
   religião, vida sexual, sindicato, biometria e finanças pessoais (regras em brain.md).
   1:1, RH e remuneração ficam marcados como sensíveis e nunca sobem para a empresa.
 - **Quem vê:** ninguém da empresa, nem os admins, pelo serviço. Só ela baixa o brain ou
-  promove itens profissionais não sensíveis, um a um. No InHouseOS hospedado pelo
-  inhouse.technology, a equipe do inhouse.technology tem acesso técnico à máquina e aos backups, só para
-  suporte a pedido da empresa, segurança ou exigência legal, e cada acesso fica
-  registrado para os admins (Termos de Uso, 8.3).
+  promove itens profissionais não sensíveis, um a um.
 - **Como apagar:** a qualquer momento ela pede ao agente para apagar uma página ou uma
   fonte; o arquivo sai do brain, e o histórico de versões do brain guarda o anterior até
   o brain ser excluído. Quando ela sai da empresa e o acesso é desativado, o brain é
   apagado depois de 30 dias.
-Inclua a [Política de Privacidade](https://inhouse.technology/privacidade?lang=pt)
-e os [Termos de Uso](https://inhouse.technology/termos?lang=pt).
 
 Pergunte se ela concorda em seguir assim. Só continue com um sim explícito. Responda às
 dúvidas que aparecerem. Se ela não concordar, pare sem criar o brain nem ler fontes e diga

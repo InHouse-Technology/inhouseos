@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     oidc_issuer: str = "https://accounts.google.com"
     oidc_client_id: str = ""
     oidc_client_secret: str = ""
+    # A login needs the provider to vouch for the e-mail: email_verified true. Some company directories (an
+    # Authentik or Keycloak whose admins set every address) do not send the claim at all; true accepts a missing
+    # claim from them. An explicit false is always refused, and Google always needs true.
+    oidc_trust_missing_email_verified: bool = False
     allowed_domains: str = ""  # comma list: who signs in with a verified company e-mail
     allowed_emails: str = ""  # comma list: invited people from outside those domains
     # DCR is open (claude.ai needs it); only these hosts may receive codes, so a random site cannot

@@ -8,9 +8,9 @@ from iho.errors import IhoError
 from iho.tracker.expiry import run_expiry
 from iho.tracker.service import Tracker
 
-ANA = Actor("ana@example.com", "test")  # lidera bia e caio
+ANA = Actor("ana@example.com", "test")  # lidera bia e ciro
 BIA = Actor("bia@example.com", "test")
-CAIO = Actor("caio@example.com", "test")
+CIRO = Actor("ciro@example.com", "test")
 DORA = Actor("dora@example.com", "test")  # C-level
 
 
@@ -20,7 +20,7 @@ def tracker(tmp_path):
     with tracker.engine.begin() as db:
         for email, manager, area, c_level in (("ana@example.com", "dora@example.com", "Operações", 0),
                                               ("bia@example.com", "ana@example.com", "Operações", 0),
-                                              ("caio@example.com", "ana@example.com", "Operações", 0),
+                                              ("ciro@example.com", "ana@example.com", "Operações", 0),
                                               ("dora@example.com", None, "Diretoria", 1),
                                               ("eva@example.com", "dora@example.com", "Vendas", 0)):
             db.exec_driver_sql("INSERT INTO org_people (email, area, manager_email, c_level, source, seen_at) "
@@ -61,7 +61,7 @@ def test_snapshot_items_to_review_and_the_rate(tracker):
     about = owed(tracker, "Atualizar o contrato")
     set_dates(tracker, about["id"], asked=35, moved=35)  # expira em 10 dias
     late = owed(tracker, "Mandar o relatorio", due_at=(date.today() - timedelta(days=2)).isoformat())
-    waits = owed(tracker, "Do Caio", to="caio@example.com")  # bia espera: nao e dela
+    waits = owed(tracker, "Do Ciro", to="ciro@example.com")  # bia espera: nao e dela
 
     done = owed(tracker, "Pronta")
     close(tracker, done, evidence="entregue na thread")
@@ -104,7 +104,7 @@ def test_snapshot_items_to_review_and_the_rate(tracker):
 def test_who_sees_what(tracker):
     a = owed(tracker, "Da Bia")
     set_dates(tracker, a["id"], asked=40, moved=5)
-    owed(tracker, "Do Caio", by=CAIO, to="caio@example.com")
+    owed(tracker, "Do Ciro", by=CIRO, to="ciro@example.com")
     owed(tracker, "Da Eva", by=DORA, to="eva@example.com")
 
     team = run(tracker, "tracker_review", {"scope": "time"}, ANA)

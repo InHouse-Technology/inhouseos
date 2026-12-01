@@ -70,7 +70,7 @@ def test_last_week_below_the_goal_shows_only_on_the_first_business_day(db):
     monday = adoption.compute(db, p, D("2026-11-23"))
     assert monday.last_week.met is False
     assert adoption.summary_line(monday) == "Pacote do dia na semana passada: 2 de 4 dias uteis, abaixo da meta de 3"
-    p2 = person(db, ["2026-11-16", "2026-11-17", "2026-11-23", "2026-11-24"], email="caio@example.com")
+    p2 = person(db, ["2026-11-16", "2026-11-17", "2026-11-23", "2026-11-24"], email="ciro@example.com")
     assert adoption.summary_line(adoption.compute(db, p2, D("2026-11-24"))) is None
 
 

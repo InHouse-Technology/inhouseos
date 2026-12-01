@@ -28,4 +28,5 @@ For a decision, the assistant first makes sure it is recorded in the tracker, th
 
 Raw meetings, threads and emails are not promoted. Sensitive material is excluded by the procedure. Shared sources must be accessible or described without linking to your private brain. Publication permission alone does not replace consent.
 
-Once published, the item is readable by active members. Do not approve publication of anything you need to keep private. For departure and removal questions, see [leaving](leaving.md).
+Once published, the item is readable by active members. Do not approve publication of anything you need to keep private.
+

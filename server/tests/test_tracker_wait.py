@@ -113,11 +113,11 @@ def test_wakes_up_on_an_event_and_the_cursor_skips_it_next_time(wait_server):
 def test_only_items_the_person_is_a_party_to(tmp_path):
     tracker = Tracker(tmp_path / "t.db")
     db = tracker_db.SessionLocal()
-    ana, bia, caio = (Person(email=e) for e in ("ana@example.com", "bia@example.com", "caio@example.com"))
-    db.add_all([ana, bia, caio])
+    ana, bia, ciro = (Person(email=e) for e in ("ana@example.com", "bia@example.com", "ciro@example.com"))
+    db.add_all([ana, bia, ciro])
     db.flush()
     today = date.today()
-    theirs = Action(requester_id=bia.id, waiting_on_id=caio.id, title="Entre Bia e Caio", asked_at=today,
+    theirs = Action(requester_id=bia.id, waiting_on_id=ciro.id, title="Entre Bia e Ciro", asked_at=today,
                     last_bump_at=today, created_by_id=bia.id)
     mine = Action(requester_id=bia.id, waiting_on_id=ana.id, title="Para a Ana", asked_at=today,
                   last_bump_at=today, created_by_id=bia.id)

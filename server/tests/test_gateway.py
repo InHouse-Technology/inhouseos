@@ -109,8 +109,8 @@ def test_roles_and_reports_are_optional(tmp_path, keys):
     plain = verify(s, keys[0], signed(keys[0]))
     assert plain.roles == [] and plain.reports is None
     full = verify(s, keys[0], signed(keys[0], roles=["leadership", "c_level", "owner"],
-                                     reports=["Caio@example.com ", "dani@example.com"]))
-    assert full.roles == ["c_level", "leadership"] and full.reports == ["caio@example.com", "dani@example.com"]
+                                     reports=["Ciro@example.com ", "dani@example.com"]))
+    assert full.roles == ["c_level", "leadership"] and full.reports == ["ciro@example.com", "dani@example.com"]
     assert verify(s, keys[0], signed(keys[0], reports=[])).reports == []
 
 
@@ -304,29 +304,29 @@ def test_tracker_team_comes_from_the_company_org_chart_not_the_token(provider, k
                 return await client.post(f"{PREFIX}/tools/{name}/execute", json={"arguments": args},
                                          headers=bearer(keys[0], sub=sub, **extra))
             assert (await call("brain_bootstrap", {"brain": "company"}, "ana@example.com")).status_code == 200
-            assert (await call("tracker_digest", {}, "caio@example.com")).status_code == 200
-            absence = {"email": "caio@example.com", "start": "2026-11-09", "reason": "em campo: cliente"}
+            assert (await call("tracker_digest", {}, "ciro@example.com")).status_code == 200
+            absence = {"email": "ciro@example.com", "start": "2026-11-09", "reason": "em campo: cliente"}
             # a gateway claim no longer makes anyone a manager
-            lead = {"roles": ["leadership"], "reports": ["caio@example.com"]}
+            lead = {"roles": ["leadership"], "reports": ["ciro@example.com"]}
             assert (await call("tracker_add_absence", absence, "bia@example.com", **lead)).status_code == 403
-            # caio names bia; pending gives her nothing yet
+            # ciro names bia; pending gives her nothing yet
             mine = await call("org_set_me", {"title": "SDR", "area": "Vendas", "manager_email": "bia@example.com"},
-                              "caio@example.com")
+                              "ciro@example.com")
             assert mine.status_code == 200, mine.text
             assert mine.json()["result"]["manager_pending"] is True
             assert (await call("tracker_add_absence", absence, "bia@example.com")).status_code == 403
             pending = (await call("org_pending", {}, "bia@example.com")).json()["result"]["pending"]
-            assert [p["email"] for p in pending] == ["caio@example.com"]
-            refused = await call("org_confirm_report", {"email": "caio@example.com", "confirm": True}, "eva@example.com")
+            assert [p["email"] for p in pending] == ["ciro@example.com"]
+            refused = await call("org_confirm_report", {"email": "ciro@example.com", "confirm": True}, "eva@example.com")
             assert refused.status_code == 404 and refused.json()["error"]["code"] == "not_your_report"
-            ok = await call("org_confirm_report", {"email": "caio@example.com", "confirm": True}, "bia@example.com")
+            ok = await call("org_confirm_report", {"email": "ciro@example.com", "confirm": True}, "bia@example.com")
             assert ok.status_code == 200 and ok.json()["result"]["row"]["manager_status"] == "confirmado"
             added = await call("tracker_add_absence", absence, "bia@example.com")
             assert added.status_code == 200, added.text
             seen = await call("tracker_adoption", {}, "bia@example.com")
-            assert {p["person"]["email"] for p in seen.json()["result"]["items"]} == {"bia@example.com", "caio@example.com"}
+            assert {p["person"]["email"] for p in seen.json()["result"]["items"]} == {"bia@example.com", "ciro@example.com"}
             team = (await call("tracker_team_stuck", {}, "bia@example.com")).json()["result"]
-            assert "caio@example.com" in json.dumps(team) and team["org"]["source"] == "brain"
+            assert "ciro@example.com" in json.dumps(team) and team["org"]["source"] == "brain"
             # a manager with no name in the tracker gets the org chart's
             await call("org_set_me", {"title": "Head", "area": "Vendas", "name": "Bia Lima",
                                       "manager_email": "eva@example.com"}, "bia@example.com")
@@ -341,17 +341,17 @@ def test_tracker_team_comes_from_the_company_org_chart_not_the_token(provider, k
                                                org["result"]["head"], "files": [{"path": "wiki/org.md", "content": text}]},
                                 "ana@example.com")
             assert edited.status_code == 200, edited.text
-            other = await call("tracker_team_stuck", {"gestor": "caio@example.com"}, "eva@example.com")
+            other = await call("tracker_team_stuck", {"gestor": "ciro@example.com"}, "eva@example.com")
             assert other.status_code == 200, other.text
             assert {"email": "bia@example.com", "name": "Bia Lima"} in other.json()["result"]["gestores"]
-            # caio moves to another manager: bia stops seeing him at once, eva only after confirming
+            # ciro moves to another manager: bia stops seeing him at once, eva only after confirming
             await call("org_set_me", {"title": "SDR", "area": "Vendas", "manager_email": "eva@example.com"},
-                       "caio@example.com")
+                       "ciro@example.com")
             assert (await call("tracker_add_absence", absence, "bia@example.com")).status_code == 403
             assert (await call("tracker_add_absence", absence, "eva@example.com")).status_code == 403
             # nobody else's row, and agents have no row of their own
             org = (await call("brain_read", {"path": "wiki/org.md", "brain": "company"}, "ana@example.com")).json()
-            assert org["result"]["content"].count("caio@example.com |") == 1
+            assert org["result"]["content"].count("ciro@example.com |") == 1
     asyncio.run(check())
 
 
@@ -391,13 +391,13 @@ def test_compass_and_tracker_c_level_come_from_the_org_chart_and_published_edito
             assert changed.status_code == 200 and changed.json()["result"]["priority"] == 1
             assert (await call("tracker_update_project", {"slug": "direction", "priority": 3},
                                sub="dani@example.com", roles=["c_level"])).status_code == 403
-            editors = "---\neditors: [caio@example.com]\n---\n# Named editor"
+            editors = "---\neditors: [ciro@example.com]\n---\n# Named editor"
             assert (await call("os_set_compass", {"text": editors, "base_head": head},
                                sub="bia@example.com")).status_code == 200
-            who = (await call("iho_whoami", sub="caio@example.com")).json()["result"]
+            who = (await call("iho_whoami", sub="ciro@example.com")).json()["result"]
             assert who["admin"] is False and who["compass_editor"] is True
             assert (await call("tracker_update_project", {"slug": "direction", "priority": 3},
-                               sub="caio@example.com")).status_code == 200
+                               sub="ciro@example.com")).status_code == 200
     asyncio.run(check())
 
 
@@ -574,15 +574,15 @@ def test_org_chart_whoami_and_an_org_reader_token(tmp_path, keys):
             assert empty == {"source": "wiki/org.md", "head": None, "people": [], "count": 0, "configured": False}
             assert (await call("brain_bootstrap", {"brain": "company"})).status_code == 200
             await call("org_set_me", {"title": "SDR", "area": "Vendas", "manager_email": "bia@example.com"},
-                       sub="caio@example.com")
+                       sub="ciro@example.com")
             await call("org_set_me", {"title": "Head", "area": "Vendas", "name": "Bia"}, sub="bia@example.com")
             await call("org_set_me", {"title": "AE", "area": "Vendas", "manager_email": "bia@example.com"},
                        sub="dani@example.com")
-            await call("org_confirm_report", {"email": "caio@example.com", "confirm": True}, sub="bia@example.com")
+            await call("org_confirm_report", {"email": "ciro@example.com", "confirm": True}, sub="bia@example.com")
             chart = (await call("org_chart", sub="guest@outside.test")).json()["result"]
             rows = {p["email"]: p for p in chart["people"]}
             assert chart["configured"] is True and chart["count"] == 3 and chart["head"]
-            assert rows["caio@example.com"]["manager_email"] == "bia@example.com"
+            assert rows["ciro@example.com"]["manager_email"] == "bia@example.com"
             assert rows["dani@example.com"]["manager_email"] is None  # pending counts nowhere
             assert rows["dani@example.com"]["manager_pending"] == "bia@example.com"
             assert rows["bia@example.com"] | {} == {"email": "bia@example.com", "name": "Bia", "title": "Head",
@@ -590,13 +590,13 @@ def test_org_chart_whoami_and_an_org_reader_token(tmp_path, keys):
                                                    "manager_pending": None, "c_level": False}
             # whoami carries the org chart's roles, never the token's
             bia = (await call("iho_whoami", sub="bia@example.com", roles=["c_level"])).json()["result"]
-            assert bia["roles"] == ["leadership"] and bia["reports"] == ["caio@example.com"]
+            assert bia["roles"] == ["leadership"] and bia["reports"] == ["ciro@example.com"]
             assert bia["manager_email"] is None
-            caio = (await call("iho_whoami", sub="caio@example.com")).json()["result"]
-            assert caio["roles"] == [] and caio["reports"] == [] and caio["manager_email"] == "bia@example.com"
+            ciro = (await call("iho_whoami", sub="ciro@example.com")).json()["result"]
+            assert ciro["roles"] == [] and ciro["reports"] == [] and ciro["manager_email"] == "bia@example.com"
             # a deactivated person leaves the chart and nobody's reports
-            Deactivations(s.db_path).add("caio@example.com", by="ana@example.com", reason="saiu")
-            assert "caio@example.com" not in {p["email"] for p in (await call("org_chart")).json()["result"]["people"]}
+            Deactivations(s.db_path).add("ciro@example.com", by="ana@example.com", reason="saiu")
+            assert "ciro@example.com" not in {p["email"] for p in (await call("org_chart")).json()["result"]["people"]}
             assert (await call("iho_whoami", sub="bia@example.com")).json()["result"]["roles"] == []
 
             # another app's actor token reads the org chart and nothing else
@@ -616,7 +616,7 @@ def test_org_chart_whoami_and_an_org_reader_token(tmp_path, keys):
                 assert (await call("org_chart", **claims)).status_code == 401
             # a refused or deactivated person stays refused through a reader token too
             assert (await call("org_chart", sub="refused@outside.test", **reader)).status_code == 403
-            assert (await call("org_chart", sub="caio@example.com", **reader)).status_code == 403
+            assert (await call("org_chart", sub="ciro@example.com", **reader)).status_code == 403
     asyncio.run(check())
 
 

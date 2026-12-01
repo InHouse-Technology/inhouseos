@@ -175,7 +175,10 @@ class OAuthProvider:
         if self._deactivated(email):
             raise LoginRefused(f"{email} was deactivated; ask an admin to reactivate the account.")
         verified = info.get("email_verified")
-        if verified is False or str(verified).lower() == "false" or (self.s.google_login and verified is not True):
+        vouched = verified is True or str(verified).lower() == "true"
+        # missing claim: refused unless the operator trusts this provider's directory (never for Google)
+        trusted = (verified is None and self.s.oidc_trust_missing_email_verified and not self.s.google_login)
+        if not (vouched or trusted):
             raise LoginRefused(f"{email} is not verified by the sign-in provider.")
         # In iht mode the browser signs in through iht's OpenID provider with a login client bound to this
         # company: iht answers only for its members, so membership decides, as for its assertions on /mcp.

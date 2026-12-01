@@ -53,7 +53,7 @@ def legacy_brain(root: Path) -> Path:
     git(root, "commit", "-q", "-m", f"setup: brain (contato {PHONE})", date="2026-09-01T10:00:00+00:00")
     write(root, {
         "wiki/people/bia.md": "---\ntitle: Bia\nvisibility: private\n---\n\nBia toca o CRM.\n",
-        "wiki/people/caio.md": "# Caio\n\nCaio cuida do WMS.\n",
+        "wiki/people/ciro.md": "# Ciro\n\nCiro cuida do WMS.\n",
         "wiki/topics/saude.md": "---\ntitle: Saúde\nsensitive: true\n---\n\nPessoal.\n",
         "tracker/export.json": "{\"OL-1\": 1}\n",
     })
@@ -89,11 +89,11 @@ def brain_git(settings, *args: str) -> str:
 
 # ------------------------------------------------------------------ pure helpers
 def test_adapt_page_adds_frontmatter_or_visibility_and_keeps_content():
-    data, change = adapt_page("wiki/people/caio.md", b"# Caio\n\nTexto.\n", "2026-11-06")
+    data, change = adapt_page("wiki/people/ciro.md", b"# Ciro\n\nTexto.\n", "2026-11-06")
     assert change == "added"
     text = data.decode()
-    assert text.startswith('---\ntitle: "Caio"\ncreated: 2026-11-06\nupdated: 2026-11-06\ntags: []\n'
-                           "sources: [import]\nvisibility: private\n---\n\n# Caio\n\nTexto.\n")
+    assert text.startswith('---\ntitle: "Ciro"\ncreated: 2026-11-06\nupdated: 2026-11-06\ntags: []\n'
+                           "sources: [import]\nvisibility: private\n---\n\n# Ciro\n\nTexto.\n")
     data, change = adapt_page("wiki/t.md", b"---\ntitle: T\nsensitive: true\n---\nX\n", "2026-11-06")
     assert change == "visibility" and data == b"---\ntitle: T\nsensitive: true\nvisibility: private\n---\nX\n"
     same = b"---\ntitle: T\nvisibility: private\n---\nX\n"
@@ -112,7 +112,7 @@ def test_index_and_log_merge():
 # ------------------------------------------------------------------ end to end
 def test_bundle_import_preserves_history_and_adapts(server, tmp_path):
     base, settings = server
-    src = legacy_brain(tmp_path / "cava-second-brain")
+    src = legacy_brain(tmp_path / "ana-second-brain")
     git(src, "bundle", "create", str(tmp_path / "brain.bundle"), "--all")
 
     async def link(s):
@@ -135,7 +135,7 @@ def test_bundle_import_preserves_history_and_adapts(server, tmp_path):
     assert p["skipped"]["by_reason"] == {"secret": 1, "tool_file": 1}
     assert p["sensitive_pages"]["paths"] == ["wiki/topics/saude.md"]
     assert p["frontmatter"]["added"] == 1 and p["frontmatter"]["visibility_added"] == 1
-    assert p["index_entries_added"]["sample"] == ["wiki/people/caio.md", "wiki/topics/saude.md"]
+    assert p["index_entries_added"]["sample"] == ["wiki/people/ciro.md", "wiki/topics/saude.md"]
     assert p["redactions_in_final_files"]["telefone"] == 1
     assert p["outside_structure"] == ["tracker/"]
 
@@ -159,14 +159,14 @@ def test_bundle_import_preserves_history_and_adapts(server, tmp_path):
 
     async def reads(s):
         return {p: await call(s, "brain_read", {"path": p}) for p in
-                ("wiki/people/caio.md", "wiki/topics/saude.md", "wiki/index.md", "wiki/log.md",
+                ("wiki/people/ciro.md", "wiki/topics/saude.md", "wiki/index.md", "wiki/log.md",
                  "raw/slack/2026-09-01-pedido.md", "CLAUDE.md")}
 
     r = {k: v["content"] if "content" in v else v for k, v in run(base, reads).items()}
     text = {k: v if isinstance(v, str) else str(v) for k, v in r.items()}
-    assert "visibility: private" in text["wiki/people/caio.md"] and "Caio cuida do WMS." in text["wiki/people/caio.md"]
+    assert "visibility: private" in text["wiki/people/ciro.md"] and "Ciro cuida do WMS." in text["wiki/people/ciro.md"]
     assert "sensitive: true" in text["wiki/topics/saude.md"]
-    assert "[[people/caio]]" in text["wiki/index.md"] and "Importado em" in text["wiki/index.md"]
+    assert "[[people/ciro]]" in text["wiki/index.md"] and "Importado em" in text["wiki/index.md"]
     assert "## [2026-09-10] sweep | 2 pessoas" in text["wiki/log.md"] and "import | bundle: 3 commits" in text["wiki/log.md"]
     assert "[telefone]" in text["raw/slack/2026-09-01-pedido.md"]
     assert "Regra pessoal" in text["CLAUDE.md"]

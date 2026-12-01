@@ -17,7 +17,7 @@ Texto do admin que fica.
 | email | name | area | manager_email | team_code |
 |---|---|---|---|---|
 | bia@example.com | Bia | Vendas |  | V1 |
-| caio@example.com | Caio | Vendas | bia@example.com | V2 |
+| ciro@example.com | Ciro | Vendas | bia@example.com | V2 |
 
 Fonte: RH.
 """
@@ -29,8 +29,8 @@ def by_email(data):
 
 def test_rows_an_admin_wrote_before_the_status_column_count_as_confirmed():
     people = by_email(ADMIN_FILE)
-    assert people["caio@example.com"].manager_email == "bia@example.com"
-    assert people["caio@example.com"].manager_confirmed is True
+    assert people["ciro@example.com"].manager_email == "bia@example.com"
+    assert people["ciro@example.com"].manager_confirmed is True
     assert people["bia@example.com"].manager_email is None and not people["bia@example.com"].c_level
 
 
@@ -42,20 +42,20 @@ def test_set_me_writes_only_the_callers_row_and_keeps_the_rest_of_the_file():
     assert row["manager_status"] == org_chart.PENDING
     people = by_email(data)
     assert people["dani@example.com"].manager_confirmed is False
-    assert people["caio@example.com"].manager_confirmed is True  # untouched
-    assert "| caio@example.com | Caio |  | Vendas | bia@example.com |  |  | V2 |" in text  # extra column kept
+    assert people["ciro@example.com"].manager_confirmed is True  # untouched
+    assert "| ciro@example.com | Ciro |  | Vendas | bia@example.com |  |  | V2 |" in text  # extra column kept
 
 
 def test_unchanged_manager_keeps_its_status_and_a_new_one_starts_pending():
-    data, row = org_chart.set_me(ADMIN_FILE, "caio@example.com", name=None, title="SDR", area="Vendas",
+    data, row = org_chart.set_me(ADMIN_FILE, "ciro@example.com", name=None, title="SDR", area="Vendas",
                                  manager_email="bia@example.com")
-    assert row["manager_status"] == "" and by_email(data)["caio@example.com"].manager_confirmed
-    assert row["name"] == "Caio" and row["title"] == "SDR"
-    data, row = org_chart.set_me(data, "caio@example.com", name=None, title="SDR", area="Vendas",
+    assert row["manager_status"] == "" and by_email(data)["ciro@example.com"].manager_confirmed
+    assert row["name"] == "Ciro" and row["title"] == "SDR"
+    data, row = org_chart.set_me(data, "ciro@example.com", name=None, title="SDR", area="Vendas",
                                  manager_email="eva@example.com")
-    assert row["manager_status"] == org_chart.PENDING and not by_email(data)["caio@example.com"].manager_confirmed
-    data, row = org_chart.set_me(data, "caio@example.com", name=None, title="SDR", area="Vendas", manager_email="")
-    assert row["manager_email"] == "" and by_email(data)["caio@example.com"].manager_email is None
+    assert row["manager_status"] == org_chart.PENDING and not by_email(data)["ciro@example.com"].manager_confirmed
+    data, row = org_chart.set_me(data, "ciro@example.com", name=None, title="SDR", area="Vendas", manager_email="")
+    assert row["manager_email"] == "" and by_email(data)["ciro@example.com"].manager_email is None
 
 
 def test_set_me_never_touches_c_level():
@@ -65,9 +65,9 @@ def test_set_me_never_touches_c_level():
     assert by_email(admin)["bia@example.com"].c_level
     data, _ = org_chart.set_me(admin, "bia@example.com", name=None, title="Diretora", area="Vendas", manager_email=None)
     assert by_email(data)["bia@example.com"].c_level
-    data, _ = org_chart.set_me(data, "caio@example.com", name=None, title="SDR", area="Vendas",
+    data, _ = org_chart.set_me(data, "ciro@example.com", name=None, title="SDR", area="Vendas",
                                manager_email="bia@example.com")
-    assert not by_email(data)["caio@example.com"].c_level
+    assert not by_email(data)["ciro@example.com"].c_level
 
 
 def test_confirm_and_refuse_by_the_named_manager_only():
@@ -75,7 +75,7 @@ def test_confirm_and_refuse_by_the_named_manager_only():
                                manager_email="bia@example.com")
     assert [p.email for p in org_chart.pending_for(data, "bia@example.com")] == ["dani@example.com"]
     with pytest.raises(LookupError):
-        org_chart.confirm(data, "caio@example.com", "dani@example.com", True)
+        org_chart.confirm(data, "ciro@example.com", "dani@example.com", True)
     confirmed, _ = org_chart.confirm(data, "bia@example.com", "dani@example.com", True)
     assert by_email(confirmed)["dani@example.com"].manager_confirmed
     assert org_chart.pending_for(confirmed, "bia@example.com") == []

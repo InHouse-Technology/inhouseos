@@ -3,7 +3,7 @@
 Tres caminhos, nesta ordem:
 1. Service token (MCP interno): Authorization: Bearer <token> + X-Acting-User: <email>.
    Opcionais: X-Acting-Roles: c_level,leadership  e  X-Acting-Reports: a@x,b@x
-   (quem responde para essa pessoa, resolvido pelo MCP interno a partir do Feedz).
+   (quem responde para essa pessoa, resolvido pelo diretório de pessoas da empresa).
 2. Authentik (browser/REST atras do proxy): X-authentik-email, X-authentik-name.
 3. Local: LOCAL_AUTH_MOCK_EMAIL, so fora de producao.
 

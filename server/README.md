@@ -409,6 +409,7 @@ All from `IHO_*` variables (or `server/.env`).
 | `IHO_OIDC_PROVIDER` | `google` | `google` (supported and tested), or `oidc` for any OpenID provider with discovery |
 | `IHO_OIDC_ISSUER` | `https://accounts.google.com` | the OpenID provider's issuer URL; its `/.well-known/openid-configuration` must answer |
 | `IHO_OIDC_CLIENT_ID`, `IHO_OIDC_CLIENT_SECRET` | | the OAuth client you create at the provider, with redirect URI `<IHO_PUBLIC_URL>/oauth/callback` |
+| `IHO_OIDC_TRUST_MISSING_EMAIL_VERIFIED` | `false` | sign-in needs `email_verified: true` from the provider; `true` also accepts a provider that does not send the claim, only for a company directory whose admins set every address (an explicit `false` is always refused; Google always needs `true`) |
 | `IHO_ALLOWED_DOMAINS` | | direct sign-in: verified e-mails of these domains (with Google, the Workspace domain must match too) |
 | `IHO_ALLOWED_EMAILS` | | direct sign-in: invited people from other domains |
 | `IHO_COMPANY_NAME` | | the company name the skills and the MCP instructions use |
@@ -459,7 +460,7 @@ Who manages whom in the tracker comes only from the Playbook's org chart (`wiki/
 
 ## Snapshots, export and import
 
-A snapshot is one `iho-snapshot/2` `.tar.gz` with the instance core: `iho.db` copied with SQLite's online backup API (consistent while the server runs), one git bundle per brain with every ref, and a manifest. It is both the backup and the data format for moving an instance. See the internal [restore runbook](../docs/customer/leaving.md).
+A snapshot is one `iho-snapshot/2` `.tar.gz` with the instance core: `iho.db` copied with SQLite's online backup API (consistent while the server runs), one git bundle per brain with every ref, and a manifest. It is both the backup and the data format for moving an instance. See [restore or move an instance](../docs/self-host.md#restore-or-move-an-instance).
 
 
 ```bash
