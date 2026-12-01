@@ -1,0 +1,5 @@
+.DS_Store
+.env
+
+# install.sh: answers, state, Caddyfile, tunnel token (0600)
+.iho/

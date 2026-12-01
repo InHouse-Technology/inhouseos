@@ -1,0 +1,55 @@
+# The iho-server on a VM, as install.sh runs it (docs/agent-setup-contract.md).
+# Do not run this file by hand: install.sh builds the image, writes server/.env (0600),
+# .iho/compose.env and .iho/caddy/Caddyfile or .iho/tunnel.env, then calls
+#   docker compose -f deploy/compose.yaml --env-file .iho/compose.env --profile <caddy|tunnel|local> up -d
+# One container plus Caddy or cloudflared; local enables neither HTTPS service.
+# All modes publish the server port only on loopback; local uses an external HTTPS front if needed.
+name: iho
+
+services:
+  iho:
+    # built by install.sh with GIT_COMMIT_SHA; the tag is the commit
+    image: iho-server:${IHO_IMAGE_TAG:?run install.sh}
+    container_name: iho
+    restart: unless-stopped
+    env_file: ${IHO_SERVER_ENV:-../server/.env}
+    ports:
+      # loopback only: for install.sh checks and an ssh tunnel; people reach it through HTTPS
+      - "127.0.0.1:${IHO_LOCAL_PORT:-8080}:8080"
+    volumes:
+      - iho-data:/data
+      # a host folder (install.sh makes it writable by uid 10001) or the named volume
+      - ${IHO_BACKUP_HOST_DIR:-iho-backups}:/backups
+
+  caddy:
+    image: caddy:2.11.7-alpine
+    container_name: iho-caddy
+    profiles: [caddy]
+    restart: unless-stopped
+    depends_on: [iho]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ${IHO_STATE_DIR:-../.iho}/caddy:/etc/caddy:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.0
+    container_name: iho-cloudflared
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on: [iho]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    env_file:
+      # TUNNEL_TOKEN, written by install.sh (0600); the route to http://iho:8080 lives in Cloudflare
+      - path: ${IHO_STATE_DIR:-../.iho}/tunnel.env
+        required: false
+
+volumes:
+  iho-data:
+  iho-backups:
+  caddy-data:
+  caddy-config:

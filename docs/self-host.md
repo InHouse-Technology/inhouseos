@@ -1,0 +1,220 @@
+# Self-host InHouseOS
+
+Run one InHouseOS instance for your company on a Linux server you administer. It includes the tracker, the shared Playbook, each person's private brain, company Compass, skills and an MCP endpoint. The source is available under FSL-1.1-ALv2.
+
+A managed option is available at https://inhouse.technology, where InHouse runs and updates it.
+
+With self-hosting, your company operates the server, sign-in, HTTPS, updates and backups.
+
+## What you need
+
+- A Linux host with at least 1 vCPU, 1 GiB RAM (2 GiB recommended), 10 GiB disk and 5 GiB free for Docker. Allow more space for company data and backups.
+- Bash, git, curl, Python 3, Docker and Docker Compose v2. Your installation user must be able to run `docker info` and `docker compose version`.
+- For rootless Docker, enable linger so the service survives logout and reboot. The installer reports required host changes, including permission to bind ports 80/443 when using Caddy.
+- Outbound access to download images, reach your sign-in provider and obtain HTTPS. Choose a hostname you control, such as `os.example.com`.
+- Permission to create a login app in Google Workspace or your company's OpenID Connect provider.
+- A backup destination and a separate way to copy snapshots off the server.
+
+## Install
+
+Clone the public InHouseOS repository onto the server. Run the commands below from its root directory, as the installation owner.
+
+You can run `./install.sh` to answer questions at a terminal. For repeatable answers, copy the [example configuration](../deploy/install.example.conf) to a private file outside the checkout:
+
+```bash
+cp deploy/install.example.conf ~/iho-install.conf
+chmod 600 ~/iho-install.conf
+```
+
+Edit that file before installing. This example uses Google Workspace and Caddy:
+
+```ini
+IHO_HOSTNAME=os.example.com
+HTTPS_MODE=caddy
+CADDY_TLS=acme
+AUTH_PROVIDER=google
+OIDC_CLIENT_ID=your-client-id.apps.googleusercontent.com
+OIDC_CLIENT_SECRET_FILE=/home/ubuntu/iho-client-secret
+ADMIN_EMAILS=admin@example.com
+ALLOWED_DOMAINS=example.com
+ALLOWED_EMAILS=
+COMPANY_NAME=Example
+BACKUP_DIR=/home/ubuntu/iho-backups
+```
+
+Replace the hostname, account, client ID and paths. Adjust `/home/ubuntu` to your installation user's home. Choose sign-in and HTTPS using the sections below before continuing.
+
+Write the client secret into a private file on the server and set its mode to 600. Use only the file path in `OIDC_CLIENT_SECRET_FILE`. The interactive installer also accepts secrets through hidden prompts. Never put secrets in chat or the answers file. The same rule applies to a tunnel token.
+
+Preview the plan, resolve any reported prerequisites, then install:
+
+```bash
+./install.sh --plan --config ~/iho-install.conf
+./install.sh --config ~/iho-install.conf
+```
+
+The plan does not install anything. Installation shows the plan and asks before proceeding. If a stage fails, fix the reported cause and repeat the installation command; it resumes from what exists.
+
+The installer builds the server image from the checkout. Company data lives in the Docker volume `iho_iho-data`, mounted at `/data`. Configuration and state live in `server/.env` and `.iho/`; the server environment contains secrets and is mode 600.
+
+## Choose sign-in
+
+Both direct sign-in options use your company's own login app. Register the exact callback `https://os.example.com/oauth/callback`, replacing the hostname with yours.
+
+`ADMIN_EMAILS` names the instance admins. `ALLOWED_DOMAINS` admits verified email addresses from those domains; `ALLOWED_EMAILS` adds individual addresses from other domains. Lists are comma-separated. Every admin must also be admitted by one of these lists. The login provider's audience restrictions still apply.
+
+### Google Workspace
+
+Use `AUTH_PROVIDER=google`. Create an internal OAuth web application for your Workspace. The installer prints the app setup steps and callback:
+
+```bash
+./install.sh guide google --host os.example.com
+```
+
+Put the client ID in `OIDC_CLIENT_ID` and the secret-file path in `OIDC_CLIENT_SECRET_FILE`. An internal Google app admits only your Workspace. With Google, the Workspace domain must also be allowed.
+
+### Another OpenID Connect provider
+
+Use `AUTH_PROVIDER=oidc` for your company's own OpenID Connect login app. Create a confidential web client with scopes `openid email profile`. Replace the Google settings with:
+
+```ini
+AUTH_PROVIDER=oidc
+OIDC_ISSUER=https://login.example.com
+OIDC_CLIENT_ID=your-client-id
+OIDC_CLIENT_SECRET_FILE=/home/ubuntu/iho-client-secret
+```
+
+Use the provider's HTTPS issuer URL. Its `/.well-known/openid-configuration` endpoint must answer. Register the same callback as above and keep the admin and admission lists configured. See [server settings and authentication](../server/README.md#settings) for details.
+
+InHouse can connect a self-hosted instance to the inhouse.technology sign-in and connector under an Enterprise agreement.
+
+## Choose HTTPS
+
+Claude's remote connector needs a public HTTPS URL with a trusted certificate.
+
+### Caddy with a public IP
+
+Use `HTTPS_MODE=caddy` and `CADDY_TLS=acme`. Point the hostname's DNS A record to the server's public IP and allow inbound TCP ports 80 and 443. Caddy obtains a Let's Encrypt certificate. `ACME_EMAIL` is an optional address for certificate expiry notices.
+
+`CADDY_TLS=internal` is for tests. Claude does not trust its certificate. Use `SKIP_DNS_CHECK=true` only when a load balancer or NAT forwards ports 80/443 to this host and the DNS check cannot see that arrangement.
+
+### Cloudflare Tunnel without a public IP
+
+Create a Cloudflare Tunnel for your hostname. Route its public hostname `os.example.com` to `http://iho:8080`. Write the tunnel token into a private file on the server, set its mode to 600, then set:
+
+```ini
+HTTPS_MODE=tunnel
+TUNNEL_TOKEN_FILE=/home/ubuntu/iho-tunnel-token
+```
+
+Keep the same public hostname, callback and sign-in settings.
+
+### An existing HTTPS proxy
+
+Use `HTTPS_MODE=local` to start neither Caddy nor a tunnel. The server binds only to `127.0.0.1:LOCAL_PORT` (8080 by default). Configure the external HTTPS proxy separately and set:
+
+```ini
+HTTPS_MODE=local
+LOCAL_PORT=8080
+PUBLIC_URL=https://os.example.com
+```
+
+`PUBLIC_URL` is the external origin, without a path or trailing slash. Without an external proxy, local mode defaults to a loopback HTTP URL that Claude cannot reach directly.
+
+An optional MCP gateway door is also available and is documented in [server/README.md](../server/README.md#behind-your-own-mcp-gateway).
+
+## Verify and start in the chat
+
+```bash
+./install.sh status
+./install.sh smoke
+./install.sh doctor
+```
+
+Expect a completed installation, a running commit matching the checkout, healthy service and a successful backup. Smoke checks transport and authentication plumbing; it does not prove that a real person can sign in.
+
+In Claude's connector settings, add `https://os.example.com/mcp` and sign in with an admitted company account. Ask the assistant to call `iho_whoami` and confirm the company, account and admin permissions.
+
+An admin runs `setup-os` once for the company. Each person, including the admin, runs `setup-brain` and opens their first daily brief. Follow the chat steps in [Get started](customer/get-started.md), using your instance URL above for the connection.
+
+Sign-in does not connect email, calendars or documents. Setup checks the expected source connections and asks for approval before reading them. Missing required connections can leave setup pending.
+
+## Backups and restore
+
+The installer configures snapshots in `BACKUP_DIR`, mounted at `/backups`. An empty `BACKUP_DIR` uses the Docker volume `iho_iho-backups`. By default, the server writes a snapshot on startup and every 24 hours, keeping the newest seven. The server settings are `IHO_BACKUP_EVERY_HOURS` and `IHO_BACKUP_KEEP` in `server/.env`.
+
+A snapshot includes the tracker database and git bundles with every ref for all brains, including private brains. Keep snapshots restricted to recovery operators. Service-level brain permissions do not prevent a host operator from accessing storage or backups.
+
+Take a snapshot and copy the available snapshots into a directory owned by your installation user:
+
+```bash
+docker exec iho iho backup-now
+./install.sh copy-backups ~/iho-snapshots
+```
+
+Use your own backup tool to send those copies off the server and verify recovery. The installer does not implement off-host backup delivery, including S3 delivery. `copy-backups` makes local copies; it does not send them elsewhere.
+
+Snapshots exclude provider credentials, server environment, tunnel configuration and off-host backup policy. Keep private copies of the configuration separately. The separate search log is also excluded.
+
+### Restore or move an instance
+
+Prepare the destination using the installation steps above, with a compatible server version. Configure its sign-in, HTTPS and backups separately. Do not start people's onboarding before restoring. Agree on a final write window for a move so later source writes are not lost.
+
+Check the archive's `manifest.json`: import accepts `iho-snapshot/1` and `iho-snapshot/2`. A company export or outer archive is not automatically a restorable snapshot. The manifest records the source version.
+
+Copy the snapshot securely into the destination's configured backup folder. It must be readable by container uid 10001, and the folder must be traversable by that user. From the destination checkout, stop the server and import using the installed container's image, environment and volumes:
+
+```bash
+docker stop iho
+docker run --rm --volumes-from iho --env-file server/.env \
+  "$(docker inspect -f '{{.Config.Image}}' iho)" \
+  iho import /backups/iho-backup-move.tar.gz
+```
+
+Replace the filename with your snapshot. Never import against a running server. If the destination already contains data, import refuses to overwrite it. After confirming the destination and preserving anything needed, repeat the import with `--force` appended; it moves existing data into `replaced-*` directories. If import fails, leave the server stopped until resolved.
+
+After successful import:
+
+```bash
+docker start iho
+./install.sh status
+./install.sh smoke
+./install.sh doctor
+```
+
+Reconnect and call `iho_whoami`. Verify permissions, tracker items, Compass and each person's own brain. Confirm a new backup before retiring the source. Moving does not erase the source, old backups or `replaced-*` directories.
+
+## Updates
+
+From the same checkout:
+
+```bash
+./install.sh --apply
+./install.sh status
+./install.sh smoke
+./install.sh doctor
+```
+
+`--apply` pulls with `git pull --ff-only` when the checkout has an upstream. Before applying a different commit to an existing installation, it takes a snapshot and stops if that fails. It rebuilds the server, keeps the data and retains the previous image. To apply a revision you already checked out, use `./install.sh --apply --no-pull`.
+
+A plain rerun verifies a completed installation at the same commit. Use `./install.sh --reconfigure` to answer the configuration questions again.
+
+After successful installs and updates, the installer prunes unused build cache and old InHouseOS image tags while keeping the running, checkout and previous images. `./install.sh prune` does this manually; `./install.sh prune --all` also removes build cache still in use. Neither removes data volumes or containers. If Docker still has less than 5 GiB free after pruning, grow the disk.
+
+## Diagnostics
+
+```bash
+./install.sh doctor
+./install.sh doctor --json --verbose
+./install.sh doctor --fix
+```
+
+Report mode changes nothing. The doctor checks installation state, commit drift, containers, health, HTTPS, resources and backup age. `--fix` asks before supported safe repairs; `--fix --yes` allows those repairs without prompts. See [doctor](doctor.md) for checks, repair boundaries and exit codes.
+
+## Uninstall or leave
+
+Before stopping the service, take a final snapshot, copy it off-host and verify it. For migration, also verify the destination before retiring the source. Each person can request `brain_download_link` while authorized to download their own saved brain files; that download is not a full instance snapshot or complete history. See [personal exports](customer/leaving.md#export-your-personal-brain).
+
+There is no installer uninstall command. Stop the server with `docker stop iho`, then remove the deployment's containers using your Docker administration tools: `iho`, and `iho-caddy` or `iho-cloudflared` when used. Remove the public route and login app when no longer needed.
+
+Decide separately whether to retain or delete `iho_iho-data`, the backup folder or volume, copied snapshots, `replaced-*` directories and configuration files containing secrets. Stopping containers or exporting data does not erase these copies.

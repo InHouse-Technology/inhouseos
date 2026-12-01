@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 350" width="720" height="350" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif">
+  <title id="t">What crosses from your private second brain to shared spaces</title>
+  <desc id="d">Approved sources are saved in your private second brain, which company admins cannot read: raw sources as read, never edited, and the notes your assistant keeps from them. Only actions and decisions cross to the shared tracker, each one confirmed by you, with neutral titles for sensitive work. Only single promoted items cross to the Playbook, with your approval and, for a decision, the consent of whoever decided. Sensitive material never crosses.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#44484b"/>
+    </marker>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="719" height="349" rx="16" fill="#f6f3ec" stroke="#e3ddd0"/>
+
+  <!-- sources -->
+  <rect x="24" y="97" width="120" height="64" rx="10" fill="#fffdf8" stroke="#d4ccbb"/>
+  <text x="84" y="124" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a">Your sources</text>
+  <text x="84" y="143" text-anchor="middle" font-size="11.5" fill="#44484b">reads you approve</text>
+
+  <!-- the private second brain -->
+  <rect x="170" y="36" width="236" height="290" rx="12" fill="#e3eee7" stroke="#0f4c3a" stroke-width="1.2"/>
+  <text x="288" y="62" text-anchor="middle" font-size="14" font-weight="600" fill="#0f4c3a">Your second brain</text>
+  <text x="288" y="81" text-anchor="middle" font-size="11.5" fill="#44484b">only you: admins cannot read it</text>
+
+  <rect x="188" y="96" width="200" height="66" rx="8" fill="#fffdf8" stroke="#d4ccbb"/>
+  <text x="288" y="122" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">raw/</text>
+  <text x="288" y="142" text-anchor="middle" font-size="11.5" fill="#44484b">sources as read, never edited</text>
+
+  <line x1="144" y1="129" x2="186" y2="129" stroke="#44484b" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <line x1="288" y1="162" x2="288" y2="204" stroke="#44484b" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="296" y="188" font-size="11" fill="#777a7c">summarized, cited</text>
+
+  <rect x="188" y="208" width="200" height="100" rx="8" fill="#fffdf8" stroke="#d4ccbb"/>
+  <text x="288" y="234" text-anchor="middle" font-size="13" font-weight="600" fill="#15181a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">wiki/</text>
+  <text x="288" y="254" text-anchor="middle" font-size="11.5" fill="#44484b">people · projects · meetings</text>
+  <text x="288" y="272" text-anchor="middle" font-size="11.5" fill="#44484b">daily notes</text>
+  <text x="288" y="292" text-anchor="middle" font-size="11.5" fill="#777a7c">kept by your assistant</text>
+
+  <!-- crossings -->
+  <line x1="406" y1="104" x2="466" y2="104" stroke="#44484b" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="436" y="96" text-anchor="middle" font-size="11.5" fill="#44484b">confirmed</text>
+  <line x1="406" y1="258" x2="466" y2="258" stroke="#44484b" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="436" y="250" text-anchor="middle" font-size="11.5" fill="#44484b">promoted</text>
+
+  <!-- shared: tracker -->
+  <rect x="470" y="36" width="226" height="136" rx="10" fill="#fffdf8" stroke="#d4ccbb"/>
+  <text x="488" y="62" font-size="14" font-weight="600" fill="#15181a">Tracker</text>
+  <text x="488" y="80" font-size="11.5" fill="#777a7c">shared, by visibility rules</text>
+  <text x="488" y="108" font-size="12" fill="#44484b">only actions and decisions</text>
+  <text x="488" y="128" font-size="12" fill="#44484b">you confirm each one</text>
+  <text x="488" y="148" font-size="12" fill="#44484b">neutral titles for sensitive work</text>
+
+  <!-- shared: playbook -->
+  <rect x="470" y="190" width="226" height="136" rx="10" fill="#fffdf8" stroke="#d4ccbb"/>
+  <text x="488" y="216" font-size="14" font-weight="600" fill="#15181a">Playbook</text>
+  <text x="488" y="234" font-size="11.5" fill="#777a7c">read by the whole team</text>
+  <text x="488" y="262" font-size="12" fill="#44484b">one item at a time, you approve</text>
+  <text x="488" y="282" font-size="12" fill="#44484b">a rule needs the decider's consent</text>
+  <text x="488" y="302" font-size="12" font-weight="600" fill="#c8642c">sensitive never crosses</text>
+</svg>

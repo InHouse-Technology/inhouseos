@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Tracker {{empresa}}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232f6fdb'/%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/ui/ui.css?v={{v}}">
+</head>
+<body data-page="board" class="view-board">
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="/">Tracker {{empresa}}</a>
+    <nav class="nav"><a href="/">Quadro</a><a href="/p">Projetos</a><a href="/team">Time</a><a href="/b">Brain</a><a href="/compass">Compass</a></nav>
+    <span class="who" id="who"></span>
+  </div>
+  <div class="tools">
+    <form class="search" id="search" role="search" autocomplete="off">
+      <input id="q" type="search" placeholder="Filtrar: OL-19, D-7 ou texto · Enter abre o id" aria-label="Filtrar ou abrir id">
+    </form>
+    <div class="seg" id="viewtoggle" role="group" aria-label="Visão">
+      <button type="button" data-view="board" aria-pressed="true">Quadro</button>
+      <button type="button" data-view="list" aria-pressed="false">Lista</button>
+      <button type="button" data-view="done" aria-pressed="false">Concluídos</button>
+    </div>
+  </div>
+  <form class="viewas" id="viewas" hidden>
+    <label for="viewas-email">Ver como</label>
+    <input id="viewas-email" type="email" list="people" placeholder="e-mail da pessoa" autocomplete="off">
+    <datalist id="people"></datalist>
+    <button type="submit">Ver</button>
+    <button type="button" id="viewas-reset" hidden>Voltar para mim</button>
+  </form>
+</header>
+<main id="main">
+  <p class="muted" id="status">Carregando…</p>
+  <div id="signals"></div>
+  <div id="adoption"></div>
+  <div id="board-wrap" class="board-wrap">
+    <nav class="coltabs" id="coltabs" aria-label="Colunas"></nav>
+    <div class="board" id="board"></div>
+    <div id="radar-wrap"></div>
+  </div>
+  <div id="list" class="list" hidden></div>
+  <div id="done" class="list" hidden></div>
+</main>
+<footer class="foot" id="foot"></footer>
+<script src="/ui/common.js?v={{v}}"></script>
+<script src="/ui/board.js?v={{v}}"></script>
+</body>
+</html>
