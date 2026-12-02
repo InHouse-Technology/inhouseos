@@ -147,11 +147,43 @@ An optional MCP gateway door is also available and is documented in [server/READ
 
 Expect a completed installation, a running commit matching the checkout, healthy service and a successful backup. Smoke checks transport and authentication plumbing; it does not prove that a real person can sign in.
 
-In Claude's connector settings, add `https://os.example.com/mcp` and sign in with an admitted company account. This guide covers Claude. The inhouse.technology plugin for ChatGPT and Codex connects to the managed service; connecting ChatGPT directly to your own server is not documented in this release. Ask the assistant to call `iho_whoami` and confirm the company, account and admin permissions.
+Then connect yourself first, as described in [Connect people](#connect-people), and ask the assistant to call `iho_whoami` to confirm the company, account and admin permissions.
 
-An admin runs `setup-os` once for the company. Each person, including the admin, runs `setup-brain` and opens their first daily brief. Follow the chat steps in [Get started](customer/get-started.md), using your instance URL above for the connection.
+An admin runs `setup-os` once for the company. Each person, including the admin, runs `setup-brain` and opens their first daily brief. The chat steps are in [Get started](customer/get-started.md).
 
 Sign-in does not connect email, calendars or documents. Setup checks the expected source connections and asks for approval before reading them. Missing required connections can leave setup pending.
+
+## Connect people
+
+Give people the server's MCP address: `https://os.example.com/mcp`, with your hostname. This guide covers Claude. The inhouse.technology plugin for ChatGPT and Codex connects to the managed service; connecting ChatGPT directly to your own server is not documented in this release.
+
+**Each person in Claude:** Settings > Connectors > **Add custom connector**, with a name such as InHouseOS and the address above, then **Connect**. Claude opens your login provider's page; after the person signs in with their company account, they return to Claude with the InHouseOS tools available. The installer prints the same steps at the end of each run.
+
+**For the whole organization (Claude Team or Enterprise):** an owner can add the same custom connector in the organization's connector settings. Each person then selects **Connect** in their own settings and signs in. Adding it for the organization does not sign anyone in or admit anyone: every person still signs in with their own account and must pass the admission rules.
+
+**Claude Code:** add the server, then sign in from the `/mcp` menu:
+
+```bash
+claude mcp add --transport http inhouseos https://os.example.com/mcp
+```
+
+### Who gets in
+
+A person gets in when the login provider returns a verified e-mail address that belongs to `ALLOWED_DOMAINS` or is listed in `ALLOWED_EMAILS`, and the person has not been deactivated. Admins are the addresses in `ADMIN_EMAILS`. To change these lists, edit your answers file and run `./install.sh --config ~/iho-install.conf` again, or run `./install.sh --reconfigure` to answer the questions again. Do not edit them in `server/.env`: the installer writes them from your answers on every run.
+
+### When the login is refused
+
+The login page shows one of these messages:
+
+| Message | What to do |
+|---|---|
+| `... is not part of this company's InHouseOS.` | Add the person's domain to `ALLOWED_DOMAINS` or their address to `ALLOWED_EMAILS`, as above. |
+| `... is not verified by the sign-in provider.` | The provider did not confirm the address. Verify it in the provider, or see the `email_verified` note in [Choose sign-in](#choose-sign-in). |
+| `... must sign in with the company's Google Workspace account.` | With Google, the person used an account outside your Workspace. They sign in with the Workspace account. |
+| `The sign-in provider did not share an e-mail address.` | The login app must grant the `email` scope. |
+| `... was deactivated; ask an admin to reactivate the account.` | An admin asks the assistant to reactivate the person (`person_reactivate`). |
+
+Leaving the company is the opposite: an admin deactivates the person in the chat (`person_deactivate`), which ends their access at once. Removing the person only from the login provider stops new logins, not a connection that is already signed in.
 
 ## Backups and restore
 

@@ -4,12 +4,13 @@ You set up InHouseOS in the chat. First connect your assistant, Claude or ChatGP
 
 ## Connect your company account
 
-Once your company has [started its managed service](https://inhouse.technology/docs/start), connect your assistant and sign in with your own account:
 
-- **Claude:** add `https://inhouse.technology/mcp` in Claude's connector settings, or enable the InHouse connector your workspace admin has already added.
-- **ChatGPT or Codex:** install the [InHouse Technology plugin](https://chatgpt.com/plugins/plugin_asdk_app_6af6eeb03f7c819189accd1003b24c6f). It is the same plugin in both; in the Codex CLI it is also under `/plugins`.
+Your company runs InHouseOS on its own server. Ask your admin for its address: it ends in `/mcp`, such as `https://os.example.com/mcp`.
 
-If it is not available in your workspace, ask your company admin to make it available.
+- **Claude:** in Settings > Connectors, add a custom connector with that address, then select **Connect**. On Claude Team or Enterprise, your admin can add the connector for the whole organization; then you only select **Connect**.
+- **Sign in** on your company's login page, with your company account. You return to Claude when it is done.
+
+If the login page refuses you, send the message it shows to your admin.
 
 Ask: "Check my InHouseOS connection and tell me which company and account I am using."
 
