@@ -7,13 +7,14 @@ It is one server: a single container with one MCP endpoint, git repositories for
 ## Two ways to run it
 
 - **Managed:** InHouse runs and updates a dedicated machine for your company at [inhouse.technology](https://inhouse.technology).
-- **Self-hosted:** you install this repository on your own server. Start with the [self-host guide](docs/self-host.md).
+- **Self-hosted:** you install this repository on your own server. Start with the [self-host guide](docs/self-host.md). An AI assistant helping with the installation should start with [AGENTS.md](AGENTS.md).
 
 Both run the same code. To see where the data lives and the path a request takes, read [How InHouseOS works](docs/customer/how-it-works.md).
 
 ## Documentation
 
 - [Self-host guide](docs/self-host.md): install, sign-in, HTTPS, backups, updates.
+- [AGENTS.md](AGENTS.md): the same process as a runbook for an AI assistant or coding agent.
 - [Diagnostics](docs/doctor.md): `./install.sh doctor`.
 - [Server reference](server/README.md): settings, authentication and tools.
 - [User guides](docs/customer/overview.md): what people do in the chat.

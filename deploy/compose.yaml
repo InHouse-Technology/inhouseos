@@ -1,4 +1,4 @@
-# The iho-server on a VM, as install.sh runs it (docs/agent-setup-contract.md).
+# The iho-server on a VM, as install.sh runs it (docs/self-host.md).
 # Do not run this file by hand: install.sh builds the image, writes server/.env (0600),
 # .iho/compose.env and .iho/caddy/Caddyfile or .iho/tunnel.env, then calls
 #   docker compose -f deploy/compose.yaml --env-file .iho/compose.env --profile <caddy|tunnel|local> up -d

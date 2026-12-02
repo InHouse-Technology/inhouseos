@@ -90,7 +90,7 @@ out="$(lib "parse_conf '$T/f.conf'; validate_conf")"; rc=$?
 expect "validate: localhost is refused (claude.ai needs a public URL)" [ "$rc" -ne 0 ]
 
 # Old saved configs must stop before obsolete keys, other validation, prompts or preflight.
-removed_message="Microsoft sign-in is no longer supported; use google or iht."
+removed_message() { printf 'AUTH_PROVIDER=%s was removed; for Microsoft Entra ID use AUTH_PROVIDER=oidc with OIDC_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0 (docs/self-host.md).' "$1"; }
 for provider in entra microsoft ENTRA; do
   for order in before after; do
     if [ "$order" = before ]; then
@@ -100,7 +100,7 @@ for provider in entra microsoft ENTRA; do
     fi
     out="$(cd "$ROOT" && bash ./install.sh --plan --non-interactive --config "$T/g.conf" 2>&1)"; rc=$?
     expect "removed provider ($provider, tenant $order): stops" [ "$rc" -ne 0 ]
-    expect "removed provider ($provider, tenant $order): one-line migration message" [ "$out" = "$removed_message" ]
+    expect "removed provider ($provider, tenant $order): one-line migration message" [ "$out" = "$(removed_message "$(printf %s "$provider" | tr A-Z a-z)")" ]
   done
 done
 mkdir -p "$IHO_STATE_DIR"
@@ -108,12 +108,12 @@ cp "$T/g.conf" "$IHO_STATE_DIR/install.conf"
 for mode in --non-interactive --reconfigure --apply; do
   out="$(cd "$ROOT" && bash ./install.sh "$mode" 2>&1)"; rc=$?
   expect "removed saved provider ($mode): stops" [ "$rc" -ne 0 ]
-  expect "removed saved provider ($mode): one-line migration message" [ "$out" = "$removed_message" ]
+  expect "removed saved provider ($mode): one-line migration message" [ "$out" = "$(removed_message entra)" ]
 done
 expect "removed saved provider: no server settings written" [ ! -e "$IHO_SERVER_ENV" ]
 out="$(lib 'AUTH_PROVIDER=entra; validate_conf')"; rc=$?
 expect "removed provider: direct validation stops" [ "$rc" -ne 0 ]
-expect "removed provider: direct validation gives migration message" [ "$out" = "$removed_message" ]
+expect "removed provider: direct validation gives migration message" [ "$out" = "$(removed_message entra)" ]
 
 conf "$T/i.conf" "${BASE_CONF[@]}" "ALLOWED_DOMAINS=other.com"
 out="$(lib "parse_conf '$T/i.conf'; validate_conf")"; rc=$?
@@ -260,9 +260,12 @@ expect "iht + gateway door: admin must pass people policy" [ "$rc" -ne 0 ]
 expect "iht + gateway door: the message says what to add" contains "$out" "add example.com to ALLOWED_DOMAINS"
 out="$(cd "$ROOT" && bash ./install.sh --plan --non-interactive --config "$T/hosted.conf" 2>&1)"; rc=$?
 expect "iht/local: whole plan without credentials exits 0" [ "$rc" -eq 0 ]
-expect "local: plan explains reachability" contains "$out" "claude.ai cannot reach this directly"
-expect "local: plan explains intended use" contains "$out" "behind the iht or a test VM"
+expect "local: plan explains reachability" contains "$out" "claude.ai cannot reach"
+expect "local: plan says what makes it reachable" contains "$out" "put an HTTPS proxy in front and set PUBLIC_URL"
 expect "iht: plan skips redirect URI" lacks "$out" "redirect URI"
+conf "$T/proxy.conf" "${BASE_CONF[@]}" "HTTPS_MODE=local" "PUBLIC_URL=https://os.example.com"
+out="$(lib "parse_conf '$T/proxy.conf'; validate_conf; resolve_secrets; COMMIT=test; IMAGE_TAG=test; print_plan")"
+expect "local behind a proxy: plan names the proxy" contains "$out" "behind your HTTPS proxy at https://os.example.com"
 expect "iht: plan skips login guide" lacks "$out" "guide"
 expect "iht: preflight skips OIDC discovery" lacks "$out" "openid-configuration"
 expect "local: preflight skips DNS" lacks "$out" "does not resolve"
@@ -444,6 +447,11 @@ expect "personal agents: empty keeps what server/.env says" grep -qx "IHO_PERSON
 conf "$T/c.conf" "${BASE_CONF[@]}" "PERSONAL_AGENTS=false"
 out="$(lib "parse_conf '$T/c.conf'; validate_conf; resolve_secrets; write_server_env")"; rc=$?
 expect "personal agents: false turns them off" grep -qx "IHO_PERSONAL_AGENTS='false'" "$IHO_SERVER_ENV"
+conf "$T/t.conf" "${BASE_CONF[@]}" "OIDC_TRUST_MISSING_EMAIL_VERIFIED=True"
+out="$(lib "parse_conf '$T/t.conf'; validate_conf; resolve_secrets; write_server_env")"; rc=$?
+expect "trust missing email_verified: on in env" grep -qx "IHO_OIDC_TRUST_MISSING_EMAIL_VERIFIED='true'" "$IHO_SERVER_ENV"
+out="$(lib "parse_conf '$T/t.conf'; OIDC_TRUST_MISSING_EMAIL_VERIFIED=maybe; validate_conf")"; rc=$?
+expect "trust missing email_verified: only true, false or empty" [ "$rc" -ne 0 ]
 
 # ---------------------------------------------------------------- disk: build cache never fills a small disk
 # A 20 GiB hosted machine had 9.4 GB of build cache; the next update stopped at the preflight.

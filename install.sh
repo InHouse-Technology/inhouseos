@@ -57,7 +57,7 @@ now() { date +%s; }
 CONF_KEYS="IHO_HOSTNAME HTTPS_MODE CADDY_TLS ACME_EMAIL TUNNEL_TOKEN_FILE AUTH_PROVIDER OIDC_ISSUER
 OIDC_CLIENT_ID OIDC_CLIENT_SECRET_FILE ADMIN_EMAILS ALLOWED_DOMAINS ALLOWED_EMAILS COMPANY_NAME COMPANY_LANGUAGE BACKUP_DIR
 LOCAL_PORT SKIP_DNS_CHECK IHT_ISSUER PUBLIC_URL GATEWAY_ISSUER GATEWAY_AUDIENCE GATEWAY_SCOPE GATEWAY_JWKS_URL
-WRITE_GRANT_PATHS WRITE_GRANT_DELETES TRACKER_WEB TRACKER_ADMIN_EMAILS PERSONAL_AGENTS"
+WRITE_GRANT_PATHS WRITE_GRANT_DELETES TRACKER_WEB TRACKER_ADMIN_EMAILS PERSONAL_AGENTS OIDC_TRUST_MISSING_EMAIL_VERIFIED"
 reset_conf() {
   IHO_HOSTNAME=""; HTTPS_MODE="caddy"; CADDY_TLS="acme"; ACME_EMAIL=""; TUNNEL_TOKEN_FILE=""
   AUTH_PROVIDER="google"; OIDC_ISSUER=""; OIDC_CLIENT_ID=""; OIDC_CLIENT_SECRET_FILE=""
@@ -66,12 +66,12 @@ reset_conf() {
   GATEWAY_ISSUER=""; GATEWAY_AUDIENCE=""; GATEWAY_SCOPE=""; GATEWAY_JWKS_URL=""
   WRITE_GRANT_PATHS=""; WRITE_GRANT_DELETES="true"
   TRACKER_WEB="false"; TRACKER_ADMIN_EMAILS=""
-  PERSONAL_AGENTS=""
+  PERSONAL_AGENTS=""; OIDC_TRUST_MISSING_EMAIL_VERIFIED=""
 }
 
 check_auth_provider() {
   case "$(lower "$(trim "$1")")" in
-    entra|microsoft) _out "Microsoft sign-in is no longer supported; use google or iht."; exit 1 ;;
+    entra|microsoft) _out "AUTH_PROVIDER=$(lower "$(trim "$1")") was removed; for Microsoft Entra ID use AUTH_PROVIDER=oidc with OIDC_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0 (docs/self-host.md)."; exit 1 ;;
   esac
 }
 
@@ -118,6 +118,8 @@ write_conf() {
   chmod 600 "$tmp"; mv "$tmp" "$file"
 }
 
+# local mode with PUBLIC_URL set to an HTTPS origin other than this machine: a proxy in front, so claude.ai can connect
+local_reachable() { case "$PUBLIC_URL" in https://127.0.0.1*|https://localhost*|https://\[::1\]*|http://*) return 1 ;; https://*) return 0 ;; *) return 1 ;; esac; }
 valid_host() { printf '%s' "$1" | grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$'; }
 valid_email() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9._%+-]+@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$'; }
 # norm_list "a, B ,c" -> "a,b,c"
@@ -202,6 +204,8 @@ validate_conf() {
   # personal agents (Agents plan): empty keeps whatever server/.env already says
   PERSONAL_AGENTS="$(lower "$(trim "$PERSONAL_AGENTS")")"
   case "$PERSONAL_AGENTS" in ""|true|false) ;; *) errs="$errs\n  PERSONAL_AGENTS must be true, false or empty" ;; esac
+  OIDC_TRUST_MISSING_EMAIL_VERIFIED="$(lower "$(trim "$OIDC_TRUST_MISSING_EMAIL_VERIFIED")")"
+  case "$OIDC_TRUST_MISSING_EMAIL_VERIFIED" in ""|true|false) ;; *) errs="$errs\n  OIDC_TRUST_MISSING_EMAIL_VERIFIED must be true, false or empty" ;; esac
   OIDC_CLIENT_ID="$(trim "$OIDC_CLIENT_ID")"
   if [ "$AUTH_PROVIDER" = iht ] && [ "$TRACKER_WEB" = false ]; then :
   elif [ -z "$OIDC_CLIENT_ID" ]; then errs="$errs\n  OIDC_CLIENT_ID is required (from the login app you created; with iht, the one iht made for TRACKER_WEB)"
@@ -313,6 +317,7 @@ get_secret() {
     esac
   fi
   if [ -n "$stored" ]; then printf -v "$out" '%s' "$stored"; printf -v "$src" '%s' "kept from $where"; return 0; fi
+  if [ "$MODE" = plan ] && [ "$NON_INTERACTIVE" = true ]; then printf -v "$src" '%s' "MISSING: $missing"; return 0; fi
   if [ "$MODE" = plan ]; then printf -v "$src" '%s' "to be typed at the prompt"; return 0; fi
   fail "$missing"; return 1
 }
@@ -362,6 +367,9 @@ write_server_env() {
   env_set "$SERVER_ENV" IHO_TRACKER_WEB "$TRACKER_WEB"
   if [ -n "$PERSONAL_AGENTS" ]; then
     env_set "$SERVER_ENV" IHO_PERSONAL_AGENTS "$PERSONAL_AGENTS"
+  fi
+  if [ -n "$OIDC_TRUST_MISSING_EMAIL_VERIFIED" ]; then
+    env_set "$SERVER_ENV" IHO_OIDC_TRUST_MISSING_EMAIL_VERIFIED "$OIDC_TRUST_MISSING_EMAIL_VERIFIED"
   fi
   env_set "$SERVER_ENV" IHO_COMPANY_NAME "$COMPANY_NAME"
   if [ -n "$COMPANY_LANGUAGE" ]; then
@@ -531,9 +539,12 @@ preflight() {
   if port_busy "$LOCAL_PORT" && ! container_running iho; then pre_fail "127.0.0.1:$LOCAL_PORT is in use; set LOCAL_PORT to a free port"; fi
   # the sign-in provider must answer its discovery document: catches a wrong issuer early
   if [ -n "$OIDC_ISSUER" ] && have curl; then
-    if curl -fsS --max-time 10 "$OIDC_ISSUER/.well-known/openid-configuration" 2>/dev/null | grep '"authorization_endpoint"' >/dev/null; then
-      ok "sign-in provider answers: $OIDC_ISSUER"
-    else pre_fail "$OIDC_ISSUER/.well-known/openid-configuration does not answer (wrong issuer, or no internet)"; fi
+    local disco; disco="$(curl -fsS --max-time 10 "$OIDC_ISSUER/.well-known/openid-configuration" 2>/dev/null || true)"
+    if ! printf '%s' "$disco" | grep '"authorization_endpoint"' >/dev/null; then
+      pre_fail "$OIDC_ISSUER/.well-known/openid-configuration does not answer (wrong issuer, or no internet)"
+    elif [ "$AUTH_PROVIDER" != iht ] && ! printf '%s' "$disco" | grep '"token_endpoint"' | grep '"userinfo_endpoint"' >/dev/null; then
+      pre_fail "$OIDC_ISSUER has no token_endpoint or userinfo_endpoint; the server reads the person's e-mail from userinfo"
+    else ok "sign-in provider answers: $OIDC_ISSUER"; fi
   fi
   if [ "$HTTPS_MODE" = caddy ] && [ "$CADDY_TLS" = acme ] && [ "$SKIP_DNS_CHECK" != true ]; then
     ips="$(getent ahostsv4 "$IHO_HOSTNAME" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ' || true)"
@@ -619,7 +630,10 @@ print_plan() {
   [ -z "$BACKUP_DIR" ] || backups="$BACKUP_DIR (made writable by the container's uid 10001)"
   step "Plan"
   log "public URL        : $PUBLIC_URL   (MCP: $PUBLIC_URL/mcp)"
-  [ "$HTTPS_MODE" != local ] || log "local mode        : claude.ai cannot reach this directly; meant for an instance behind the iht or a test VM"
+  if [ "$HTTPS_MODE" = local ]; then
+    if local_reachable; then log "local mode        : behind your HTTPS proxy at $PUBLIC_URL"
+    else log "local mode        : claude.ai cannot reach $PUBLIC_URL; put an HTTPS proxy in front and set PUBLIC_URL to it"; fi
+  fi
   case "$HTTPS_MODE" in
     caddy) log "HTTPS             : Caddy on ports 80 and 443, certificate $( [ "$CADDY_TLS" = acme ] && echo "from Let's Encrypt" || echo "from Caddy's internal CA (TEST ONLY: claude.ai will not trust it)")" ;;
     local) log "HTTPS             : provided elsewhere; server published only on 127.0.0.1:$LOCAL_PORT; no Caddy or tunnel" ;;
@@ -631,6 +645,7 @@ print_plan() {
   else
     log "sign-in           : $AUTH_PROVIDER ($OIDC_ISSUER), client $OIDC_CLIENT_ID, secret ${SECRET_SOURCE:-?}"
     log "redirect URI      : $REDIRECT_URI   (must be registered in the login app)"
+    [ "$OIDC_TRUST_MISSING_EMAIL_VERIFIED" != true ] || log "email_verified    : a login without the claim is accepted (OIDC_TRUST_MISSING_EMAIL_VERIFIED=true)"
   fi
   log "who signs in      : domains ${ALLOWED_DOMAINS:-none}${ALLOWED_EMAILS:+, invited $ALLOWED_EMAILS}"
   if [ -n "$GATEWAY_ISSUER" ]; then
@@ -950,13 +965,13 @@ finish_report() {
   ok "InHouseOS is on the air: $PUBLIC_URL"
   if [ "$AUTH_PROVIDER" = iht ]; then
     log "Connect claude.ai through the iht ($IHT_ISSUER); this instance has no login of its own."
-  elif [ "$HTTPS_MODE" != local ]; then
+  elif [ "$HTTPS_MODE" != local ] || local_reachable; then
     log "In claude.ai: Settings > Connectors > Add custom connector > URL $PUBLIC_URL/mcp , then Connect"
     log "and sign in with $AUTH_PROVIDER as one of: ${ALLOWED_DOMAINS:+@${ALLOWED_DOMAINS//,/, @}}${ALLOWED_EMAILS:+ ${ALLOWED_EMAILS}}."
   fi
-  [ "$HTTPS_MODE" != local ] || log "Local mode: claude.ai cannot reach this directly; behind iht or a test VM."
+  [ "$HTTPS_MODE" != local ] || local_reachable || log "Local mode: claude.ai cannot reach $PUBLIC_URL; put an HTTPS proxy in front and set PUBLIC_URL to it."
   log "Admins: $ADMIN_EMAILS. Snapshots: ${BACKUP_DIR:-Docker volume iho_iho-backups}; ./install.sh copy-backups DIR hands you copies to take off this machine."
-  log "Status: ./install.sh status   Update: git pull && ./install.sh --apply   Settings: server/.env (0600)"
+  log "Status: ./install.sh status   Update: ./install.sh --apply   Settings: change the answers and run ./install.sh again (server/.env holds the secrets, 0600)"
   [ "$HTTPS_MODE" != caddy ] || [ "$CADDY_TLS" != internal ] || warn "CADDY_TLS=internal: a test certificate; claude.ai will not connect until CADDY_TLS=acme"
   log "Took $(( $(now) - T_START )) s (${TIMINGS%, })."
 }

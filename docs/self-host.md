@@ -6,6 +6,8 @@ A managed option is available at https://inhouse.technology, where InHouse runs 
 
 With self-hosting, your company operates the server, sign-in, HTTPS, updates and backups.
 
+An AI assistant can carry out this guide with you. Point it at [AGENTS.md](../AGENTS.md) at the root of the repository: the same process as a runbook, with the questions to ask, the steps only a person can do and the checks that prove each step.
+
 ## What you need
 
 - A Linux host with at least 1 vCPU, 1 GiB RAM (2 GiB recommended), 10 GiB disk and 5 GiB free for Docker. Allow more space for company data and backups.
@@ -29,7 +31,12 @@ Log out and back in so the `docker` group applies, then check that `docker info`
 
 ## Install
 
-Clone the public InHouseOS repository onto the server. Run the commands below from its root directory, as the installation owner.
+Clone the public InHouseOS repository onto the server, as the installation user (not root), and run every command below from its root directory:
+
+```bash
+git clone https://github.com/InHouse-Technology/inhouseos.git
+cd inhouseos
+```
 
 You can run `./install.sh` to answer questions at a terminal. For repeatable answers, copy the [example configuration](../deploy/install.example.conf) to a private file outside the checkout:
 
@@ -51,10 +58,11 @@ ADMIN_EMAILS=admin@example.com
 ALLOWED_DOMAINS=example.com
 ALLOWED_EMAILS=
 COMPANY_NAME=Example
+COMPANY_LANGUAGE=en
 BACKUP_DIR=/home/ubuntu/iho-backups
 ```
 
-Replace the hostname, account, client ID and paths. Adjust `/home/ubuntu` to your installation user's home. Choose sign-in and HTTPS using the sections below before continuing.
+Replace the hostname, account, client ID and paths. `COMPANY_LANGUAGE` is `en` or `pt`: the language of the Playbook the server creates and of the skills it serves. Without it, the company starts in Portuguese. Adjust `/home/ubuntu` to your installation user's home. Choose sign-in and HTTPS using the sections below before continuing.
 
 Write the client secret into a private file on the server and set its mode to 600. Use only the file path in `OIDC_CLIENT_SECRET_FILE`. The interactive installer also accepts secrets through hidden prompts. Never put secrets in chat or the answers file. The same rule applies to a tunnel token.
 
@@ -65,13 +73,20 @@ Preview the plan, resolve any reported prerequisites, then install:
 ./install.sh --config ~/iho-install.conf
 ```
 
-The plan does not install anything. Installation shows the plan and asks before proceeding. If a stage fails, fix the reported cause and repeat the installation command; it resumes from what exists.
+The plan does not install anything, and it exits 0 even when a prerequisite fails: read its output. Installation shows the plan and asks before proceeding. If a stage fails, fix the reported cause and repeat the installation command; it resumes from what exists.
+
+Without a terminal, as when an AI agent runs the commands, add `--non-interactive`: the installer then asks nothing, stops with a message on anything missing and installs without the confirmation question. When the machine needs a change that requires root, such as adding the user to the `docker` group, the installer stops and prints the command instead of running it.
+
+```bash
+./install.sh --plan --non-interactive --config ~/iho-install.conf
+./install.sh --non-interactive --config ~/iho-install.conf
+```
 
 The installer builds the server image from the checkout. Company data lives in the Docker volume `iho_iho-data`, mounted at `/data`. Configuration and state live in `server/.env` and `.iho/`; the server environment contains secrets and is mode 600.
 
 ## Choose sign-in
 
-Claude's remote connector signs in with OAuth. The InHouseOS server is that OAuth server: when someone connects, it sends them to your company's login provider and admits them by the e-mail address the provider returns. Any OpenID Connect provider with discovery works; Google Workspace has a shortcut. Register the exact callback `https://os.example.com/oauth/callback`, replacing the hostname with yours.
+Claude's remote connector signs in with OAuth. The InHouseOS server is that OAuth server: when someone connects, it sends them to your company's login provider and admits them by the e-mail address the provider returns. Any standard OpenID Connect provider can be used (the requirements are below); Google Workspace has a shortcut. Register the exact callback `https://os.example.com/oauth/callback`, replacing the hostname with yours.
 
 `ADMIN_EMAILS` names the instance admins. `ALLOWED_DOMAINS` admits verified email addresses from those domains; `ALLOWED_EMAILS` adds individual addresses from other domains. Lists are comma-separated. Every admin must also be admitted by one of these lists. The login provider's audience restrictions still apply.
 
@@ -86,9 +101,26 @@ OIDC_CLIENT_ID=your-client-id
 OIDC_CLIENT_SECRET_FILE=/home/ubuntu/iho-client-secret
 ```
 
-Use the provider's HTTPS issuer URL. Its `/.well-known/openid-configuration` endpoint must answer. Keep the admin and admission lists configured. See [server settings and authentication](../server/README.md#settings) for details.
+Use the provider's HTTPS issuer URL. Its `/.well-known/openid-configuration` endpoint must answer, and the `issuer` it returns must be the same URL. Keep the admin and admission lists configured. See [server settings and authentication](../server/README.md#settings) for details.
 
-The provider must send `email_verified: true`; a login without it is refused. If your provider does not send the claim at all and every address in its directory is set by your admins, add `IHO_OIDC_TRUST_MISSING_EMAIL_VERIFIED=true` to `server/.env` and run `./install.sh --apply`. An explicit `email_verified: false` is always refused.
+Check the issuer before installing:
+
+```bash
+curl -fsS https://login.example.com/.well-known/openid-configuration | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["issuer"]); print(d["userinfo_endpoint"])'
+```
+
+Where common providers keep the login app and the issuer. Menu names change between versions; the redirect URI, the scopes and the issuer are what matter. Google Workspace and Authentik are tested with this release; Entra ID, Okta and Keycloak follow the same standard but have not been tested yet.
+
+What the server needs from any provider: discovery with a `token_endpoint` and a `userinfo_endpoint`; the client secret sent in the token request body (`client_secret_post`), so a login app that allows only HTTP Basic client authentication refuses the login; and `email` and `email_verified` in the userinfo response.
+
+| Provider | Create the login app | `OIDC_ISSUER` | `email_verified` |
+|---|---|---|---|
+| Microsoft Entra ID | Entra admin center > App registrations > New registration, accounts in this directory only, redirect URI of platform Web. Create the secret in Certificates & secrets. | `https://login.microsoftonline.com/<tenant-id>/v2.0` | Not sent. Set the trust setting below. People need an e-mail address on their Entra account. |
+| Okta | Applications > Create App Integration > OIDC > Web Application, with the redirect URI as sign-in redirect. Assign the people or groups who may sign in. | `https://<your-org>.okta.com` | Sent. |
+| Keycloak | The realm's Clients > Create client, OpenID Connect, client authentication on, the redirect URI as valid redirect URI. The secret is on the Credentials tab. | `https://<keycloak-host>/realms/<realm>` | Sent from each user's Email verified switch, which is off for users created by an admin. Turn it on for each person; the trust setting below does not help, because Keycloak then sends `false`. |
+| Authentik | Applications > Create with provider, OAuth2/OpenID provider, confidential client, the redirect URI as strict redirect URI. | `https://<authentik-host>/application/o/<application-slug>/` | Comes from the `email` scope mapping. Test one login; if it is refused as not verified, make that mapping return `true` for addresses your admins manage. |
+
+The provider must send `email_verified: true`; a login without it is refused. If your provider does not send the claim at all and every address in its directory is set by your admins, add `OIDC_TRUST_MISSING_EMAIL_VERIFIED=true` to your answers file before installing (or install again with it). An explicit `email_verified: false` is always refused.
 
 ### Google Workspace
 
@@ -114,7 +146,7 @@ Use `HTTPS_MODE=caddy` and `CADDY_TLS=acme`. Point the hostname's DNS A record t
 
 ### Cloudflare Tunnel without a public IP
 
-Create a Cloudflare Tunnel for your hostname. Route its public hostname `os.example.com` to `http://iho:8080`. Write the tunnel token into a private file on the server, set its mode to 600, then set:
+In Cloudflare Zero Trust, go to Networks > Tunnels and create a tunnel of type Cloudflared. Cloudflare shows install commands that end in a long token after `--token`: keep only the token, and do not run those commands, because the installer starts its own `cloudflared` container. Add a public hostname `os.example.com` with service type HTTP and URL `iho:8080`; Cloudflare creates the DNS record. The server needs outbound access to Cloudflare, and no inbound port. Write the token into a private file on the server, set its mode to 600, then set:
 
 ```ini
 HTTPS_MODE=tunnel
@@ -145,7 +177,7 @@ An optional MCP gateway door is also available and is documented in [server/READ
 ./install.sh doctor
 ```
 
-Expect a completed installation, a running commit matching the checkout, healthy service and a successful backup. Smoke checks transport and authentication plumbing; it does not prove that a real person can sign in.
+Expect a completed installation, a running commit matching the checkout, healthy service and a successful backup. Also open `https://os.example.com/health` from a computer outside the server: the checks above run on the server itself. Smoke checks transport and authentication plumbing; it does not prove that a real person can sign in.
 
 Then connect yourself first, as described in [Connect people](#connect-people), and ask the assistant to call `iho_whoami` to confirm the company, account and admin permissions.
 

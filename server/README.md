@@ -464,9 +464,21 @@ A snapshot is one `iho-snapshot/2` `.tar.gz` with the instance core: `iho.db` co
 
 
 ```bash
-docker exec iho iho export /backups/move.tar.gz      # while running
-docker run --rm -v <new data volume>:/data -v <backups>:/backups iho-server iho import /backups/move.tar.gz
+# on the source, while it runs
+docker exec iho iho export /backups/move.tar.gz
+
+# on the destination, from the checkout root, with the snapshot copied into its backup folder
+docker stop iho
+docker run --rm --volumes-from iho --env-file server/.env \
+  "$(docker inspect -f '{{.Config.Image}}' iho)" \
+  iho import /backups/move.tar.gz
+docker start iho
 ```
+
+The import runs in a one-off container with the installed container's image, settings and volumes, so it writes
+to the same data the server reads. The installer tags the image it builds by release (`iho-server:<tag>`), so a
+bare `iho-server` means `iho-server:latest`, which is not on the machine; Docker would try to pull it from a
+registry.
 
 The importer accepts snapshot v1 and v2. Snapshots from before Company Memory was removed may
 carry its journal under `memory/` and a `memory` manifest entry; import skips both with a
