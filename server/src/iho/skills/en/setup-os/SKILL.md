@@ -10,13 +10,11 @@ docs: company.md, brain.md, tracker.md, compass.md, armadilhas.md
 
 ## Opening
 
-Before replying, use this turn's `iht_status` result or call the tool
-when available to check the active company and InHouseOS availability.
 Use `iho_whoami` to verify the authenticated human and
 their admin permission. For direct access, use the authenticated instance.
 If the company is unclear, ask them to select it. If access or permission is
 missing, explain how to fix it and stop. The connector is **{{connector_url}}**.
-Registration, domain proof and hosting happen before setup.
+The company's server already exists before setup: do not ask about hosting or sign-in.
 
 Read the supporting documents, `brain_status(brain="company")` and `os_get_compass`
 in the background. Before the first setup the Playbook does not exist yet
@@ -55,7 +53,7 @@ four parts:
 
 ### Where the company's data lives
 - **{{company}}** has a server of its own, with no other company's data.
-- Everything is Markdown files in a git repository, which you can export at any time.
+- The Playbook and each Second Brain are Markdown files in git; the tracker is a database on the same server. The company can export its data at any time.
 - <assistant> reads only the sources the company authorizes, and nothing is imported without your ok.
 
 ### What we'll do (about 15 min)
@@ -71,12 +69,11 @@ four parts:
 Nothing is saved without your approval. If you stop halfway, what you approved stays
 saved and we pick up at the next step.
 
-[Privacy Policy](https://inhouse.technology/privacidade?lang=en) · [Terms of Use](https://inhouse.technology/termos?lang=en)
-
 If you have any question about the product, just ask.
 
 **To start:** what period should the Compass cover? I suggest <period>.
 ```
+
 
 ## 1. Validate the direction
 
@@ -141,7 +138,7 @@ Once approved, write `wiki/policies/connectors.md` and `wiki/settings.json`
 together using `brain_push` with the head you read. Keep other keys. The
 human-readable policy uses `status: confirmado`. Use this structure:
 ```json
-{"connectors":{"status":"confirmado","updated":"YYYY-MM-DD","by":"<authenticated email>","account_domains":["acme.com"],"items":[{"category":"email","connector":"Gmail","required":true,"how":"How to activate","help":"Who helps","exceptions":[]}]}}
+{"connectors":{"status":"confirmado","updated":"YYYY-MM-DD","by":"<authenticated email>","account_domains":["acme.com"],"items":[{"category":"email","connector":"Gmail","required":false,"how":"Assistant settings → Connectors","help":"admin@acme.com","exceptions":[]}]}}
 ```
 Categories are `email`, `calendar`, `chat`, `documents`, `notes` and `other`.
 Each exception has `who` and `reason`. Read both files back. On conflict,

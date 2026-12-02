@@ -2,7 +2,8 @@
 
 Rituals are guided requests you make to your assistant. They help you review sources, organize work and save useful context. The shipped rituals run when you ask; they do not start on a schedule.
 
-In Claude, the InHouse plugin also adds shortcuts such as `/bomdia`. ChatGPT has no such shortcuts: ask for the ritual by name, for example "good morning" or "wrap up today".
+Ask for a ritual by name, for example "good morning" or "wrap up today".
+
 
 ## Open the day
 
@@ -10,7 +11,7 @@ Ask: "Good morning. Open my daily brief."
 
 The assistant uses your approved sources, the [tracker](tracker.md) and the [Compass](compass.md). Your brief can include meetings, a ranked queue, useful offers, follow-ups, decisions, team blockers and project news. Empty sections are left out. Missing connections are shown as limits to coverage.
 
-The queue shows up to ten items before grouping the rest. The assistant offers up to five things it can help with in the conversation. You choose which offers to accept.
+The queue shows up to ten items before grouping the rest. The assistant offers up to eight things it can help with in the conversation. You choose which offers to accept.
 
 Follow-ups show whom you are waiting on, how long and the original source. Ask for wording when you need it. The assistant drafts; you send. It records a follow-up after you confirm sending it.
 

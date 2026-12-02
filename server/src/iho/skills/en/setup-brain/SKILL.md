@@ -50,20 +50,6 @@ only when access fails or the account is unclear.
 
 Follow sensitive search exclusions for the Playbook in `company.md`.
 
-### InHouseCloud (company apps)
-
-If the session exposes `iht_status` and it shows `instances.ihc` with an address, the
-company has InHouseCloud. Check two things, without asking:
-- The InHouseCloud MCP answers: call `ihc_list_tools`. If it fails, say the company apps
-  do not answer through this client yet and an admin can run `iht_doctor`. Do not block setup.
-- The person's account on the machine: `instances.ihc.member`. With `ready`, they can
-  already be granted app permissions and approve changes. With `pending`, the account was
-  just requested and is created in the background: call `iht_status` again at the end of
-  setup. If it is still `pending`, say it finishes on its own in a few minutes. Never ask
-  them to open the portal. Without a `member` field, there is nothing to check.
-
-Record InHouseCloud in `wiki/me/connectors.md` as `connected` (the MCP answered and the
-account is `ready`) or `missing` with the reason, alongside the other connectors.
 
 Company's required connectors: {{required_connectors}}
 Recommended: {{recommended_connectors}}
@@ -198,8 +184,7 @@ block, without sending the person to a terminal:
 - **meeting**: prepares a meeting beforehand and ingests the notes afterwards.
 Say how to call them in the assistant the person is using. In ChatGPT, ask by name together
 with InHouseOS, for example “run the InHouseOS morning brief”: a bare “good morning” may be
-taken as a greeting. In Claude and Codex, the same phrase, or /morning after installing the
-shortcuts (section 5). Include the full list in the [Commands guide](https://inhouse.technology/docs/commands?lang=en).
+taken as a greeting. In Claude and Codex, the same phrase.
 Close the first brief with the tracker board link (section 6).
 The bomdia **Adjust the brief** questions end the message, after the link: they are the
 last thing the person reads.
@@ -213,27 +198,7 @@ only when the admin executes the action and approves the list of recipients.
 
 ## 5. Shortcuts
 
-ChatGPT has no shortcuts pack: do not offer shortcuts there, not even Claude's or Codex's.
-After presenting the brief, if the person uses Claude or Codex, offer “Add all InHouseOS shortcuts” once. Include
-/morning, /wrap-up, /weekly, /meeting and the rest of the pack. If accepted,
-give the link and the steps in this conversation, without sending the person to another page. In Claude:
-- Download the [official shortcuts pack](https://inhouse.technology/plugins/inhouse-en.zip)
-  and upload the .zip as it came, without unzipping it.
-- A Claude organization owner uploads it once for everyone: Organization settings →
-  Plugins & skills → Add → Upload a plugin, then sets it to Required.
-- Otherwise, each person uploads it for themselves: Customize → Plugins → Add → Upload plugin.
-- Then typing / in Claude shows the shortcuts. The connector is still required.
-Use the Portuguese edition (inhouse-pt.zip) if the person speaks Portuguese. Installation is
-optional and happens in Claude. Confirm installation only when verified.
-In Codex (app or CLI) the pack is a different one. The person runs this in a terminal, or asks Codex to run it:
-```
-curl -fsSL https://inhouse.technology/plugins/inhouse-codex-en.zip -o /tmp/inhouse-codex.zip
-unzip -o /tmp/inhouse-codex.zip -d ~/.inhouse
-codex plugin marketplace add ~/.inhouse/inhouse-codex
-codex plugin add inhouse@inhouse
-```
-In a new session, “good morning”, “wrap up” and the other triggers start the rituals. Use
-inhouse-codex-pt.zip if the person speaks Portuguese.
+Shortcuts are optional: every ritual starts by name.
 
 ## 6. Tracker link
 

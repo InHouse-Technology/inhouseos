@@ -53,7 +53,7 @@ consulta a fontes pelo lint. Fontes bloqueadas ficam explícitas como cobertura 
 ## Políticas e páginas compartilhadas
 
 O idioma das skills fica em `wiki/settings.json` do Playbook: `language` igual
-a `pt` ou `en`. A configuração nasce com o idioma do cadastro da empresa. Sem configuração
+a `pt` ou `en`. A configuração nasce quando o servidor da empresa é criado. Sem configuração
 válida, a edição é portuguesa. `os_get_skill`, `os_list_skills` e os prompts aceitam
 `lang` para substituir a edição só naquela chamada. Nomes e aliases em ambos os
 idiomas funcionam independentemente da edição. Responda na língua da pessoa.
@@ -90,7 +90,7 @@ histórico e operações pendentes sem criar cópias incompatíveis.
 
 Todos os membros ativos leem o Playbook com `brain_list`, `brain_read` e
 `brain_search`, sempre com `brain="company"`. Só admins da instância escrevem;
-ser owner no portal não substitui essa autorização. `iho_whoami` informa `admin`.
+nenhum outro papel (owner da conta da empresa no Claude ou na hospedagem) substitui essa autorização. `iho_whoami` informa `admin`.
 Para publicar o Compass por `os_set_compass`, também vale membro humano ativo C-level ou
 nomeado em `editors:` do Compass já publicado. `iho_whoami` informa `compass_editor` antes
 da entrevista. Quem não pode publicar faz a entrevista e entrega o texto pronto a um admin,

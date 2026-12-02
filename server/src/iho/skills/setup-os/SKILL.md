@@ -10,13 +10,11 @@ docs: company.md, brain.md, tracker.md, compass.md, armadilhas.md
 
 ## Abertura
 
-Antes de responder, use o resultado de `iht_status` deste turno ou chame a
-ferramenta, se disponível, para conferir empresa ativa e acesso ao InHouseOS.
 Confirme identidade humana e permissão de admin com
 `iho_whoami`. No acesso direto, use a instância autenticada. Se houver ambiguidade,
 peça para selecionar a empresa. Se faltar acesso ou permissão, explique como
-resolver e pare. O conector da sessão é **{{connector_url}}**. Cadastro, prova de
-domínio e hospedagem são prévios.
+resolver e pare. O conector da sessão é **{{connector_url}}**. O servidor da empresa
+já existe antes do setup: não pergunte sobre hospedagem nem login.
 
 Leia em segundo plano os documentos de apoio, `brain_status(brain="company")` e
 `os_get_compass`. Antes do primeiro setup é normal o Playbook não existir
@@ -56,7 +54,7 @@ com você. Ele tem quatro partes:
 
 ### Onde ficam os dados
 - **{{company}}** tem um servidor só seu, sem dados de outras empresas.
-- Tudo fica em arquivos Markdown num repositório git, que vocês podem exportar quando quiserem.
+- O Playbook e cada Second Brain são arquivos Markdown em git; o tracker é um banco de dados no mesmo servidor. A empresa pode exportar os dados quando quiser.
 - O <assistente> só lê as fontes que a empresa autorizar, e nada é importado sem o seu ok.
 
 ### O que vamos fazer (cerca de 15 min)
@@ -72,12 +70,11 @@ com você. Ele tem quatro partes:
 Nada é gravado sem a sua aprovação. Se parar no meio, o que já foi aprovado fica salvo
 e retomamos da etapa seguinte.
 
-[Política de Privacidade](https://inhouse.technology/privacidade?lang=pt) · [Termos de Uso](https://inhouse.technology/termos?lang=pt)
-
 Se tiver qualquer dúvida sobre o produto, é só perguntar.
 
 **Para começar:** qual período o Compass vai cobrir? Sugiro <período>.
 ```
+
 
 ## 1. Validar a direção
 
@@ -143,7 +140,7 @@ Com o ok, grave juntos `wiki/policies/connectors.md` e `wiki/settings.json` em
 um `brain_push` com o head lido. Preserve outras chaves. A política humana usa
 `status: confirmado`. A estruturada segue este formato:
 ```json
-{"connectors":{"status":"confirmado","updated":"YYYY-MM-DD","by":"<e-mail autenticado>","account_domains":["acme.com"],"items":[{"category":"email","connector":"Gmail","required":true,"how":"Como ativar","help":"Quem ajuda","exceptions":[]}]}}
+{"connectors":{"status":"confirmado","updated":"YYYY-MM-DD","by":"<e-mail autenticado>","account_domains":["acme.com"],"items":[{"category":"email","connector":"Gmail","required":false,"how":"Configurações do assistente → Conectores","help":"admin@acme.com","exceptions":[]}]}}
 ```
 As categorias são `email`, `calendar`, `chat`, `documents`, `notes` e `other`.
 Cada exceção tem `who` e `reason`. Releia ambos os arquivos. Em caso de

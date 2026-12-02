@@ -1,6 +1,9 @@
 # InHouseOS
 
-InHouseOS helps you organize your work inside the AI assistant you already use: Claude or ChatGPT. You have a private second brain, shared actions and decisions, company priorities in the Compass, and the Playbook, which is how your company works: processes, policies, org chart, rituals and who owns what. InHouse runs the service. In Claude, including Cowork and Claude Code, you add one InHouse connector. In ChatGPT and Codex, you install the InHouse Technology plugin. Both work the same way.
+InHouseOS helps you organize your work inside the AI assistant you already use. You have a private second brain, shared actions and decisions, company priorities in the Compass, and the Playbook, which is how your company works: processes, policies, org chart, rituals and who owns what.
+
+
+Your company runs InHouseOS on its own server. In Claude, including Cowork and Claude Code, you add one connector with your server's address.
 
 ## Start with your day
 

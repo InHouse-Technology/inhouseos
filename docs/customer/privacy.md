@@ -6,7 +6,7 @@ Your personal brain is private through the InHouseOS service. The server checks 
 
 Ask: "Explain what stays private and what my company can see before we read any sources."
 
-The access rules protect against other service users. They do not encrypt stored data against InHouse's infrastructure operators, who can have technical access to storage and backups. Your assistant's provider, Anthropic for Claude or OpenAI for ChatGPT, processes the information the assistant reads. Information already copied or included in a conversation cannot be taken back by revoking service access.
+The access rules protect against other service users. They do not encrypt stored data against the people who operate the server and its backups, who can have technical access to them. Your assistant's provider, Anthropic for Claude or OpenAI for ChatGPT, processes the information the assistant reads. Information already copied or included in a conversation cannot be taken back by revoking service access.
 
 The skills require the assistant to check that a source account belongs to the right company and ask you to approve the reading scope. InHouseOS does not intercept reads made by separate source connectors. Tell the assistant what to exclude before approving a source review.
 
@@ -20,7 +20,7 @@ The skills require the assistant to check that a source account belongs to the r
 
 For source records, the server can replace supported patterns for Brazilian taxpayer IDs, Brazilian phone numbers, payment cards and personal email addresses according to company policy. This reduces copies of some identifiers. It does not detect all personal data, names, addresses or sensitive meaning. Notes are outside the default source-record redaction scope, and earlier versions are not erased by a new redacted write.
 
-Do not put passwords or tokens in the brain or paste them into setup. Use the managed sign-in and approved source connections.
+Do not put passwords or tokens in the brain or paste them into setup. Sign in only on your company's login page, and connect sources only through approved connections.
 
 ## Company search gaps
 
@@ -28,7 +28,7 @@ When enabled, eligible Playbook searches with no results are counted by week and
 
 Sensitive-theme and identifier filters discard detected queries. They are pattern checks: names or disguised sensitive wording can escape. Do not search private matters here.
 
-The default retention setting is 183 days, with expiry by week. Cleanup happens during later logging or admin reads; it is not a timed deletion guarantee. Separate operator backups can retain copies. InHouse can disable logging; disabling does not erase existing records.
+The default retention setting is 183 days, with expiry by week. Cleanup happens during later logging or admin reads; it is not a timed deletion guarantee. Separate operator backups can retain copies. Whoever operates the server can disable logging; disabling does not erase existing records.
 
 Ask: "Show my company's confirmed privacy and departure policy."
 

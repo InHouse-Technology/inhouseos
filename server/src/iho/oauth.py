@@ -12,6 +12,11 @@ token minted from it does too: that subject is who iho.actor says is calling.
 
 Tokens are opaque random strings; only their SHA-256 is stored. A grant (one login) has one access
 and one refresh token at a time; refreshing rotates both, revoking either drops the whole grant.
+
+The upstream is asked only at login. So every token is checked again against today's lists (an address or
+domain taken out of them stops working at once, after the restart that applies the change) and a grant
+ends `session_days` after its login, refreshed or not: the person then signs in upstream again, which an
+account suspended there cannot. Deactivating a person (iho.offboarding) is still the immediate cut.
 """
 from __future__ import annotations
 
@@ -63,7 +68,7 @@ CREATE TABLE IF NOT EXISTS oauth_codes (
 CREATE TABLE IF NOT EXISTS oauth_tokens (
     token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, grant_id TEXT NOT NULL, client_id TEXT NOT NULL,
     subject TEXT NOT NULL, scopes TEXT NOT NULL, resource TEXT, expires_at INTEGER NOT NULL,
-    revoked INTEGER NOT NULL DEFAULT 0);
+    revoked INTEGER NOT NULL DEFAULT 0, started_at INTEGER);
 CREATE INDEX IF NOT EXISTS oauth_tokens_grant ON oauth_tokens (grant_id);
 """
 
@@ -103,6 +108,9 @@ class OAuthProvider:
             if "nonce" not in {row[1] for row in self._db.execute("PRAGMA table_info(oauth_pending)")}:
                 # a database from before the nonce: pending logins live minutes, so a default is enough
                 self._db.execute("ALTER TABLE oauth_pending ADD COLUMN nonce TEXT NOT NULL DEFAULT ''")
+            if "started_at" not in {row[1] for row in self._db.execute("PRAGMA table_info(oauth_tokens)")}:
+                # grants from before the limit have no login time: their next refresh counts from then
+                self._db.execute("ALTER TABLE oauth_tokens ADD COLUMN started_at INTEGER")
 
     @property
     def callback_url(self) -> str:
@@ -156,6 +164,11 @@ class OAuthProvider:
 
     def _deactivated(self, subject: str | None) -> bool:
         return self.deactivations is not None and self.deactivations.is_deactivated(subject)
+
+    def _refused(self, subject: str | None) -> bool:
+        """Deactivated, or no longer admitted by today's lists (the same rule as admit())."""
+        return (self._deactivated(subject) or
+                not allowed_person(self.s, subject or "", direct_login=self.s.auth_mode is not AuthMode.IHT))
 
     def revoke_subject(self, subject: str) -> int:
         """Revoke every grant of this subject at once (all its access and refresh tokens) and its unused codes.
@@ -247,7 +260,7 @@ class OAuthProvider:
         if not rows or rows[0][0] != client.client_id:
             return None
         cid, subject, scopes, challenge, redirect_uri, explicit, resource, expires = rows[0]
-        if self._deactivated(subject):
+        if self._refused(subject):
             return None
         return AuthorizationCode(code=authorization_code, client_id=cid, subject=subject, scopes=json.loads(scopes),
                                  code_challenge=challenge, redirect_uri=redirect_uri,
@@ -255,8 +268,8 @@ class OAuthProvider:
 
     async def exchange_authorization_code(self, client: OAuthClientInformationFull,
                                           authorization_code: AuthorizationCode) -> OAuthToken:
-        if self._deactivated(authorization_code.subject):
-            raise TokenError(error="invalid_grant", error_description="This account was deactivated.")
+        if self._refused(authorization_code.subject):
+            raise TokenError(error="invalid_grant", error_description="This account cannot sign in here.")
         with self._lock:
             cur = self._db.execute("UPDATE oauth_codes SET used = 1 WHERE code_hash = ? AND used = 0",
                                    (_hash(authorization_code.code),))
@@ -266,24 +279,34 @@ class OAuthProvider:
                            authorization_code.scopes, authorization_code.resource)
 
     # ------------------------------------------------------------ tokens
-    def _issue(self, grant_id: str, client_id: str, subject: str, scopes: list[str], resource: str | None) -> OAuthToken:
+    def _issue(self, grant_id: str, client_id: str, subject: str, scopes: list[str], resource: str | None,
+               started_at: int | None = None) -> OAuthToken:
+        """A new access and refresh pair for this grant; neither outlives the grant's session limit, counted from
+        `started_at` (the login; now when unknown)."""
         if not subject:
             raise TokenError(error="invalid_grant", error_description="No person behind this grant.")
         access, refresh = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
         now = int(time.time())
-        rows = [(access, "access", now + self.s.access_token_seconds),
-                (refresh, "refresh", now + self.s.refresh_token_days * 86400)]
+        started_at = now if started_at is None else started_at
+        ends = started_at + self.s.session_days * 86400 if self.s.session_days > 0 else None
+        access_expires, refresh_expires = (
+            t if ends is None else min(t, ends)
+            for t in (now + self.s.access_token_seconds, now + self.s.refresh_token_days * 86400))
+        if access_expires <= now:
+            raise TokenError(error="invalid_grant", error_description="This sign-in expired; sign in again.")
+        rows = [(access, "access", access_expires), (refresh, "refresh", refresh_expires)]
         with self._lock:
             for token, kind, expires in rows:
                 self._db.execute(
-                    "INSERT INTO oauth_tokens (token_hash, kind, grant_id, client_id, subject, scopes, resource, expires_at)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (_hash(token), kind, grant_id, client_id, subject, json.dumps(scopes), resource, expires))
-        return OAuthToken(access_token=access, expires_in=self.s.access_token_seconds, refresh_token=refresh,
+                    "INSERT INTO oauth_tokens (token_hash, kind, grant_id, client_id, subject, scopes, resource,"
+                    " expires_at, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (_hash(token), kind, grant_id, client_id, subject, json.dumps(scopes), resource, expires,
+                     started_at))
+        return OAuthToken(access_token=access, expires_in=access_expires - now, refresh_token=refresh,
                           scope=" ".join(scopes) or None)
 
     def _token_row(self, token: str, kind: str) -> tuple | None:
-        rows = self._q("SELECT grant_id, client_id, subject, scopes, resource, expires_at FROM oauth_tokens"
+        rows = self._q("SELECT grant_id, client_id, subject, scopes, resource, expires_at, started_at FROM oauth_tokens"
                        " WHERE token_hash = ? AND kind = ? AND revoked = 0 AND expires_at > ?",
                        (_hash(token), kind, int(time.time())))
         return rows[0] if rows else None
@@ -296,8 +319,8 @@ class OAuthProvider:
         row = self._token_row(token, "access")
         if row is None:
             return None
-        _, client_id, subject, scopes, resource, expires = row
-        if self._deactivated(subject):
+        _, client_id, subject, scopes, resource, expires, _ = row
+        if self._refused(subject):
             return None
         return AccessToken(token=token, client_id=client_id, subject=subject, scopes=json.loads(scopes),
                            resource=resource, expires_at=expires)
@@ -306,8 +329,8 @@ class OAuthProvider:
         row = self._token_row(refresh_token, "refresh")
         if row is None or row[1] != client.client_id:
             return None
-        _, client_id, subject, scopes, _, expires = row
-        if self._deactivated(subject):
+        _, client_id, subject, scopes, _, expires, _ = row
+        if self._refused(subject):
             return None
         return RefreshToken(token=refresh_token, client_id=client_id, subject=subject, scopes=json.loads(scopes),
                             expires_at=expires)
@@ -317,11 +340,12 @@ class OAuthProvider:
         row = self._token_row(refresh_token.token, "refresh")
         if row is None:
             raise TokenError(error="invalid_grant", error_description="Refresh token expired or revoked.")
-        grant_id, _, subject, _, resource, _ = row
-        if self._deactivated(subject):
-            raise TokenError(error="invalid_grant", error_description="This account was deactivated.")
+        grant_id, _, subject, _, resource, _, started_at = row
+        if self._refused(subject):
+            raise TokenError(error="invalid_grant", error_description="This account cannot sign in here.")
         self._q("UPDATE oauth_tokens SET revoked = 1 WHERE grant_id = ?", (grant_id,))
-        return self._issue(grant_id, client.client_id or "", subject, scopes or refresh_token.scopes, resource)
+        return self._issue(grant_id, client.client_id or "", subject, scopes or refresh_token.scopes, resource,
+                           started_at)
 
     async def revoke_token(self, token: AccessToken | RefreshToken) -> None:
         rows = self._q("SELECT grant_id FROM oauth_tokens WHERE token_hash = ?", (_hash(token.token),))

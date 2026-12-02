@@ -179,7 +179,7 @@ backup; read [docs/doctor.md](docs/doctor.md) for each check and for `--fix --ye
 Give the admin the address `https://<hostname>/mcp` and these steps (from
 [Connect people](docs/self-host.md#connect-people)):
 
-- Claude: Settings > Connectors > Add custom connector, name `InHouseOS`, the address above, then Connect.
+- Claude: Customize > Connectors > Add custom connector, name `InHouseOS`, the address above, then Connect.
 - Claude Code: `claude mcp add --transport http inhouseos https://<hostname>/mcp`, then sign in from `/mcp`.
 
 The login provider's page opens; the admin signs in with the company account. Then, in that Claude chat,
@@ -205,7 +205,7 @@ signs in.
 |---|---|
 | Update to the latest release | `./install.sh --apply --yes` (`--yes` skips the confirmation question). It takes a snapshot, pulls `main`, rebuilds and checks. To stay on a release: `git checkout <tag>` and `./install.sh --apply --no-pull --yes`. |
 | Change who gets in, or the admins | Edit `~/iho-install.conf`, then `./install.sh --non-interactive --config ~/iho-install.conf`. Not in `server/.env`: the installer rewrites those keys. |
-| Someone leaves | An admin asks the assistant to deactivate them (`person_deactivate`). Removing them only from the login provider does not end a session already signed in. |
+| Someone leaves | An admin asks the assistant to deactivate them (`person_deactivate`). Removing them only from the login provider ends their access only when their sign-in runs out (`SESSION_DAYS`, 30 days by default). |
 | Take or copy a snapshot | `docker exec iho iho backup-now`, then `./install.sh copy-backups <dir>` and the company's own tool to move it off the server. |
 | Restore or move | [Restore or move an instance](docs/self-host.md#restore-or-move-an-instance). Personal brains come back only from snapshots under 30 days old. |
 | Something is wrong | `./install.sh doctor`, then [docs/doctor.md](docs/doctor.md). |

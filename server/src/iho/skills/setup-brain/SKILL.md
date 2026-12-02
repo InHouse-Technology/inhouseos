@@ -50,21 +50,6 @@ perguntas de confirmação, salvo problema de acesso ou conta ambígua.
 
 Siga as exclusões de buscas sensíveis no Playbook em `company.md`.
 
-### InHouseCloud (apps da empresa)
-
-Se a sessão expõe `iht_status` e ele mostra `instances.ihc` com endereço, a empresa
-tem o InHouseCloud. Confira duas coisas, sem perguntas:
-- O MCP do InHouseCloud responde: chame `ihc_list_tools`. Se falhar, diga que os apps
-  da empresa ainda não respondem por este cliente e que um admin pode rodar `iht_doctor`.
-  Não bloqueie o setup.
-- A conta da pessoa na máquina: `instances.ihc.member`. Com `ready`, ela já pode receber
-  permissão nos apps e aprovar mudanças. Com `pending`, o cadastro acabou de ser pedido
-  e roda em segundo plano: chame `iht_status` de novo no fim do setup. Se continuar
-  `pending`, diga que termina sozinho em alguns minutos. Nunca peça para abrir o portal.
-  Sem o campo `member`, não há o que conferir.
-
-Registre em `wiki/me/connectors.md` o InHouseCloud como `connected` (MCP respondeu e
-conta `ready`) ou `missing` com o motivo, junto com os outros conectores.
 
 Obrigatórios da empresa: {{required_connectors}}
 Recomendados: {{recommended_connectors}}
@@ -198,8 +183,7 @@ etapa pendente e como retomar. Termine com as ofertas do pacote e um bloco curto
 - **reunião**: prepara uma reunião antes e ingere as notas depois.
 Diga como chamar no assistente em que a pessoa está. No ChatGPT, pedir pelo nome junto com
 o InHouseOS, por exemplo “rode o bomdia do InHouseOS”: um “bom dia” solto pode virar só um
-cumprimento. No Claude e no Codex, a mesma frase, ou /bomdia depois de instalar os
-atalhos (seção 5). Inclua a lista completa em [Comandos](https://inhouse.technology/docs/commands).
+cumprimento. No Claude e no Codex, a mesma frase.
 Feche o primeiro pacote com o link do quadro do tracker (seção 6).
 As perguntas de **Ajustar o pacote** do bomdia fecham a mensagem, depois do link: são a
 última coisa que a pessoa lê.
@@ -213,27 +197,7 @@ executar a OL e aprovar a lista de destinatários.
 
 ## 5. Atalhos
 
-No ChatGPT não há pacote de atalhos: não ofereça atalhos, nem os do Claude ou do Codex.
-Depois de mostrar o pacote, se a pessoa usa o Claude ou o Codex, ofereça “Adicionar todos os atalhos do InHouseOS”
-uma vez. Inclua /bomdia, /boanoite, /sextou, /reuniao e os demais do pacote.
-Com o aceite, passe o link e os passos nesta conversa, sem mandar para outra página. No Claude:
-- Baixar o [pacote oficial de atalhos](https://inhouse.technology/plugins/inhouse-pt.zip)
-  e enviar o .zip como veio, sem descompactar.
-- Owner da organização no Claude envia uma vez para todos: Configurações da organização →
-  Plugins e skills → Adicionar → Fazer upload de plugin, e marca como Obrigatório.
-- Sem isso, cada pessoa envia para si: Personalização → Plugins → Adicionar → Fazer upload de plugin.
-- Depois, digitar / no Claude mostra os atalhos. O conector continua necessário.
-Use a edição em inglês (inhouse-en.zip) se a pessoa estiver falando em inglês. A instalação é
-opcional e acontece no Claude. Só diga que está instalada após confirmação.
-No Codex (app ou CLI), o pacote é outro. A pessoa roda num terminal, ou pede ao Codex para rodar:
-```
-curl -fsSL https://inhouse.technology/plugins/inhouse-codex-pt.zip -o /tmp/inhouse-codex.zip
-unzip -o /tmp/inhouse-codex.zip -d ~/.inhouse
-codex plugin marketplace add ~/.inhouse/inhouse-codex
-codex plugin add inhouse@inhouse
-```
-Numa sessão nova, “bom dia”, “boa noite” e os demais gatilhos abrem os rituais. Use
-inhouse-codex-en.zip se a pessoa estiver falando em inglês.
+Os atalhos são opcionais: todo ritual abre pelo nome.
 
 ## 6. Link do tracker
 

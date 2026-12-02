@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     oauth_redirect_hosts: str = "claude.ai,claude.com,localhost,127.0.0.1"
     access_token_seconds: int = 3600
     refresh_token_days: int = 30
+    # a login lasts at most this long, refreshed or not; then the person signs in upstream again. 0: no limit
+    session_days: int = 30
 
     # what a write grant (iho.brain_access) may change in the Playbook; admins are never limited.
     # Comma list of globs on the path from the brain root: `*` within a folder, `**` across folders,

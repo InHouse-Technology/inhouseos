@@ -57,7 +57,7 @@ now() { date +%s; }
 CONF_KEYS="IHO_HOSTNAME HTTPS_MODE CADDY_TLS ACME_EMAIL TUNNEL_TOKEN_FILE AUTH_PROVIDER OIDC_ISSUER
 OIDC_CLIENT_ID OIDC_CLIENT_SECRET_FILE ADMIN_EMAILS ALLOWED_DOMAINS ALLOWED_EMAILS COMPANY_NAME COMPANY_LANGUAGE BACKUP_DIR
 LOCAL_PORT SKIP_DNS_CHECK IHT_ISSUER PUBLIC_URL GATEWAY_ISSUER GATEWAY_AUDIENCE GATEWAY_SCOPE GATEWAY_JWKS_URL
-WRITE_GRANT_PATHS WRITE_GRANT_DELETES TRACKER_WEB TRACKER_ADMIN_EMAILS PERSONAL_AGENTS OIDC_TRUST_MISSING_EMAIL_VERIFIED"
+WRITE_GRANT_PATHS WRITE_GRANT_DELETES TRACKER_WEB TRACKER_ADMIN_EMAILS PERSONAL_AGENTS OIDC_TRUST_MISSING_EMAIL_VERIFIED SESSION_DAYS"
 reset_conf() {
   IHO_HOSTNAME=""; HTTPS_MODE="caddy"; CADDY_TLS="acme"; ACME_EMAIL=""; TUNNEL_TOKEN_FILE=""
   AUTH_PROVIDER="google"; OIDC_ISSUER=""; OIDC_CLIENT_ID=""; OIDC_CLIENT_SECRET_FILE=""
@@ -66,7 +66,7 @@ reset_conf() {
   GATEWAY_ISSUER=""; GATEWAY_AUDIENCE=""; GATEWAY_SCOPE=""; GATEWAY_JWKS_URL=""
   WRITE_GRANT_PATHS=""; WRITE_GRANT_DELETES="true"
   TRACKER_WEB="false"; TRACKER_ADMIN_EMAILS=""
-  PERSONAL_AGENTS=""; OIDC_TRUST_MISSING_EMAIL_VERIFIED=""
+  PERSONAL_AGENTS=""; OIDC_TRUST_MISSING_EMAIL_VERIFIED=""; SESSION_DAYS=""
 }
 
 check_auth_provider() {
@@ -206,6 +206,12 @@ validate_conf() {
   case "$PERSONAL_AGENTS" in ""|true|false) ;; *) errs="$errs\n  PERSONAL_AGENTS must be true, false or empty" ;; esac
   OIDC_TRUST_MISSING_EMAIL_VERIFIED="$(lower "$(trim "$OIDC_TRUST_MISSING_EMAIL_VERIFIED")")"
   case "$OIDC_TRUST_MISSING_EMAIL_VERIFIED" in ""|true|false) ;; *) errs="$errs\n  OIDC_TRUST_MISSING_EMAIL_VERIFIED must be true, false or empty" ;; esac
+  # how long a sign-in lasts before the person goes back to the provider; empty keeps what server/.env says
+  SESSION_DAYS="$(trim "$SESSION_DAYS")"
+  if [ -n "$SESSION_DAYS" ]; then
+    if [[ "$SESSION_DAYS" =~ ^[0-9]{1,4}$ ]]; then SESSION_DAYS="$((10#$SESSION_DAYS))"
+    else errs="$errs\n  SESSION_DAYS must be a number of days (0: no limit) or empty"; fi
+  fi
   OIDC_CLIENT_ID="$(trim "$OIDC_CLIENT_ID")"
   if [ "$AUTH_PROVIDER" = iht ] && [ "$TRACKER_WEB" = false ]; then :
   elif [ -z "$OIDC_CLIENT_ID" ]; then errs="$errs\n  OIDC_CLIENT_ID is required (from the login app you created; with iht, the one iht made for TRACKER_WEB)"
@@ -370,6 +376,9 @@ write_server_env() {
   fi
   if [ -n "$OIDC_TRUST_MISSING_EMAIL_VERIFIED" ]; then
     env_set "$SERVER_ENV" IHO_OIDC_TRUST_MISSING_EMAIL_VERIFIED "$OIDC_TRUST_MISSING_EMAIL_VERIFIED"
+  fi
+  if [ -n "$SESSION_DAYS" ]; then
+    env_set "$SERVER_ENV" IHO_SESSION_DAYS "$SESSION_DAYS"
   fi
   env_set "$SERVER_ENV" IHO_COMPANY_NAME "$COMPANY_NAME"
   if [ -n "$COMPANY_LANGUAGE" ]; then
@@ -648,6 +657,11 @@ print_plan() {
     [ "$OIDC_TRUST_MISSING_EMAIL_VERIFIED" != true ] || log "email_verified    : a login without the claim is accepted (OIDC_TRUST_MISSING_EMAIL_VERIFIED=true)"
   fi
   log "who signs in      : domains ${ALLOWED_DOMAINS:-none}${ALLOWED_EMAILS:+, invited $ALLOWED_EMAILS}"
+  case "$SESSION_DAYS" in
+    "") ;;
+    0) log "sign-in lasts     : until the person is deactivated (SESSION_DAYS=0)" ;;
+    *) log "sign-in lasts     : $SESSION_DAYS days, then the person signs in with the provider again" ;;
+  esac
   if [ -n "$GATEWAY_ISSUER" ]; then
     log "MCP gateway       : $GATEWAY_ISSUER; audience $GATEWAY_AUDIENCE; scope $GATEWAY_SCOPE${GATEWAY_JWKS_URL:+; keys $GATEWAY_JWKS_URL}"
     log "provider door     : $PUBLIC_URL/api/internal/mcp/v1 (must bypass any SSO proxy; /mcp unchanged)"
@@ -966,7 +980,7 @@ finish_report() {
   if [ "$AUTH_PROVIDER" = iht ]; then
     log "Connect claude.ai through the iht ($IHT_ISSUER); this instance has no login of its own."
   elif [ "$HTTPS_MODE" != local ] || local_reachable; then
-    log "In claude.ai: Settings > Connectors > Add custom connector > URL $PUBLIC_URL/mcp , then Connect"
+    log "In claude.ai: Customize > Connectors > Add custom connector > URL $PUBLIC_URL/mcp , then Connect"
     log "and sign in with $AUTH_PROVIDER as one of: ${ALLOWED_DOMAINS:+@${ALLOWED_DOMAINS//,/, @}}${ALLOWED_EMAILS:+ ${ALLOWED_EMAILS}}."
   fi
   [ "$HTTPS_MODE" != local ] || local_reachable || log "Local mode: claude.ai cannot reach $PUBLIC_URL; put an HTTPS proxy in front and set PUBLIC_URL to it."

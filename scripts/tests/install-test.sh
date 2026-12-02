@@ -452,6 +452,13 @@ out="$(lib "parse_conf '$T/t.conf'; validate_conf; resolve_secrets; write_server
 expect "trust missing email_verified: on in env" grep -qx "IHO_OIDC_TRUST_MISSING_EMAIL_VERIFIED='true'" "$IHO_SERVER_ENV"
 out="$(lib "parse_conf '$T/t.conf'; OIDC_TRUST_MISSING_EMAIL_VERIFIED=maybe; validate_conf")"; rc=$?
 expect "trust missing email_verified: only true, false or empty" [ "$rc" -ne 0 ]
+conf "$T/s.conf" "${BASE_CONF[@]}" "SESSION_DAYS= 07 "
+out="$(lib "parse_conf '$T/s.conf'; validate_conf; resolve_secrets; write_server_env")"; rc=$?
+expect "session days: written to env as a number" grep -qx "IHO_SESSION_DAYS='7'" "$IHO_SERVER_ENV"
+out="$(lib "conf '$T/s2.conf' \"\${BASE_CONF[@]}\"; parse_conf '$T/s2.conf'; validate_conf; resolve_secrets; write_server_env")"; rc=$?
+expect "session days: empty keeps what server/.env says" grep -qx "IHO_SESSION_DAYS='7'" "$IHO_SERVER_ENV"
+out="$(lib "parse_conf '$T/s.conf'; SESSION_DAYS=30d; validate_conf")"; rc=$?
+expect "session days: only a number" [ "$rc" -ne 0 ]
 
 # ---------------------------------------------------------------- disk: build cache never fills a small disk
 # A 20 GiB hosted machine had 9.4 GB of build cache; the next update stopped at the preflight.

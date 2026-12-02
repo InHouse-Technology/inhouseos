@@ -5,6 +5,7 @@ import asyncio
 import json
 import re
 from collections import Counter
+from pathlib import Path
 
 import httpx
 import pytest
@@ -18,6 +19,11 @@ from iho.errors import IhoError
 from iho.skillbook import COMPANY_SETTINGS_PATH, SkillBook
 from iho.server import create_application
 from iho.offboarding import Deactivations
+
+import iho
+
+# The managed edition keeps its own text between `<!-- private -->` markers; the public export drops those blocks.
+MANAGED = "<!-- private -->" in (Path(iho.__file__).parent / "skills" / "setup-brain" / "SKILL.md").read_text()
 
 
 def _settings(tmp_path, **overrides) -> Settings:
@@ -465,7 +471,8 @@ def test_connector_requirements_ship_in_both_editions(book, lang, identity):
         assert token in source
     text = " ".join(source.lower().split())
     if identity == "setup-os":
-        for token in ("wiki/settings.json", '"required":true', '"exceptions":', "head"):
+        # the example matches the rule above it: setup records every connector as recommended
+        for token in ("wiki/settings.json", '"required":false', '"exceptions":', "head"):
             assert token in source
     else:
         if lang == "pt":
@@ -551,8 +558,12 @@ def test_english_editions_keep_the_connector_boundary(book, name):
 @pytest.mark.parametrize("lang", ["pt", "en"])
 def test_company_setup_verifies_access_before_privacy_and_starts_personal_setup(book, lang):
     text = book.get("setup-os", lang=lang)["text"]
-    assert text.index("`iht_status`") < text.index("`iho_whoami`") < text.index("/privacidade")
-    assert text.index("/privacidade") < text.index("## 1.") < text.index('os_get_skill(name="setup-brain")')
+    assert text.index("`iho_whoami`") < text.index("## 1.") < text.index('os_get_skill(name="setup-brain")')
+    if MANAGED:  # the managed edition checks iht_status first and links InHouse's terms in the welcome
+        assert text.index("`iht_status`") < text.index("`iho_whoami`") < text.index("/privacidade")
+        assert text.index("/privacidade") < text.index("## 1.")
+    else:
+        assert "iht_status" not in text and "inhouse.technology" not in text
     assert "language_configured=false" not in text and "privacy-exit.md" not in text
     # The welcome names the client the person is in (Claude, ChatGPT...), not a generic "LLM".
     placeholder = "<assistente>" if lang == "pt" else "<assistant>"
@@ -563,6 +574,9 @@ def test_company_setup_verifies_access_before_privacy_and_starts_personal_setup(
     # privacy is explained before the brain exists (the managed copy also links the Terms there)
     privacy = "**Quem vê:**" if lang == "pt" else "**Who can see it:**"
     assert personal.index(privacy) < personal.index("brain_bootstrap")
+    if not MANAGED:  # the shortcut packs come from InHouse's site: the public copy asks by name
+        assert "/plugins/inhouse-" not in personal and "InHouseCloud" not in personal
+        return
     assert personal.index("tracker_create_action") < personal.index("/plugins/inhouse-" + lang + ".zip")
     # The install steps travel with the link, so nobody has to find them on another page.
     shortcuts = personal[personal.index("/plugins/inhouse-" + lang + ".zip"):]
@@ -666,6 +680,8 @@ def test_company_brain_layout_from_its_root_claude_md_prevails(book, lang, ident
 
 @pytest.mark.parametrize("lang,never", [("pt", "Nunca peça para abrir o portal"), ("en", "Never ask")])
 def test_setup_brain_checks_inhousecloud_mcp_and_machine_account(book, lang, never):
+    if not MANAGED:
+        pytest.skip("InHouseCloud is part of the managed edition")
     text = book.get("setup-brain", lang=lang)["text"]
     assert "`iht_status`" in text and "`ihc_list_tools`" in text and "`instances.ihc.member`" in text
     assert "`pending`" in text and "`ready`" in text and never in text

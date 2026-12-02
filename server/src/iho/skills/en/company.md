@@ -52,7 +52,7 @@ company. This rule applies to setup-os, setup-brain, sweep, morning (bomdia), wr
 ## Shared policies and pages
 
 The skills’ language lives in `wiki/settings.json` in the Playbook: `language`
-is `pt` or `en`. The company’s initial signup sets this value. Without a valid setting, the
+is `pt` or `en`. It is set when the company’s server is created. Without a valid setting, the
 edition is Portuguese. `os_get_skill`, `os_list_skills` and prompts accept
 `lang` to override the edition for that call alone. Names and aliases in both languages
 work regardless of the edition. Respond in the person’s language.
@@ -89,8 +89,8 @@ persisted formats: preserve them in both languages so history and pending operat
 can be resumed without incompatible copies.
 
 All active members read the Playbook through `brain_list`, `brain_read` and
-`brain_search`, always with `brain="company"`. Only instance admins write; being an
-owner in the portal does not replace that authorization. `iho_whoami` reports `admin`.
+`brain_search`, always with `brain="company"`. Only instance admins write; no other role (owner of the company’s
+Claude or hosting account) replaces that authorization. `iho_whoami` reports `admin`.
 Publishing the Compass through `os_set_compass` also allows an active human C-level member or
 one named in `editors:` of the already published Compass. `iho_whoami` reports `compass_editor`
 before the interview. Anyone else runs the interview and hands the finished text to an admin,

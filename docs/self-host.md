@@ -189,7 +189,7 @@ Sign-in does not connect email, calendars or documents. Setup checks the expecte
 
 Give people the server's MCP address: `https://os.example.com/mcp`, with your hostname. This guide covers Claude. The inhouse.technology plugin for ChatGPT and Codex connects to the managed service; connecting ChatGPT directly to your own server is not documented in this release.
 
-**Each person in Claude:** Settings > Connectors > **Add custom connector**, with a name such as InHouseOS and the address above, then **Connect**. Claude opens your login provider's page; after the person signs in with their company account, they return to Claude with the InHouseOS tools available. The installer prints the same steps at the end of each run.
+**Each person in Claude:** Customize > Connectors > **Add custom connector**, with a name such as InHouseOS and the address above, then **Connect**. Claude opens your login provider's page; after the person signs in with their company account, they return to Claude with the InHouseOS tools available. The installer prints the same steps at the end of each run.
 
 **For the whole organization (Claude Team or Enterprise):** an owner can add the same custom connector in the organization's connector settings. Each person then selects **Connect** in their own settings and signs in. Adding it for the organization does not sign anyone in or admit anyone: every person still signs in with their own account and must pass the admission rules.
 
@@ -201,7 +201,9 @@ claude mcp add --transport http inhouseos https://os.example.com/mcp
 
 ### Who gets in
 
-A person gets in when the login provider returns a verified e-mail address that belongs to `ALLOWED_DOMAINS` or is listed in `ALLOWED_EMAILS`, and the person has not been deactivated. Admins are the addresses in `ADMIN_EMAILS`. To change these lists, edit your answers file and run `./install.sh --config ~/iho-install.conf` again, or run `./install.sh --reconfigure` to answer the questions again. Do not edit them in `server/.env`: the installer writes them from your answers on every run.
+A person gets in when the login provider returns a verified e-mail address that belongs to `ALLOWED_DOMAINS` or is listed in `ALLOWED_EMAILS`, and the person has not been deactivated. Admins are the addresses in `ADMIN_EMAILS`. To change these lists, edit your answers file and run `./install.sh --config ~/iho-install.conf` again, or run `./install.sh --reconfigure` to answer the questions again. Do not edit them in `server/.env`: the installer writes them from your answers on every run. A change applies to people already connected too: an address or domain taken out of the lists stops working as soon as the installer restarts the server.
+
+A sign-in lasts 30 days from the login, refreshed or not; then Claude sends the person to the login provider again. Change it with `SESSION_DAYS` in your answers file (`0`: no limit).
 
 ### When the login is refused
 
@@ -215,7 +217,7 @@ The login page shows one of these messages:
 | `The sign-in provider did not share an e-mail address.` | The login app must grant the `email` scope. |
 | `... was deactivated; ask an admin to reactivate the account.` | An admin asks the assistant to reactivate the person (`person_reactivate`). |
 
-Leaving the company is the opposite: an admin deactivates the person in the chat (`person_deactivate`), which ends their access at once. Removing the person only from the login provider stops new logins, not a connection that is already signed in.
+Leaving the company is the opposite: an admin deactivates the person in the chat (`person_deactivate`), which ends their access at once. Removing the person only from the login provider stops new logins; a connection already signed in keeps working until its sign-in ends (`SESSION_DAYS`, 30 days by default).
 
 ## Backups and restore
 

@@ -359,7 +359,7 @@ Only a host that shows screens can answer an approval, so the server instruction
 
 ## Offboarding
 
-When someone leaves, an admin cuts their access at once instead of waiting for the refresh token to expire (up to 30 days).
+When someone leaves, an admin cuts their access at once. Without that, a person removed only at the login provider keeps working until their sign-in ends (`IHO_SESSION_DAYS`, 30 by default): the server asks the provider only at login.
 
 | Tool | Who | Does |
 |---|---|---|
@@ -384,9 +384,12 @@ sign in again and start a fresh brain. Company exports contain the Playbook.
 While active, the person can export their own brain or promote individual non-sensitive
 work items. A restore preserves local retirement records and skips retired private brains.
 
-The primitive is `iho.offboarding.Offboarding.deactivate(email, by=..., reason=...)`; the tools are thin wrappers, so the iht gateway can call the same thing when it cuts access centrally. Not done: asking the upstream provider on refresh whether the account still exists (a person removed at Google but not yet deactivated here keeps working until an admin deactivates them).
+The primitive is `iho.offboarding.Offboarding.deactivate(email, by=..., reason=...)`; the tools are thin wrappers, so the iht gateway can call the same thing when it cuts access centrally. Not done: asking the upstream provider on refresh whether the account still exists. Instead every token is checked against today's `IHO_ALLOWED_DOMAINS` and `IHO_ALLOWED_EMAILS`, and a sign-in ends `IHO_SESSION_DAYS` after the login, refreshed or not; the person then signs in upstream again, which an account removed there cannot.
 
 ## Try it
+
+For a laptop only, in a checkout that was never installed: this overwrites `server/.env`, which on an installed
+server holds its secrets. To install, use `install.sh` ([docs/self-host.md](../docs/self-host.md)).
 
 ```bash
 cd server
@@ -412,11 +415,12 @@ All from `IHO_*` variables (or `server/.env`).
 | `IHO_OIDC_TRUST_MISSING_EMAIL_VERIFIED` | `false` | sign-in needs `email_verified: true` from the provider; `true` also accepts a provider that does not send the claim, only for a company directory whose admins set every address (an explicit `false` is always refused; Google always needs `true`) |
 | `IHO_ALLOWED_DOMAINS` | | direct sign-in: verified e-mails of these domains (with Google, the Workspace domain must match too) |
 | `IHO_ALLOWED_EMAILS` | | direct sign-in: invited people from other domains |
+| `IHO_SESSION_DAYS` | `30` | a sign-in lasts at most this many days from the login, refreshed or not; then the person signs in with the provider again. `0`: no limit. Taking an address or domain out of the lists cuts its tokens at once, after the restart that applies it |
 | `IHO_COMPANY_NAME` | | the company name the skills and the MCP instructions use |
 | `IHO_COMPANY_DOMAIN` | first of `IHO_ALLOWED_DOMAINS` | the company's proved domain; fallback for connector account domains |
 | `IHO_COMPANY_CONNECTORS` | `Slack,Gmail,Google Calendar,Google Drive` | connectors each person is expected to have on their agent; the skills check them, they do not install them |
 | `IHO_COMPANY_MEETING_NOTES` | | the official source of meeting notes, e.g. `Gemini notes in Google Drive` |
-| `IHO_RADAR_PLANS_URL` | | HTTPS address the tracker appends a Radar plan id to, e.g. `https://radar.example.com/planos/`; empty, plan ids show without a link |
+| `IHO_RADAR_PLANS_URL` | | optional: HTTPS address of an external planning tool that the tracker appends a plan id to, e.g. `https://radar.example.com/planos/`; empty, plan ids show without a link |
 | `IHO_BACKUP_DIR` | unset (off) | scheduled snapshots go here (in the image: `/backups`) |
 | `IHO_BACKUP_EVERY_HOURS`, `IHO_BACKUP_KEEP` | `24`, `7` | how often, and how many to keep |
 | `IHO_OAUTH_REDIRECT_HOSTS` | `claude.ai,claude.com,localhost,127.0.0.1` | agents allowed to register and receive login codes |

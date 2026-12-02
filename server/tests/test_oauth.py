@@ -227,3 +227,81 @@ def test_database_from_before_the_nonce_is_upgraded(tmp_path):
     OAuthProvider(settings, db)
     cols = {row[1] for row in sqlite3.connect(db).execute("PRAGMA table_info(oauth_pending)")}
     assert "nonce" in cols
+
+
+def _provider(tmp_path, **overrides) -> OAuthProvider:
+    kwargs = dict(_env_file=None, registered_agents=True, data_dir=tmp_path, auth_mode="standalone",
+                  oidc_client_id="c", oidc_client_secret="s", allowed_domains="example.com",
+                  allowed_emails="guest@outside.org")
+    return OAuthProvider(Settings(**{**kwargs, **overrides}), tmp_path / "iho.db")
+
+
+def _client():
+    from mcp.shared.auth import OAuthClientInformationFull
+    return OAuthClientInformationFull(client_id="claude", redirect_uris=[REDIRECT])
+
+
+def _refresh(provider: OAuthProvider, refresh: str):
+    from mcp.server.auth.provider import RefreshToken
+    return asyncio.run(provider.exchange_refresh_token(
+        _client(), RefreshToken(token=refresh, client_id="claude", scopes=[]), []))
+
+
+def test_tokens_follow_todays_lists(tmp_path):
+    # the upstream is asked only at login: an address or domain taken out of the lists stops working on the
+    # next request, without waiting for its refresh token to run out
+    first = _provider(tmp_path)
+    ana = first._issue("g1", "claude", "ana@example.com", [], None)
+    guest = first._issue("g2", "claude", "guest@outside.org", [], None)
+    assert asyncio.run(first.load_access_token(ana.access_token)) is not None
+    assert asyncio.run(first.load_access_token(guest.access_token)) is not None
+
+    after = _provider(tmp_path, allowed_domains="example.com", allowed_emails="")  # the restart after the change
+    assert asyncio.run(after.load_access_token(ana.access_token)) is not None
+    assert asyncio.run(after.load_access_token(guest.access_token)) is None
+    assert asyncio.run(after.load_refresh_token(_client(), guest.refresh_token)) is None
+    from mcp.server.auth.provider import TokenError
+    with pytest.raises(TokenError) as refused:
+        _refresh(after, guest.refresh_token)
+    assert "cannot sign in" in refused.value.error_description
+
+    gone = _provider(tmp_path, allowed_domains="other.com", allowed_emails="")
+    assert asyncio.run(gone.load_access_token(ana.access_token)) is None
+
+
+def test_a_login_ends_after_session_days_refreshed_or_not(tmp_path):
+    from mcp.server.auth.provider import TokenError
+    provider = _provider(tmp_path, session_days=30)
+    now = int(time.time())
+    started = now - 30 * 86400 + 1800  # half an hour left
+    pair = provider._issue("g", "claude", "ana@example.com", [], None, started)
+    assert 1790 <= pair.expires_in <= 1800  # the access token stops with the login, not an hour later
+    new = _refresh(provider, pair.refresh_token)
+    ends = provider._q("SELECT DISTINCT expires_at, started_at FROM oauth_tokens WHERE kind = 'refresh'"
+                       " AND revoked = 0")
+    assert ends == [(started + 30 * 86400, started)]  # refreshing keeps the login time, the end does not slide
+    assert new.expires_in <= 1800
+    with pytest.raises(TokenError) as late:
+        provider._issue("late", "claude", "ana@example.com", [], None, now - 31 * 86400)
+    assert "sign in again" in late.value.error_description
+
+    unlimited = _provider(tmp_path, session_days=0)
+    assert unlimited._issue("old", "claude", "ana@example.com", [], None, now - 400 * 86400).expires_in == 3600
+
+
+def test_grants_from_before_the_limit_count_from_their_next_refresh(tmp_path):
+    import sqlite3
+    db = tmp_path / "iho.db"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE oauth_tokens (token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, grant_id TEXT NOT NULL,"
+                " client_id TEXT NOT NULL, subject TEXT NOT NULL, scopes TEXT NOT NULL, resource TEXT,"
+                " expires_at INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0)")
+    con.execute("INSERT INTO oauth_tokens VALUES (?, 'refresh', 'g', 'claude', 'ana@example.com', '[]', NULL, ?, 0)",
+                (hashlib.sha256(b"old-refresh").hexdigest(), int(time.time()) + 86400))
+    con.commit()
+    con.close()
+    provider = _provider(tmp_path)
+    new = _refresh(provider, "old-refresh")
+    assert new.expires_in == 3600
+    started = provider._q("SELECT started_at FROM oauth_tokens WHERE revoked = 0")
+    assert len(started) == 2 and all(abs(s - time.time()) < 60 for (s,) in started)
