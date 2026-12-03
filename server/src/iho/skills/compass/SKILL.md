@@ -14,7 +14,8 @@ transparência e as exclusões do log descritas em `company.md`.
 
 O Compass publicado é `wiki/compass.md` do Playbook, lido por `os_get_compass`. Ele
 substitui as sugestões de `compass.md` naquilo que define, sem passar por cima das proibições
-do protocolo. Responda na língua da pessoa. Leia o Compass inteiro antes de qualquer coisa.
+do protocolo. Responda na língua da pessoa. Leia o Compass inteiro antes de qualquer coisa,
+e os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`).
 
 ## Ler (qualquer pessoa)
 

@@ -18,7 +18,7 @@ logging transparency and exclusions described in `company.md`.
 
 Close the week so Monday starts clean. Run only when requested; nothing is scheduled. It can
 run on any day: the week is the current one, from Monday (`SEG`) to today; next week runs from
-the following Monday to Friday. Respond in the person’s language. Read this skill’s `docs` and
+the following Monday to Friday. Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`) and
 the Compass (`compass.md`). Before editing a brain file: `armadilhas.md`.
 
 Prepare as in `/morning` (`brain_status`, `CLAUDE.md`, login email). If

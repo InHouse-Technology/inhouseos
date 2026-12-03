@@ -13,10 +13,10 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from starlette.testclient import TestClient
 
-from conftest import TOKEN, call
+from conftest import TOKEN, call, skill_docs
 from iho.config import Settings
 from iho.errors import IhoError
-from iho.skillbook import COMPANY_SETTINGS_PATH, SkillBook
+from iho.skillbook import COMPANY_SETTINGS_PATH, SKILL_BUDGET, SkillBook, _fill
 from iho.server import create_application
 from iho.offboarding import Deactivations
 
@@ -42,15 +42,15 @@ def test_first_skills_ship_with_their_docs(book):
     for name in book.skills:
         skill = book.get(name)
         assert skill["text"].startswith("# /")
-        assert {d["name"] for d in skill["docs"]} >= {"tracker.md", "armadilhas.md"}
-        # every support doc a skill names in its text comes along with it
+        assert set(skill_docs(book, name)) >= {"tracker.md", "armadilhas.md"}
+        # every support doc a skill names in its text comes along with it, whole or to fetch
         named = set(re.findall(r"`([a-z-]+\.md)`", skill["text"]))
-        assert named <= {d["name"] for d in skill["docs"]}, name
+        assert named <= set(skill_docs(book, name)), name
 
 
 def test_company_values_come_from_settings_not_the_text(book):
     skill = book.get("bomdia")
-    everything = skill["text"] + "".join(d["text"] for d in skill["docs"])
+    everything = skill["text"] + "".join(skill_docs(book, "bomdia").values())
     assert "{{" not in everything
     assert "Acme" in everything
     assert "Slack, Gmail, Google Calendar" in everything
@@ -68,7 +68,7 @@ def test_domain_defaults_to_the_allowed_domain(tmp_path):
                                   "sextou", "reuniao", "novo-projeto", "atualizar-projeto", "fechar-projeto"])
 def test_connector_reads_require_company_domain_and_consent(book, name):
     skill = book.get(name)
-    company = next(d["text"] for d in skill["docs"] if d["name"] == "company.md")
+    company = skill_docs(book, name)["company.md"]
     assert "`company.md`" in skill["text"]
     assert "**acme.com**" in company
     assert "`iho_whoami.domain` é o domínio da pessoa" in company
@@ -138,7 +138,7 @@ def test_mcp_serves_skills_and_tells_the_agent_when(server):
     assert {"bomdia", "fechar-pacote", "sweep", "setup-os", "setup-brain"} <= {s["name"] for s in listed["skills"]}
     assert all(s["when"] for s in listed["skills"])
     assert got["name"] == "bomdia" and "tracker_digest" in got["text"]
-    assert any(d["name"] == "tracker.md" for d in got["docs"])
+    assert any(d["name"] == "tracker.md" for d in got["docs"] + got.get("docs_to_fetch", []))
     assert missing["error"].startswith("skill_not_found")
 
 
@@ -222,8 +222,9 @@ def test_every_edition_has_structural_parity_and_all_referenced_docs(book):
         _assert_parity(pt.description + "\n" + pt.when, en.description + "\n" + en.when)
         for lang in ("pt", "en"):
             skill = book.get(identity, lang=lang)
-            texts = [skill["text"], *(doc["text"] for doc in skill["docs"])]
-            available = {d["name"] for d in skill["docs"]}
+            docs = skill_docs(book, identity, lang=lang)
+            texts = [skill["text"], *docs.values()]
+            available = set(docs)
             for text in texts:
                 assert set(re.findall(r"`([a-z-]+\.md)`", text)) - {"CLAUDE.md"} <= available
                 assert "{{" not in text
@@ -290,7 +291,7 @@ def test_account_domains_render_from_current_settings_in_skills_docs_and_prompts
     assert skill["company"]["account_domains"] == expected
     assert book.fill("{{account_domains}}", lang=lang) == expected
     assert expected in skill["text"]
-    assert expected in next(d["text"] for d in skill["docs"] if d["name"] == "company.md")
+    assert expected in skill_docs(book, "setup-brain", lang=lang)["company.md"]
     assert expected in book.prompt("setup-brain", lang=lang)
     assert SkillBook(book.settings).get("sweep", lang=lang)["company"]["account_domains"] == expected
     policy["account_domains"] = ["acme.net"]
@@ -543,7 +544,7 @@ def test_english_defaults_and_connector_rendering_are_localized(book, tmp_path):
 @pytest.mark.parametrize("name", ["setup-os", "setup-brain", "morning", "wrap-up", "sweep", "ingest", "lint"])
 def test_english_editions_keep_the_connector_boundary(book, name):
     skill = book.get(name, lang="en")
-    company = next(doc["text"] for doc in skill["docs"] if doc["name"] == "company.md")
+    company = skill_docs(book, name, lang="en")["company.md"]
     assert "`company.md`" in skill["text"]
     for rule in ("**acme.com**", "`iho_whoami.domain` is the person’s domain",
                  "only account/workspace metadata", "exact equality", "before the first read",
@@ -592,7 +593,7 @@ GENERIC_RITUALS = ("sextou", "reuniao", "promover", "compass", "novo-projeto", "
 @pytest.mark.parametrize("identity", GENERIC_RITUALS)
 def test_generic_rituals_ship_in_both_editions_with_their_protocol_docs(book, lang, identity):
     skill = book.get(identity, lang=lang)
-    docs = {d["name"] for d in skill["docs"]}
+    docs = set(skill_docs(book, identity, lang=lang))
     assert {"brain.md", "company.md", "tracker.md", "compass.md", "armadilhas.md"} <= docs
     if identity in ("sextou", "reuniao", "novo-projeto", "atualizar-projeto", "fechar-projeto"):
         assert "projetos.md" in docs
@@ -763,3 +764,96 @@ def test_tracker_items_keep_a_short_title_and_the_why_in_context(tmp_path, lang)
     for name in ("bomdia", "sweep", "reuniao", "sextou", "fechar-pacote", "novo-projeto",
                  "lint", "meus-agentes"):
         assert "include_context=true" in book.get(name, lang=lang)["text"], name
+
+
+# The size of a skill: whole docs within SKILL_BUDGET, the rest read one by one -----------------------------
+
+def _every_plan(tmp_path) -> SkillBook:
+    """A book that serves every skill: the Agents plan and the managed sign-in's (secao-de-app)."""
+    return SkillBook(Settings(_env_file=None, data_dir=tmp_path / "all", auth_mode="iht",
+                              iht_issuer="https://inhouse.technology", oidc_client_id="c", oidc_client_secret="s",
+                              public_url="https://acme-os.inhouse.technology/", personal_agents=True,
+                              company_name="Acme", company_domain="acme.com"))
+
+
+def _size(skill) -> int:
+    return (len(skill["text"]) + sum(len(x["text"]) for x in skill.get("company_sections", ()))
+            + sum(len(d["text"]) for d in skill["docs"]))
+
+
+@pytest.mark.parametrize("lang", ["pt", "en"])
+def test_no_skill_passes_the_budget_and_every_doc_is_whole_or_named(tmp_path, lang):
+    book = _every_plan(tmp_path)
+    assert {"secao-de-app", "meus-agentes", "bomdia", "setup-os"} <= set(book.skills)
+    deferred = 0
+    for identity, s in book.editions[lang][0].items():
+        skill = book.get(identity, lang=lang)
+        assert _size(skill) <= SKILL_BUDGET, identity
+        to_fetch = skill.get("docs_to_fetch", [])
+        # every listed doc comes once, whole or named, in the order the skill lists them
+        assert sorted(d["name"] for d in skill["docs"] + to_fetch) == sorted(s.docs), identity
+        assert [d["name"] for d in skill["docs"]] == [d for d in s.docs if d not in {x["name"] for x in to_fetch}]
+        for d in to_fetch:
+            fetched = book.get(identity, lang=lang, doc=d["name"])
+            assert d["chars"] == len(fetched["text"]) and "{{" not in fetched["text"]
+            # it was left out only because it did not fit
+            assert _size(skill) + d["chars"] > SKILL_BUDGET
+        if to_fetch:
+            deferred += 1
+            assert f'os_get_skill(name="{s.name}", doc=' in skill["next"] and "docs_to_fetch" in skill["next"]
+            prompt = book.prompt(identity, lang=lang)
+            assert "# docs_to_fetch" in prompt and all(f"- {d['name']} (" in prompt for d in to_fetch)
+            # the skill's own text says to read them too, not only the server's note
+            assert "`docs_to_fetch`" in skill["text"], identity
+        else:
+            assert "next" not in skill and "docs_to_fetch" not in skill
+    assert deferred  # the big rituals (bomdia, sextou) do not carry their docs whole
+
+
+@pytest.mark.parametrize("lang,other", [("pt", "en"), ("en", "pt")])
+def test_doc_returns_one_support_doc_filled_in_the_language_asked(book, lang, other):
+    tracker = book.get("bomdia", lang=lang, doc="tracker.md")
+    assert set(tracker) == {"skill", "lang", "source", "doc", "text"}
+    assert tracker["skill"] == book.get("bomdia", lang=lang)["name"] and tracker["lang"] == lang
+    assert tracker["doc"] == "tracker.md" and tracker["source"] == "server"
+    assert tracker["text"] == _fill(book.editions[lang][1]["tracker.md"], book.get("bomdia", lang=lang)["company"])
+    assert "{{" not in tracker["text"] and "Acme" in tracker["text"]
+    assert tracker["text"] != book.get("bomdia", lang=other, doc="tracker.md")["text"]
+    # any name or alias of the skill, the doc with or without .md, any case
+    assert book.get("/abrir-pacote", lang=lang, doc=" Tracker ")["text"] == tracker["text"]
+
+
+@pytest.mark.parametrize("doc", ["nope.md", "projetos.md", "../tracker.md", "SKILL.md", ""])
+def test_doc_not_listed_by_the_skill_is_not_found(book, doc):
+    # projetos.md exists, but bomdia does not list it
+    with pytest.raises(IhoError) as exc:
+        book.get("bomdia", doc=doc)
+    assert exc.value.status == 404 and exc.value.code == "doc_not_found"
+    listed = exc.value.message.split("Its docs: ")[1]
+    assert "tracker.md" in listed and "projetos.md" not in listed
+    with pytest.raises(IhoError) as exc:
+        book.get("nope", doc="tracker.md")
+    assert exc.value.code == "skill_not_found"
+
+
+def test_os_get_skill_doc_over_mcp(server):
+    base, _ = server
+
+    async def run():
+        async with httpx.AsyncClient(headers={"Authorization": f"Bearer {TOKEN}"}) as http:
+            async with streamable_http_client(f"{base}/mcp", http_client=http) as (read, write, _):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    tools = {t.name: t for t in (await session.list_tools()).tools}
+                    brief = await call(session, "os_get_skill", {"name": "bomdia"})
+                    doc = await call(session, "os_get_skill", {"name": "bomdia", "doc": "tracker.md", "lang": "en"})
+                    bad = await call(session, "os_get_skill", {"name": "bomdia", "doc": "nope.md"})
+                    return tools, brief, doc, bad
+
+    tools, brief, doc, bad = asyncio.run(run())
+    assert "doc" in tools["os_get_skill"].inputSchema["properties"]
+    assert "docs_to_fetch" in tools["os_get_skill"].description
+    assert any(d["name"] == "tracker.md" for d in brief["docs_to_fetch"])
+    assert len(json.dumps(brief, ensure_ascii=False)) < SKILL_BUDGET + 5_000
+    assert doc["doc"] == "tracker.md" and doc["lang"] == "en" and "{{" not in doc["text"]
+    assert bad["error"].startswith("doc_not_found")

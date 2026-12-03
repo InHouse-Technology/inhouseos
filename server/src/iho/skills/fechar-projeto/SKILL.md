@@ -16,7 +16,7 @@ O Playbook não é lugar para buscar assuntos sensíveis (RH,
 salário, saúde, vida pessoal, 1:1 ou desligamento). Não faça essas buscas; siga a
 transparência e as exclusões do log descritas em `company.md`.
 
-Responda na língua da pessoa. Leia os `docs` que vieram com esta skill. O fechamento vai no
+Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`). O fechamento vai no
 campo `closing` do projeto no tracker (`projetos.md`), não no Playbook. Para o Playbook sobem
 só os processos que o projeto criou ou mudou, pelos passos 2 a 4 do `/promover`
 (`os_get_skill(name="promover")`), e as regras que saíram de decisões do projeto, pelo

@@ -16,7 +16,7 @@ The Playbook is not a place to search for sensitive matters (HR,
 pay, health, personal life, 1:1s or offboarding). Do not run these searches; follow the
 logging transparency and exclusions described in `company.md`.
 
-Respond in the person’s language. Read this skill’s `docs` (`projetos.md` says where each thing
+Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`) (`projetos.md` says where each thing
 lives) and the Compass (`compass.md`). The project lives in the tracker: the full kickoff goes
 in the project’s `kickoff` field, and nothing is written to the Playbook. A process the project
 creates goes up to the Playbook in `/close-project`.

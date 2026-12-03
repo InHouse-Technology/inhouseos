@@ -16,7 +16,7 @@ O Playbook não é lugar para buscar assuntos sensíveis (RH,
 salário, saúde, vida pessoal, 1:1 ou desligamento). Não faça essas buscas; siga a
 transparência e as exclusões do log descritas em `company.md`.
 
-Responda na língua da pessoa. Leia os `docs` que vieram com esta skill (`projetos.md` diz onde
+Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`) (`projetos.md` diz onde
 mora cada coisa) e o Compass (`compass.md`). O projeto mora no tracker: o kickoff inteiro vai
 no campo `kickoff` do projeto, e nada é gravado no Playbook. Processo que o projeto criar sobe
 para o Playbook no `/fechar-projeto`.

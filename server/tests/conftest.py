@@ -70,3 +70,11 @@ async def call(session: ClientSession, name: str, args: dict[str, Any] | None = 
         prefix = f"Error executing tool {name}: "
         return {"error": text.removeprefix(prefix)}
     return json.loads(text)
+
+
+def skill_docs(book, name: str, **kwargs: Any) -> dict[str, str]:
+    """Every support doc of a skill, filled: the ones that came whole and the ones read with doc=."""
+    got = book.get(name, **kwargs)
+    docs = {d["name"]: d["text"] for d in got["docs"]}
+    docs.update({d["name"]: book.get(name, doc=d["name"], **kwargs)["text"] for d in got.get("docs_to_fetch", ())})
+    return docs

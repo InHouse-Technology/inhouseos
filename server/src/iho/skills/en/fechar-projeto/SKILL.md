@@ -16,7 +16,7 @@ The Playbook is not a place to search for sensitive matters (HR,
 pay, health, personal life, 1:1s or offboarding). Do not run these searches; follow the
 logging transparency and exclusions described in `company.md`.
 
-Respond in the person’s language. Read this skill’s `docs`. The closing goes in the tracker
+Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`). The closing goes in the tracker
 project’s `closing` field (`projetos.md`), not in the Playbook. Only the processes the project
 created or changed go up to the Playbook, through steps 2 to 4 of `/promote`
 (`os_get_skill(name="promote")`), plus the rules that came out of the project’s decisions,

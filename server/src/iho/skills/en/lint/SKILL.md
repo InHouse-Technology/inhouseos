@@ -8,7 +8,7 @@ docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 
 # /lint
 
-Respond in the person’s language. Read this skill’s `docs`, prepare as in `brain.md`
+Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`), prepare as in `brain.md`
 and read the brain’s `CLAUDE.md`. Perform a read-only review: do not automatically
 correct pages, open actions or promote content.
 

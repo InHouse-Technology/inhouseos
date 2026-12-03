@@ -14,6 +14,8 @@ seção do pacote do dia da empresa (`section_of: bomdia`, formato em `company.m
 seções da empresa), para que o bomdia de todo mundo que usa o app mostre o que espera a pessoa
 nele. O agente rascunha; a pessoa aprova; só admin grava em `skills/`.
 
+Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`).
+
 Só com as tools do InHouseOS (`os_get_skill`, `iho_whoami`). Sem elas, diga que a seção do
 pacote é do InHouseOS e pare.
 

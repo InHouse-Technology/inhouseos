@@ -14,6 +14,8 @@ the company's daily brief (`section_of: bomdia`, format in `company.md`, Company
 sections), so the brief of everyone who uses the app shows what waits on them there. The agent
 drafts; the person approves; only admins write `skills/`.
 
+Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`).
+
 Only with the InHouseOS tools (`os_get_skill`, `iho_whoami`). Without them, say that the brief
 section is part of InHouseOS and stop.
 

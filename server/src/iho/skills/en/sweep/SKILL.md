@@ -18,7 +18,7 @@ The Playbook is not a place to search for sensitive matters (HR,
 pay, health, personal life, 1:1s or offboarding). Do not run these searches; follow the
 logging transparency and exclusions described in `company.md`.
 
-Respond in the person’s language. Read this skill’s `docs`. Before collecting, follow
+Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`). Before collecting, follow
 `company.md` for company connectors/policies and `compass.md` for the current Compass.
 Prepare as in `/morning` (`brain_status`, `CLAUDE.md`, login email). Read `os_get_compass`
 before prioritizing findings (`compass.md`), and the org chart and confirmed connector

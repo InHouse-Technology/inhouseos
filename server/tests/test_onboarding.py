@@ -48,7 +48,7 @@ def test_onboarding_skills_are_listed_and_served_over_mcp(api):
     for name in ("setup-os", "setup-brain", "/setup"):
         skill = call("member", "os_get_skill", name=name)
         assert skill["name"] == ("setup-brain" if name == "/setup" else name)
-        assert "company.md" in {d["name"] for d in skill["docs"]}
+        assert "company.md" in {d["name"] for d in skill["docs"] + skill.get("docs_to_fetch", [])}
         assert "sem terminal" in skill["text"]
     setup = call("member", "os_get_skill", name="setup-brain")["text"]
     assert setup.index('os_get_skill(name="sweep")') < setup.index('os_get_skill(name="abrir-pacote")')

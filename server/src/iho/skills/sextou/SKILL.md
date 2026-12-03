@@ -18,8 +18,7 @@ transparência e as exclusões do log descritas em `company.md`.
 
 Fecha a semana para a segunda começar limpa. Só roda quando a pessoa pede; nada agendado.
 Pode rodar em qualquer dia: a semana é a de hoje, de segunda (`SEG`) até hoje; a próxima
-semana vai da segunda seguinte até a sexta. Responda na língua da pessoa. Leia os `docs` que
-vieram com esta skill e o Compass (`compass.md`). Antes de editar arquivo do brain:
+semana vai da segunda seguinte até a sexta. Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`) e o Compass (`compass.md`). Antes de editar arquivo do brain:
 `armadilhas.md`.
 
 Prepare como no `/bomdia` (`brain_status`, `CLAUDE.md`, e-mail do login). Se já existe

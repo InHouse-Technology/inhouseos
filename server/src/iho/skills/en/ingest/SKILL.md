@@ -8,7 +8,7 @@ docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 
 # /ingest
 
-Respond in the person’s language. Read this skill’s `docs`, prepare as described in
+Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`), prepare as described in
 `brain.md` and read the brain’s `CLAUDE.md`. Without a brain, analyze and propose,
 but do not write until it exists.
 

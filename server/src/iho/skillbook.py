@@ -3,7 +3,8 @@
 Each skill is package data under iho/skills: `<identity>/SKILL.md` with a small frontmatter (name,
 description, when, aliases, docs) and the step by step in Markdown. Support documents that several
 skills share (the tracker protocol, the pitfalls) sit at the root of that folder and go out with the
-skill that lists them in `docs`. Company values are `{{placeholders}}` filled from instance settings
+skill that lists them in `docs`, whole while the result fits SKILL_BUDGET; the rest are named in
+docs_to_fetch and read one by one (os_get_skill doc=...). Company values are `{{placeholders}}` filled from instance settings
 and the confirmed company connector policy, never written in the text. English editions mirror
 that layout under skills/en. A skill with `plan: agents` in its frontmatter (the personal agents
 rituals) is served only with the Agents plan (IHO_PERSONAL_AGENTS). The Playbook's wiki/settings.json holds connector policy and
@@ -57,6 +58,15 @@ COMPANY_SKILLS_DIR = "skills/"
 # os_get_skill and records its run with tracker_record_event kind=agents_run (routine_last_run_at).
 AGENTS_ROUTINE = "meus-agentes"
 DAILY_BRIEF = "bomdia"  # identity of the morning brief, the ritual that opens the day (tracker_digest)
+# Characters of a skill's text, company sections and whole support docs in one os_get_skill result. Above it,
+# a client may not take the result whole (Claude Code moves it to a file) and every chat pays for it.
+SKILL_BUDGET = 40_000
+_FETCH_NOTE = {
+    "pt": "Antes de agir, leia cada documento de docs_to_fetch com os_get_skill(name=\"{skill}\", doc=\"<nome>\"), "
+          "um por vez: não vieram inteiros para o resultado caber no limite, e a skill depende deles.",
+    "en": "Before acting, read each document in docs_to_fetch with os_get_skill(name=\"{skill}\", doc=\"<name>\"), "
+          "one at a time: they did not come whole so the result fits the limit, and the skill relies on them.",
+}
 
 _PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
@@ -594,7 +604,9 @@ class SkillBook:
         return sorted(self.company_skills().names)
 
     def get(self, name: str, *, connector_url: str | None = None, lang: Language | None = None,
-            admin: bool = False) -> dict[str, Any]:
+            admin: bool = False, doc: str | None = None) -> dict[str, Any]:
+        """A skill with its support docs, whole while they fit SKILL_BUDGET; the others in docs_to_fetch.
+        With doc, only that support doc of the skill (doc_not_found when the skill does not list it)."""
         if lang is not None:
             self.language(lang)  # Validate even when the company has no setting.
         config = self._company_settings()
@@ -619,6 +631,12 @@ class SkillBook:
         s = skills[found]
         doc_names = list(s.docs)
         extra: dict[str, Any] = {}
+        if doc is not None:
+            if source == "server" and found in SECTION_RITUALS:
+                company = self.company_skills()
+                docs = {**docs, **company.docs}
+                doc_names += [d for x in company.sections.get(found, ()) for d in x.skill.docs]
+            return self._doc(s, source, lang, doc, list(dict.fromkeys(doc_names)), docs, values)
         if source == "server" and found in SECTION_RITUALS:
             company = self.company_skills()
             sections = company.sections.get(found, ())
@@ -645,17 +663,47 @@ class SkillBook:
             } for x in company.hidden.get(found, ())]
             if admin and company.warnings:
                 extra["company_skill_warnings"] = list(company.warnings)
+        text = _fill(s.body, values)
+        # Whole docs go along while the result fits the budget, in the order the skill lists them; the rest
+        # are named with their size, to be read one by one (doc=...), so no result outgrows a tool result.
+        used = len(text) + sum(len(x["text"]) for x in extra.get("company_sections", ()))
+        inline: list[dict[str, str]] = []
+        to_fetch: list[dict[str, Any]] = []
+        for d in dict.fromkeys(doc_names):
+            doc_text = _fill(docs[d], values)
+            if used + len(doc_text) <= SKILL_BUDGET:
+                inline.append({"name": d, "text": doc_text})
+                used += len(doc_text)
+            else:
+                to_fetch.append({"name": d, "chars": len(doc_text)})
+        fetch: dict[str, Any] = {}
+        if to_fetch:
+            fetch = {"next": _FETCH_NOTE[lang].format(skill=s.name),
+                     "docs_to_fetch": to_fetch}
         return {
             "name": s.name,
             "lang": lang,
             "source": source,
             "description": _fill(s.description, values),
             "when": _fill(s.when, values),
-            "text": _fill(s.body, values),
-            "docs": [{"name": d, "text": _fill(docs[d], values)} for d in dict.fromkeys(doc_names)],
+            **fetch,
+            "text": text,
+            "docs": inline,
             **extra,
             "company": {**values, "language": company_lang, "language_configured": configured},
         }
+
+    @staticmethod
+    def _doc(s: Skill, source: str, lang: Language, doc: str, doc_names: list[str], docs: dict[str, str],
+             values: dict[str, str]) -> dict[str, Any]:
+        """One support doc of a skill, filled, in the skill's language."""
+        wanted = doc.strip().lower()
+        wanted = wanted if wanted.endswith(".md") else f"{wanted}.md"
+        if wanted not in doc_names:
+            raise IhoError(404, "doc_not_found", f"{s.name} has no support doc {doc!r}. "
+                                                 f"Its docs: {', '.join(doc_names) or 'none'}.")
+        return {"skill": s.name, "lang": lang, "source": source, "doc": wanted,
+                "text": _fill(docs[wanted], values)}
 
     def prompt(self, name: str, *, connector_url: str | None = None, lang: Language | None = None) -> str:
         skill = self.get(name, connector_url=connector_url, lang=lang)
@@ -680,7 +728,10 @@ class SkillBook:
             hidden.insert(0, "# hidden_sections" + (" (default sections the company hides)" if en
                                                      else " (seções do padrão que a empresa esconde)"))
             sections.append("\n".join(hidden))
-        return "\n\n".join([f"{lead}: {skill['name']}.", skill["text"], *sections,
+        fetch = [f"# docs_to_fetch\n\n{skill['next']}\n\n"
+                 + "\n".join(f"- {d['name']} ({d['chars']} chars)" for d in skill["docs_to_fetch"])
+                 ] if skill.get("docs_to_fetch") else []
+        return "\n\n".join([f"{lead}: {skill['name']}.", *fetch, skill["text"], *sections,
                               *(f"# {d['name']}\n\n{d['text']}" for d in skill["docs"])])
 
     def instructions(self) -> str:
@@ -690,7 +741,8 @@ class SkillBook:
         return (
             "Skills: this company's rituals are served by this server. When the person says a trigger below "
             "or types the slash command, call os_get_skill with that name BEFORE anything else and follow it "
-            "step by step, with the support docs it returns; do not run a ritual from memory. A trigger that is "
+            "step by step, with the support docs it returns (read the ones in docs_to_fetch with its doc argument "
+            "before acting); do not run a ritual from memory. A trigger that is "
             "also a greeting (\"bom dia\", \"good morning\", \"boa noite\", \"sextou\") starts the ritual even "
             "when it is the whole message: it is not small talk. os_list_skills "
             "lists them, including the company's own skills (source company), which follow the same rule. "

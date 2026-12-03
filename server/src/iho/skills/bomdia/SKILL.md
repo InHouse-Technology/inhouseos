@@ -19,7 +19,8 @@ transparência e as exclusões do log descritas em `company.md`.
 O ritual da manhã: lido em dois minutos, resolvido em dez. Responda na língua da pessoa.
 Título: **Pacote do dia — DATA**.
 
-Os documentos de apoio vieram junto (`docs` do `os_get_skill`): `brain.md` (como ler e
+Os documentos de apoio vêm em `docs` do `os_get_skill`, e os que não couberem, em `docs_to_fetch`: busque cada um
+com `os_get_skill` e `doc`, um por um. São eles: `brain.md` (como ler e
 gravar o brain), `tracker.md` (o protocolo do tracker), `compass.md` (critérios de ordem,
 régua de delegação, sinais) e `armadilhas.md`. Leia antes de começar. Siga também `company.md` para conectores/políticas
 e `compass.md` para ler o Compass atual antes de priorizar.

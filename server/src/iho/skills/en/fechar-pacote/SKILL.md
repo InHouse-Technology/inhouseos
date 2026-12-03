@@ -17,7 +17,7 @@ pay, health, personal life, 1:1s or offboarding). Do not run these searches; fol
 logging transparency and exclusions described in `company.md`.
 
 The partner to `/morning`: tie up the day’s loose ends so tomorrow’s brief starts clean.
-Run only when requested. Respond in the person’s language. Read this skill’s `docs`.
+Run only when requested. Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`).
 Before collecting, follow `company.md` for company connectors/policies and `compass.md`
 for the current Compass.
 

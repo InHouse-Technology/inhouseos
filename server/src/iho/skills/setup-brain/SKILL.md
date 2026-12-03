@@ -8,7 +8,8 @@ docs: company.md, brain.md, tracker.md, compass.md, armadilhas.md
 
 # /setup-brain
 
-Responda no idioma da pessoa. O onboarding funciona sem terminal. Se veio do setup-os,
+Responda no idioma da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`).
+O onboarding funciona sem terminal. Se veio do setup-os,
 faça uma transição curta para o brain privado, mas mostre a explicação abaixo e peça a
 concordância do mesmo jeito. Explique que vai criar ou importar o brain, confirmar as
 fontes do primeiro sweep e abrir o pacote nesta conversa.

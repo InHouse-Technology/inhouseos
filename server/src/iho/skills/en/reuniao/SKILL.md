@@ -16,7 +16,7 @@ The Playbook is not a place to search for sensitive matters (HR,
 pay, health, personal life, 1:1s or offboarding). Do not run these searches; follow the
 logging transparency and exclusions described in `company.md`.
 
-Respond in the person’s language. Read this skill’s `docs`, the brain’s `CLAUDE.md` and the
+Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`), the brain’s `CLAUDE.md` and the
 Compass (`compass.md`). Actions and decisions follow `tracker.md`: the tracker is the single
 source, with no copy in the brain. Find out which meeting: the one the person named or the next
 one on the calendar. Ask whether it is **before** or **after** when the time does not make it

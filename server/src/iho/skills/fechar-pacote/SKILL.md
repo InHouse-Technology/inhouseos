@@ -17,7 +17,7 @@ salário, saúde, vida pessoal, 1:1 ou desligamento). Não faça essas buscas; s
 transparência e as exclusões do log descritas em `company.md`.
 
 O par do `/bomdia`: fecha as pontas do dia para o pacote de amanhã começar limpo. Só roda
-quando a pessoa pede. Responda na língua dela. Leia os `docs` que vieram com esta skill. Antes de coletar, siga `company.md`
+quando a pessoa pede. Responda na língua dela. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`). Antes de coletar, siga `company.md`
 para os conectores/políticas da empresa e `compass.md` para o Compass atual.
 
 Prepare como no `/bomdia` (`brain_status`, `CLAUDE.md`, e-mail do login). **Janela**: desde

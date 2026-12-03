@@ -13,7 +13,7 @@ salário, saúde, vida pessoal, 1:1 ou desligamento). Não faça essas buscas; s
 transparência e as exclusões do log descritas em `company.md`.
 
 O que sobe deixa de ser da pessoa e passa a ser de {{company}}: todo membro ativo lê o Playbook.
-Responda na língua da pessoa. Leia os `docs` que vieram com esta skill e o
+Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`) e o
 `CLAUDE.md` do brain da pessoa. Nada sobe sem o ok dela; o que sobe não desce.
 
 **Layout da empresa:** os caminhos do Playbook citados aqui são o padrão. Se o Playbook

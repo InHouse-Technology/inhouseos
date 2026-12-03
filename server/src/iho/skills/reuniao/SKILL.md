@@ -16,7 +16,7 @@ O Playbook não é lugar para buscar assuntos sensíveis (RH,
 salário, saúde, vida pessoal, 1:1 ou desligamento). Não faça essas buscas; siga a
 transparência e as exclusões do log descritas em `company.md`.
 
-Responda na língua da pessoa. Leia os `docs` que vieram com esta skill, o `CLAUDE.md` do
+Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`), o `CLAUDE.md` do
 brain e o Compass (`compass.md`). Ações e decisões seguem `tracker.md`: o tracker é a única
 fonte, sem cópia no brain. Descubra qual reunião: a que a pessoa nomeou ou a próxima da
 agenda. Pergunte se é **antes** ou **depois** quando a hora não deixar óbvio.

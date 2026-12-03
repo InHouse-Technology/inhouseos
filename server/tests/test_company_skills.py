@@ -6,11 +6,11 @@ import json
 import pytest
 from starlette.testclient import TestClient
 
-from conftest import TOKEN
+from conftest import TOKEN, skill_docs
 from iho.config import Settings
 from iho.errors import IhoError
 from iho.server import create_application
-from iho.skillbook import COMPANY_SETTINGS_PATH, SkillBook
+from iho.skillbook import COMPANY_SETTINGS_PATH, SKILL_BUDGET, SkillBook
 
 
 def _settings(tmp_path, **overrides) -> Settings:
@@ -60,14 +60,13 @@ def test_company_skill_is_listed_and_served_with_placeholders_and_docs(book):
         assert got["name"] == "consultar-dados" and got["source"] == "company"
     got = book.get("consultar-dados")
     assert got["text"] == "# /consultar-dados\n\nPasso a passo da Acme.\n"
-    docs = {d["name"]: d["text"] for d in got["docs"]}
+    docs = skill_docs(book, "consultar-dados")
     assert docs["dados.md"] == "# Dados\n\nFonte oficial da Acme.\n"
     # a server doc comes in the request's language, like for the server's skills
-    assert docs["tracker.md"] == next(d["text"] for d in book.get("bomdia")["docs"] if d["name"] == "tracker.md")
+    assert docs["tracker.md"] == skill_docs(book, "bomdia")["tracker.md"]
     en = book.get("consultar-dados", lang="en")
     assert en["lang"] == "en" and en["text"] == got["text"]
-    assert {d["name"]: d["text"] for d in en["docs"]}["tracker.md"] == next(
-        d["text"] for d in book.get("bomdia", lang="en")["docs"] if d["name"] == "tracker.md")
+    assert skill_docs(book, "consultar-dados", lang="en")["tracker.md"] == skill_docs(book, "bomdia", lang="en")["tracker.md"]
     assert "consultar-dados" in book.prompt("consultar-dados")
     assert book.get("bomdia")["source"] == "server"
 
@@ -141,8 +140,7 @@ def test_invalid_company_skills_stay_out_without_breaking_the_catalog(book):
     }
     assert all(w["message"] for w in listed["company_skill_warnings"])
     # the server's doc wins; the company copy never reaches any skill
-    assert {d["name"]: d["text"] for d in book.get("boa")["docs"]}["tracker.md"] == next(
-        d["text"] for d in book.get("bomdia")["docs"] if d["name"] == "tracker.md")
+    assert skill_docs(book, "boa")["tracker.md"] == skill_docs(book, "bomdia")["tracker.md"]
     # an unknown placeholder is served as written, known ones are filled
     assert book.get("placeholder")["text"].endswith("{{nao_existe}} e acme.com\n")
     # only admins see the warnings
@@ -200,6 +198,50 @@ def _section(name, *, ritual="bomdia", extra="", body=None):
     return (head + body).encode()
 
 
+def test_company_sections_count_toward_the_budget_and_their_docs_are_fetched(book):
+    def size(skill):
+        return (len(skill["text"]) + sum(len(x["text"]) for x in skill["company_sections"])
+                + sum(len(d["text"]) for d in skill["docs"]))
+
+    alone = book.get("bomdia")
+    whole = {d["name"] for d in alone["docs"]}
+    assert whole and size(alone) <= SKILL_BUDGET  # bomdia alone carries some doc whole
+    slack = SKILL_BUDGET - size(alone)
+    _write(book, {
+        "skills/longa/SKILL.md": _section("longa", extra="docs: manual.md, tracker.md, curto.md\n",
+                                          body="## Coletar\nlonga_tool().\n\n## Apresentar\n"
+                                               + "Item da {{company}}. " * (slack // 20 + 50) + "\n"),
+        "skills/manual.md": ("# Manual\n\n" + "Regra da {{company}}. " * 2000).encode(),
+        "skills/curto.md": b"# Curto\n\nNota da {{company}}.\n",
+    })
+    got = book.get("bomdia")
+    assert size(got) <= SKILL_BUDGET
+    # the section's text takes the room a server doc had: it now comes to fetch
+    assert {d["name"] for d in got["docs"]} < whole | {"curto.md"}
+    to_fetch = {d["name"]: d["chars"] for d in got["docs_to_fetch"]}
+    assert whole - {d["name"] for d in got["docs"]} <= set(to_fetch)
+    assert to_fetch["manual.md"] > SKILL_BUDGET // 2 and "os_get_skill" in got["next"]
+    # every doc, the section's own included, comes once: tracker.md is not repeated
+    names = [d["name"] for d in got["docs"] + got["docs_to_fetch"]]
+    assert sorted(names) == sorted({*_doc_names(alone), "manual.md", "curto.md"})
+    manual = book.get("bomdia", doc="manual.md")
+    assert manual["text"].startswith("# Manual\n\nRegra da Acme.") and len(manual["text"]) == to_fetch["manual.md"]
+    assert book.get("morning", lang="en", doc="manual")["text"] == manual["text"]  # one edition, any lang
+    assert skill_docs(book, "bomdia")["curto.md"] == "# Curto\n\nNota da Acme.\n"
+    # a company doc that no section of the ritual lists is not the ritual's
+    _write(book, {"skills/solto.md": b"# Solto\n"})
+    with pytest.raises(IhoError) as exc:
+        book.get("bomdia", doc="solto.md")
+    assert exc.value.code == "doc_not_found"
+    with pytest.raises(IhoError) as exc:
+        book.get("sweep", doc="manual.md")
+    assert exc.value.code == "doc_not_found"
+
+
+def _doc_names(skill):
+    return [d["name"] for d in skill["docs"] + skill.get("docs_to_fetch", [])]
+
+
 def test_company_sections_come_with_bomdia_in_brief_order(book):
     _write(book, {
         "skills/em-producao/SKILL.md": _section(
@@ -230,10 +272,11 @@ def test_company_sections_come_with_bomdia_in_brief_order(book):
                 "## Apresentar\nAté 5 itens na Acme.\n",
         "path": "skills/em-producao/SKILL.md",
     }
-    # the section's docs travel with the ritual, after its own, filled
-    names = [d["name"] for d in got["docs"]]
-    assert names[-1] == "producao.md" and len(names) == len(set(names))
-    assert got["docs"][-1]["text"] == "# Produção\n\nMódulos da Acme.\n"
+    # the section's docs travel with the ritual, after its own, filled: whole or to fetch with doc=
+    names = [d["name"] for d in got["docs"] + got.get("docs_to_fetch", [])]
+    assert "producao.md" in names and len(names) == len(set(names))
+    assert skill_docs(book, "bomdia")["producao.md"] == "# Produção\n\nMódulos da Acme.\n"
+    assert book.get("bomdia", doc="producao")["text"] == "# Produção\n\nMódulos da Acme.\n"
     # one edition, served for any lang; the anchor title follows the request
     en = book.get("morning", lang="en")
     assert [s["after_title"] for s in en["company_sections"]] == ["top of the brief", "Your queue", "Project news"]
@@ -477,7 +520,8 @@ def _app_section_in_both_editions(book):
     for skill in (pt, en):
         assert "brief_section" in skill["when"] + skill["text"]
         assert "too_many_sections" in skill["text"] and "tracker_create_action" in skill["text"]
-        assert {d["name"] for d in skill["docs"]} == {"company.md", "tracker.md", "brain.md", "armadilhas.md"}
+        assert {d["name"] for d in skill["docs"] + skill.get("docs_to_fetch", [])} == {
+            "company.md", "tracker.md", "brain.md", "armadilhas.md"}
 
 
 # The other rituals' output and hidden default sections (LAB-241) ---------------------------------

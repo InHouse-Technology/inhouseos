@@ -585,15 +585,18 @@ def create_application(settings: Settings, *, token_verifier: TokenVerifier | No
     def os_get_skill(
         name: Annotated[str, Field(min_length=1, description="Skill name or alias, e.g. bomdia or /abrir-pacote")],
         lang: Language | None = None,
+        doc: Annotated[str | None, Field(description="A support doc of this skill, e.g. tracker.md: returns only "
+                                                     "that doc, filled in, in the skill's language")] = None,
     ) -> dict:
         """Returns the steps of one InHouseOS ritual and the support documents it references. The
         rituals are the routines behind phrases such as "bom dia" / "good morning" (bomdia, the daily
         brief), "boa noite" / "fechar pacote" (the wrap-up), "sextou" (the week's close), meeting
         preparation (reuniao), sweep and setup. For the morning brief, it also returns the sections the company
         defines in its brain (company_sections). Names in either language work; lang (pt/en)
-        overrides the company language for this request."""
+        overrides the company language for this request. Docs that do not fit whole come in
+        docs_to_fetch (name and size): read each with doc=<name> before acting."""
         return _tool(lambda: skills.get(name, connector_url=connector_url(), lang=lang,
-                                        admin=brains.access.is_admin(current_actor())))
+                                        admin=brains.access.is_admin(current_actor()), doc=doc))
 
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
     def os_get_compass() -> dict:

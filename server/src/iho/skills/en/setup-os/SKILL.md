@@ -16,7 +16,7 @@ If the company is unclear, ask them to select it. If access or permission is
 missing, explain how to fix it and stop. The connector is **{{connector_url}}**.
 The company's server already exists before setup: do not ask about hosting or sign-in.
 
-Read the supporting documents, `brain_status(brain="company")` and `os_get_compass`
+Read the supporting documents (the `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`)), `brain_status(brain="company")` and `os_get_compass`
 in the background. Before the first setup the Playbook does not exist yet
 (`repo: null`) and the Compass is empty: that is the starting point, not an error,
 and is not mentioned. Resume only what is missing or requested. Write shared documents

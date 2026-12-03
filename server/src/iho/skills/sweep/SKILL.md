@@ -18,7 +18,7 @@ O Playbook não é lugar para buscar assuntos sensíveis (RH,
 salário, saúde, vida pessoal, 1:1 ou desligamento). Não faça essas buscas; siga a
 transparência e as exclusões do log descritas em `company.md`.
 
-Responda na língua da pessoa. Leia os `docs` que vieram com esta skill. Antes de coletar, siga `company.md`
+Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`). Antes de coletar, siga `company.md`
 para os conectores/políticas da empresa e `compass.md` para o Compass atual. Prepare como no
 `/bomdia` (`brain_status`, `CLAUDE.md`, e-mail do login). Leia `os_get_compass` antes de priorizar os achados (`compass.md`), e o organograma
 e a lista confirmada de conectores no Playbook (`company.md`). {{connectors}}

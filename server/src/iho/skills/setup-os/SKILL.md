@@ -16,7 +16,7 @@ peça para selecionar a empresa. Se faltar acesso ou permissão, explique como
 resolver e pare. O conector da sessão é **{{connector_url}}**. O servidor da empresa
 já existe antes do setup: não pergunte sobre hospedagem nem login.
 
-Leia em segundo plano os documentos de apoio, `brain_status(brain="company")` e
+Leia em segundo plano os documentos de apoio (os `docs` e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`)), `brain_status(brain="company")` e
 `os_get_compass`. Antes do primeiro setup é normal o Playbook não existir
 (`repo: null`) e o Compass estar vazio: é o ponto de partida, não um erro, e não se
 comenta. Retome só o que falta ou o que pediram para alterar. Escreva documentos

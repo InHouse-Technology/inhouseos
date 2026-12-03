@@ -19,7 +19,8 @@ logging transparency and exclusions described in `company.md`.
 The morning ritual: two minutes to read, ten to work through. Respond in the person’s language.
 Title: **Daily brief — DATE**.
 
-The support documents came with the skill (`docs` from `os_get_skill`): `brain.md`
+The support documents come in `docs` from `os_get_skill`, and the ones that do not fit, in `docs_to_fetch`: fetch
+each with `os_get_skill` and `doc`, one by one. They are: `brain.md`
 (reading and writing the brain), `tracker.md` (tracker protocol), `compass.md` (priority
 criteria, delegation, signals) and `armadilhas.md`. Read them before starting. Also follow
 `company.md` for connectors/policies and `compass.md` to read the current Compass before prioritizing.

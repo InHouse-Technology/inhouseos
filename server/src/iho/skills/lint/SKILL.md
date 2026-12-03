@@ -8,7 +8,7 @@ docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 
 # /lint
 
-Responda na língua da pessoa. Leia os `docs` desta skill, prepare como em `brain.md` e
+Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`), prepare como em `brain.md` e
 leia o `CLAUDE.md` do brain. Faça uma revisão de leitura: não corrija páginas, abra ações
 ou promova conteúdo automaticamente.
 

@@ -13,7 +13,7 @@ pay, health, personal life, 1:1s or offboarding). Do not run these searches; fol
 logging transparency and exclusions described in `company.md`.
 
 What goes up stops being the person’s and becomes {{company}}’s: every active member reads the
-Playbook. Respond in the person’s language. Read this skill’s `docs` and the `CLAUDE.md`
+Playbook. Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`) and the `CLAUDE.md`
 of the person’s brain. Nothing goes up without their approval; what goes up does not come down.
 
 **Company layout:** the Playbook paths cited here are the default. If the Playbook

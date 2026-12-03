@@ -8,7 +8,7 @@ docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 
 # /ingest
 
-Responda na língua da pessoa. Leia os `docs` desta skill, faça a preparação de `brain.md`
+Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`), faça a preparação de `brain.md`
 e leia o `CLAUDE.md` do brain. Sem brain, analise e proponha, mas não grave até ele existir.
 
 ## 1. Ler e classificar

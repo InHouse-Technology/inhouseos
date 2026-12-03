@@ -8,7 +8,8 @@ docs: company.md, brain.md, tracker.md, compass.md, armadilhas.md
 
 # /setup-brain
 
-Reply in the person's language. Setup works without a terminal. When coming from setup-os,
+Reply in the person's language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`).
+Setup works without a terminal. When coming from setup-os,
 use a short transition to the private brain, but still show the explanation below and ask
 for agreement. Explain that you will create or import the brain, confirm the sources for
 the first sweep and open the first brief here.
