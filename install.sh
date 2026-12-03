@@ -252,13 +252,41 @@ validate_conf() {
 
 # ------------------------------------------------------------------ secrets
 # read_secret_file PATH VAR: the file's first line, trimmed, into VAR. The value is never printed.
+# A JSON file is the client file Google offers to download: its client_secret is the value.
 read_secret_file() {
   local path="$1" var="$2" v
   [ -f "$path" ] || { fail "secret file $path does not exist"; return 1; }
   [ -r "$path" ] || { fail "secret file $path is not readable"; return 1; }
   IFS= read -r v < "$path" || [ -n "$v" ] || { fail "secret file $path is empty"; return 1; }
   v="$(trim "${v%$'\r'}")"
+  case "$v" in "{"*) google_client_json "$path" "$var"; return ;; esac
   printf -v "$var" '%s' "$v"
+}
+# google_client_json PATH VAR: client_secret of a Google OAuth client file ({"web": {...}}) into VAR,
+# after checking its client_id is OIDC_CLIENT_ID. Messages name the client, never the secret.
+google_client_json() {
+  local path="$1" var="$2" out id secret
+  out="$(python3 -c '
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+    c = d.get("web") or d.get("installed") or {}
+except Exception:
+    sys.exit(1)
+if not c.get("client_secret"):
+    sys.exit(2)
+print(c.get("client_id", "")); print(c["client_secret"])
+' "$path" 2>/dev/null)"
+  case $? in
+    0) ;;
+    2) fail "secret file $path is JSON without a client_secret (expected the client file from Google Cloud > Credentials)"; return 1 ;;
+    *) fail "secret file $path looks like JSON but cannot be read as one"; return 1 ;;
+  esac
+  id="${out%%$'\n'*}"; secret="${out#*$'\n'}"
+  if [ -n "$OIDC_CLIENT_ID" ] && [ -n "$id" ] && [ "$id" != "$OIDC_CLIENT_ID" ]; then
+    fail "secret file $path is for client $id, but OIDC_CLIENT_ID is $OIDC_CLIENT_ID"; return 1
+  fi
+  printf -v "$var" '%s' "$secret"
 }
 # check_secret NAME VALUE: shape only; messages never carry the value.
 check_secret() {
@@ -551,7 +579,9 @@ preflight() {
     local disco; disco="$(curl -fsS --max-time 10 "$OIDC_ISSUER/.well-known/openid-configuration" 2>/dev/null || true)"
     if ! printf '%s' "$disco" | grep '"authorization_endpoint"' >/dev/null; then
       pre_fail "$OIDC_ISSUER/.well-known/openid-configuration does not answer (wrong issuer, or no internet)"
-    elif [ "$AUTH_PROVIDER" != iht ] && ! printf '%s' "$disco" | grep '"token_endpoint"' | grep '"userinfo_endpoint"' >/dev/null; then
+    # each key on its own test: providers such as Google send the document across many lines
+    elif [ "$AUTH_PROVIDER" != iht ] && ! { printf '%s' "$disco" | grep -q '"token_endpoint"' &&
+                                            printf '%s' "$disco" | grep -q '"userinfo_endpoint"'; }; then
       pre_fail "$OIDC_ISSUER has no token_endpoint or userinfo_endpoint; the server reads the person's e-mail from userinfo"
     else ok "sign-in provider answers: $OIDC_ISSUER"; fi
   fi
@@ -625,7 +655,8 @@ Create the login app in Google Cloud (about 5 minutes, as a Google Workspace adm
      (exactly that; no JavaScript origins needed).
   5. Create. Copy the Client ID into the installer. The Client secret: type it into the installer's
      hidden prompt, or save it in a file on the server (e.g. ~/iho-client-secret, chmod 600) and give
-     the installer the path. Never paste it in a chat.
+     the installer the path. The JSON Google offers to download works as that file too (chmod 600).
+     Never paste it in a chat.
 Only Workspace accounts of the allowed domains get in: a personal Gmail fails even if invited.
 EOF
     ;;

@@ -133,10 +133,19 @@ def run(base, *steps, token=TOKEN):
     return asyncio.run(mcp_session(base, lambda s: calls(s, *steps), token))
 
 
+def test_no_note_before_the_person_has_a_brain(workday, server):
+    # setup-os and setup-brain come first; setup-brain opens the first brief itself
+    base, _ = server
+    whoami, skill, created, later = run(base, ("iho_whoami", {}), ("os_get_skill", {"name": "setup-os"}),
+                                        ("brain_bootstrap", {}), ("iho_whoami", {}))
+    assert notes(whoami) == [] and notes(skill) == []
+    assert notes(later)  # with the brain, the brief waits to be opened
+
+
 def test_tool_results_carry_the_note_until_the_brief_is_opened(workday, server):
     base, _ = server
-    whoami, created, skill, digest, after = run(
-        base, ("iho_whoami", {}),
+    _, whoami, created, skill, digest, after = run(
+        base, ("brain_bootstrap", {}), ("iho_whoami", {}),
         ("tracker_create_action", {"waiting_on_email": "bia@example.com", "title": "Revisar contrato"}),
         ("os_get_skill", {"name": "abrir pacote"}),
         ("tracker_digest", {}), ("brain_list", {}))
@@ -177,6 +186,7 @@ def test_no_note_for_an_agent(workday, server):
     base, _ = server
 
     async def register(s):
+        await s.call_tool("brain_bootstrap", {})
         return await s.call_tool("agent_register", {"agent_id": "suporte-tech", "name": "Suporte Tech",
                                                     "owner_email": "ana@example.com", "description": "Bugs"})
 

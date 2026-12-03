@@ -139,6 +139,22 @@ conf "$T/c.conf" "${BASE_CONF[@]}" "OIDC_CLIENT_SECRET_FILE=$T/missing"
 out="$(lib "parse_conf '$T/c.conf'; validate_conf; resolve_secrets")"; rc=$?
 expect "secret: non-interactive without a secret stops" [ "$rc" -ne 0 ]
 expect "secret: and says who writes the file" contains "$out" "the person writes it"
+# the client file Google downloads (one JSON line) works as the secret file, for the same client only
+printf '{"web":{"client_id":"123-abc.apps.googleusercontent.com","project_id":"p","client_secret":"%s","redirect_uris":["https://os.example.com/oauth/callback"]}}\n' "$SECRET" > "$T/google.json"
+conf "$T/j.conf" "${BASE_CONF[@]}" "OIDC_CLIENT_SECRET_FILE=$T/google.json"
+out="$(lib "parse_conf '$T/j.conf'; validate_conf; resolve_secrets; [ \"\$OIDC_SECRET\" = '$SECRET' ] && echo SAME")"
+expect "secret: Google's client JSON gives its client_secret" contains "$out" "SAME"
+expect "secret: and never prints it" lacks "$out" "$SECRET"
+conf "$T/k.conf" "${BASE_CONF[@]}" "OIDC_CLIENT_ID=999-other.apps.googleusercontent.com" "OIDC_CLIENT_SECRET_FILE=$T/google.json"
+out="$(lib "parse_conf '$T/k.conf'; validate_conf; resolve_secrets")"; rc=$?
+expect "secret: a client JSON for another client is refused" [ "$rc" -ne 0 ]
+expect "secret: the refusal names both clients" contains "$out" "is for client 123-abc.apps.googleusercontent.com, but OIDC_CLIENT_ID is 999-other"
+expect "secret: and not the secret" lacks "$out" "$SECRET"
+printf '{"web":{"client_id":"123-abc.apps.googleusercontent.com"}}\n' > "$T/nosecret.json"
+conf "$T/l.conf" "${BASE_CONF[@]}" "OIDC_CLIENT_SECRET_FILE=$T/nosecret.json"
+out="$(lib "parse_conf '$T/l.conf'; validate_conf; resolve_secrets")"; rc=$?
+expect "secret: a JSON without client_secret is refused" [ "$rc" -ne 0 ]
+expect "secret: and says which file is expected" contains "$out" "Google Cloud > Credentials"
 out="$(lib "check_tunnel_token '$TUNNEL_TOK' && echo GOOD")"
 expect "tunnel: a well-formed token passes" contains "$out" "GOOD"
 out="$(lib "check_tunnel_token 'eyJhIjoibm9wZSJ9-garbage-token-value'")"; rc=$?
@@ -269,6 +285,15 @@ expect "local behind a proxy: plan names the proxy" contains "$out" "behind your
 expect "iht: plan skips login guide" lacks "$out" "guide"
 expect "iht: preflight skips OIDC discovery" lacks "$out" "openid-configuration"
 expect "local: preflight skips DNS" lacks "$out" "does not resolve"
+# a real discovery document spans many lines (Google's does); both endpoints must be found anyway
+conf "$T/disco.conf" "${BASE_CONF[@]}"
+DISCO_MULTI='{\n "issuer": "https://accounts.google.com",\n "authorization_endpoint": "https://accounts.google.com/o/oauth2/v2/auth",\n "token_endpoint": "https://oauth2.googleapis.com/token",\n "userinfo_endpoint": "https://openidconnect.googleapis.com/v1/userinfo"\n}'
+out="$(lib "parse_conf '$T/disco.conf'; validate_conf; curl() { printf '%b' '$DISCO_MULTI'; }; getent() { return 1; }; port_busy() { return 1; }; preflight" 2>&1)"
+expect "preflight: a multi-line discovery document passes" contains "$out" "sign-in provider answers: https://accounts.google.com"
+expect "preflight: a multi-line discovery document is not refused" lacks "$out" "no token_endpoint"
+DISCO_NOUSER='{\n "authorization_endpoint": "x",\n "token_endpoint": "y"\n}'
+out="$(lib "parse_conf '$T/disco.conf'; validate_conf; curl() { printf '%b' '$DISCO_NOUSER'; }; getent() { return 1; }; port_busy() { return 1; }; preflight" 2>&1)"
+expect "preflight: a discovery document without userinfo is refused" contains "$out" "no token_endpoint or userinfo_endpoint"
 # Auth and transport are independent: hosted can use either HTTPS front; local can use standalone.
 for transport in caddy tunnel; do
   out="$(lib "parse_conf '$T/hosted.conf'; HTTPS_MODE='$transport'; IHO_HOSTNAME=os.example.com; validate_conf; echo \"U=\$PUBLIC_URL\"")"; rc=$?

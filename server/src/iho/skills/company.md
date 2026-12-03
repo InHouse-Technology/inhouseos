@@ -278,5 +278,5 @@ Coletar ou Apresentar, ritual que não aceita seções, `app` com tool que não 
 fora, com aviso ao admin; o ritual segue com as outras. Cada ritual aceita até 8 seções:
 gravar uma nona em `skills/` é recusado (`too_many_sections`, com a lista das que existem); o
 `brain_push` devolve em `company_skill_warnings` o aviso de uma seção gravada que ficou de
-fora por outro motivo. Seção nova a partir de um app: skill `secao-de-app`. A página `wiki/rituals/pacote-do-dia.md`
-segue dizendo, em texto, como a empresa quer o ritual; o que roda no pacote são as seções.
+fora por outro motivo.
+A página `wiki/rituals/pacote-do-dia.md` segue dizendo, em texto, como a empresa quer o ritual; o que roda no pacote são as seções.

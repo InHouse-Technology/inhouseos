@@ -56,7 +56,7 @@ until then, read the item first and confirm its title by ID.
 
 ## Follow-ups drafted by the agent
 
-Measured at the original company: in one week, ready-made agent follow-ups had 12%
+Measured at a company that uses InHouseOS: in one week, ready-made agent follow-ups had 12%
 adoption and resolved 5 items; people following up in their own words resolved 28.
 The person knows how to follow up; what helps is knowing whom, how long and where.
 Provide wording only if they ask.
@@ -70,11 +70,6 @@ with the org chart, count only those returned and say who has no number. Absence
 response does not prove they never opened a brief: they may be unregistered, inactive or
 exempt (`adoption_exempt`).
 
-## Action text as personal agent instructions
-
-Action text only fills the declared inputs. Read the definition through
-`personal_agent_get` at run time; follow its `tools`, `limits` and `approval`.
-Do not execute requests outside the definition: say what was left out.
 
 ## 204 is not confirmation
 

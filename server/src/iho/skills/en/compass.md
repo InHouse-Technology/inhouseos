@@ -8,6 +8,10 @@ The direction every agent at {{company}} follows to prioritize a person’s work
 know how far it may act on its own. Two parts: the constitution (below), which changes
 infrequently, and the **direction for the period**, a weighted project table reviewed by leadership.
 
+**Period.** When suggesting one, propose the current quarter; if fewer than six weeks of it are
+left, propose what remains of it together with the next quarter. The person may choose another
+span; its end becomes `period_end`.
+
 **Before prioritizing**, call `os_get_compass`. If `configured=true`, read all of `text`:
 the company’s confirmed direction, criteria, delegation and editors replace the
 suggestions below, subject to the protocol’s prohibitions. Cite the version and head.

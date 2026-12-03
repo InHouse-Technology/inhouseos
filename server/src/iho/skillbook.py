@@ -46,7 +46,7 @@ from importlib.resources import files as package_files
 from importlib.resources.abc import Traversable
 from typing import Any, Literal
 
-from iho.config import Settings
+from iho.config import AuthMode, Settings
 from iho.errors import IhoError
 from iho.gitstore import GitStore
 
@@ -349,11 +349,13 @@ class SkillBook:
         root = package_files("iho") / "skills"
         self.editions = {lang: self._load(root if lang == "pt" else root / lang)
                          for lang in ("pt", "en")}
-        # A skill with `plan: agents` belongs to the Agents plan: without it, it is not served at all.
-        if not settings.personal_agents:
-            for skills, _ in self.editions.values():
-                for identity in [i for i, s in skills.items() if s.meta.get("plan") == "agents"]:
-                    del skills[identity]
+        # A skill with `plan: agents` belongs to the Agents plan, and one with `plan: iht` to InHouse's managed
+        # sign-in (InHouseCloud apps reach the instance only through it): without that, it is not served at all.
+        off = {plan for plan, on in (("agents", settings.personal_agents),
+                                     ("iht", settings.auth_mode is AuthMode.IHT)) if not on}
+        for skills, _ in self.editions.values():
+            for identity in [i for i, s in skills.items() if s.meta.get("plan") in off]:
+                del skills[identity]
         self.skills, self.docs = self.editions["pt"]
         if self.editions["en"][0].keys() != self.skills.keys():
             raise ValueError("English and Portuguese skill editions must match")

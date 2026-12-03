@@ -1,6 +1,6 @@
 ---
 name: sextou
-description: Fecha a semana. Revisão das pendências antigas e taxa de desistência, pacotes abertos, o que foi feito (fechados, decisões, reuniões, updates de projeto), reuniões com notas sem página, rascunho das sessões a organizar, o que escapou do pacote no chat, o que ficou aberto, como foram seus agentes pessoais e o que vem na próxima semana; grava wiki/weekly/.
+description: Fecha a semana. Revisão das pendências antigas e taxa de desistência, pacotes abertos, o que foi feito (fechados, decisões, reuniões, updates de projeto), reuniões com notas sem página, rascunho das sessões a organizar, o que escapou do pacote no chat, o que ficou aberto e o que vem na próxima semana; grava wiki/weekly/.
 when: a pessoa diz "sextou", "fechar a semana", "resumo da semana", ou digita /sextou
 aliases: fechar-a-semana, resumo-da-semana
 docs: brain.md, company.md, tracker.md, compass.md, projetos.md, armadilhas.md

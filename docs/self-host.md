@@ -22,10 +22,12 @@ An AI assistant can carry out this guide with you. Point it at [AGENTS.md](../AG
 On Ubuntu 24.04, the packages from the distribution meet these versions (Docker 29, Compose 2.40, Python 3.12). This was tested on a 1 GiB ARM machine:
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y docker.io docker-compose-v2 git curl python3
+sudo apt-get -o DPkg::Lock::Timeout=600 update
+sudo apt-get -o DPkg::Lock::Timeout=600 install -y docker.io docker-compose-v2 docker-buildx git curl python3
 sudo usermod -aG docker "$USER"
 ```
+
+On a machine that was just created, Ubuntu spends its first minutes installing updates and holds the package lock; `DPkg::Lock::Timeout` waits for it instead of failing with "Could not get lock". `docker-buildx` lets Docker build with BuildKit; without it the build still works, with a warning about the legacy builder.
 
 Log out and back in so the `docker` group applies, then check that `docker info` and `docker compose version` work without `sudo`. On other distributions, install Docker Engine and the Compose plugin from Docker's documentation.
 
@@ -64,7 +66,7 @@ BACKUP_DIR=/home/ubuntu/iho-backups
 
 Replace the hostname, account, client ID and paths. `COMPANY_LANGUAGE` is `en` or `pt`: the language of the Playbook the server creates and of the skills it serves. Without it, the company starts in Portuguese. Adjust `/home/ubuntu` to your installation user's home. Choose sign-in and HTTPS using the sections below before continuing.
 
-Write the client secret into a private file on the server and set its mode to 600. Use only the file path in `OIDC_CLIENT_SECRET_FILE`. The interactive installer also accepts secrets through hidden prompts. Never put secrets in chat or the answers file. The same rule applies to a tunnel token.
+Write the client secret into a private file on the server and set its mode to 600. Use only the file path in `OIDC_CLIENT_SECRET_FILE`. With Google, the client JSON that Google Cloud offers to download after creating the client works as that file too: copy it to the server, `chmod 600` it, and the installer takes its `client_secret` after checking its `client_id` matches `OIDC_CLIENT_ID`. The interactive installer also accepts secrets through hidden prompts. Never put secrets in chat or the answers file. The same rule applies to a tunnel token.
 
 Preview the plan, resolve any reported prerequisites, then install:
 

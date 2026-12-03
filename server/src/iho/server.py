@@ -34,7 +34,7 @@ from iho.apps import (APP_MIME, APP_URI, NONCE_KEY, ApprovalStore, ScreenSupport
                       queue_view, ui_meta)
 from iho.backup import BackupScheduler, prune
 from iho.brain_web import BrainWeb
-from iho.brains import Brains, clean_path
+from iho.brains import Brains, brain_repo, clean_path
 from iho.config import AuthMode, Settings
 from iho.errors import IhoError
 from iho.gateway import NOTICE_META_KEY, routes as gateway_routes
@@ -1030,13 +1030,17 @@ def create_application(settings: Settings, *, token_verifier: TokenVerifier | No
         mcp.add_catalog_tool(spec, lambda args, name=spec["name"]: tracker.run(name, args, current_actor()))
 
     # The daily brief reminder: while the caller's brief is unopened today, every tool result carries a note.
-    # Not for agents, nor for the brief itself (tracker_digest, os_get_skill of bomdia) or the agents routine.
+    # Not for agents, nor for someone without a brain yet, nor for the brief itself (tracker_digest, os_get_skill of bomdia) or the agents routine.
     reminder = DigestReminder(tracker_db.SessionLocal)
     quiet_skills = {DAILY_BRIEF, AGENTS_ROUTINE}
 
     async def daily_brief_notice(name: str, arguments: dict[str, Any]) -> TextContent | None:
         actor = current_actor()
         if actor.is_agent:
+            return None
+        # Before setup-brain there is no brief to open (setup-brain opens the first one itself), and before
+        # setup-os neither: the note would send a new admin past the company setup.
+        if not brains.git.exists(brain_repo(actor.email)):
             return None
         if name == "tracker_digest":
             reminder.forget(actor.email)

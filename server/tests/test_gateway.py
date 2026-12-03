@@ -632,6 +632,8 @@ def test_the_daily_brief_note_reaches_the_model_but_not_the_result(provider, key
     app, _ = provider
     async def check():
         async with app.router.lifespan_context(app), client_for(app) as client:
+            # the note waits for the person's brain (setup-brain opens the first brief itself)
+            await client.post(f"{PREFIX}/tools/brain_bootstrap/execute", json={"arguments": {}}, headers=bearer(keys[0]))
             body = (await client.post(f"{PREFIX}/tools/iho_whoami/execute", json={"arguments": {}},
                                       headers=bearer(keys[0]))).json()
             # whoami has no structured content: `result` is still its JSON, the note is the last content block

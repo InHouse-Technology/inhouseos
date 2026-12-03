@@ -458,7 +458,19 @@ def test_mcp_brain_push_refuses_a_ninth_section_and_names_the_others(tmp_path):
         assert call("iho_whoami")["admins"] == ["ana@example.com"]
 
 
-def test_the_app_section_skill_is_served_in_both_editions(book):
+def test_the_app_section_skill_is_served_only_with_iht_sign_in(tmp_path):
+    # InHouseCloud apps reach an instance only through InHouse's managed sign-in (plan: iht)
+    alone = SkillBook(_settings(tmp_path / "alone"))
+    assert "secao-de-app" not in [s["name"] for s in alone.list()["skills"]]
+    with pytest.raises(IhoError):
+        alone.get("secao-de-app")
+    managed = SkillBook(Settings(_env_file=None, data_dir=tmp_path / "iht", auth_mode="iht",
+                                 iht_issuer="https://iht.test", company_name="Acme", company_domain="acme.com"))
+    assert "secao-de-app" in [s["name"] for s in managed.list()["skills"]]
+    _app_section_in_both_editions(managed)
+
+
+def _app_section_in_both_editions(book):
     pt, en = book.get("secao-de-app"), book.get("app-section", lang="en")
     assert pt["source"] == en["source"] == "server" and en["name"] == "app-section"
     assert book.get("app-no-pacote")["name"] == "secao-de-app"

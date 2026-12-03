@@ -281,6 +281,7 @@ Collect or Present, a ritual that takes no sections, an `app` with a tool that i
 stays out, with a warning to admins; the ritual goes on with the others. Each ritual takes up
 to 8 sections: saving a ninth in `skills/` is refused (`too_many_sections`, listing the ones there);
 `brain_push` returns in `company_skill_warnings` the warning of a saved section left out for any
-other reason. A new section from an app: skill `app-section`. The page
+other reason.
+The page
 `wiki/rituals/pacote-do-dia.md` still says, in prose, how the company wants the ritual; what
 runs in the brief are the sections.

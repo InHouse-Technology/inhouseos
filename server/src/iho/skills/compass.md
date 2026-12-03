@@ -8,6 +8,10 @@ A direção que todo agente de {{company}} segue para ordenar o trabalho de uma 
 saber até onde ir sozinho. Duas partes: a constituição (abaixo), que muda pouco, e a
 **direção do período**, uma tabela de projetos com peso que a liderança revisa.
 
+**Período.** Ao sugerir um, proponha o trimestre em curso; se faltarem menos de seis semanas para
+ele acabar, proponha o que resta dele junto com o próximo trimestre. A pessoa pode escolher outro
+recorte; o fim do período vira `period_end`.
+
 **Antes de priorizar**, chame `os_get_compass`. Se `configured=true`, leia `text`
 inteiro: direção, critérios, delegação e editores confirmados pela empresa substituem
 as sugestões abaixo, respeitando as proibições do protocolo. Cite a versão e o head.

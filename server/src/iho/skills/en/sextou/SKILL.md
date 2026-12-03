@@ -1,6 +1,6 @@
 ---
 name: weekly
-description: Close out the week. Review of old items and the give-up rate, briefs opened, what got done (closed items, decisions, meetings, project updates), meetings with notes but no page, session drafts to organize, what slipped past the brief in chat, what is still open, how your personal agents did and what comes next week; save it in wiki/weekly/.
+description: Close out the week. Review of old items and the give-up rate, briefs opened, what got done (closed items, decisions, meetings, project updates), meetings with notes but no page, session drafts to organize, what slipped past the brief in chat, what is still open and what comes next week; save it in wiki/weekly/.
 when: the person says "weekly", "close the week", "week summary", "it's Friday", or types /weekly
 aliases: close-the-week, weekly-review
 docs: brain.md, company.md, tracker.md, compass.md, projetos.md, armadilhas.md

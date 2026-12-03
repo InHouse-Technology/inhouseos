@@ -4,6 +4,7 @@ description: Propõe uma seção do pacote do dia para um app do InHouseCloud, c
 when: ihapp_deploy_status devolve brief_section (um app novo no ar), a pessoa pede para pôr um app no pacote do dia ou no bomdia, ou um admin tem na fila uma ação com source secao-de-app
 aliases: app-no-pacote
 docs: company.md, tracker.md, brain.md, armadilhas.md
+plan: iht
 ---
 
 # /secao-de-app

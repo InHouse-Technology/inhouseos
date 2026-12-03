@@ -4,6 +4,7 @@ description: Proposes a daily brief section for an InHouseCloud app, with the ap
 when: ihapp_deploy_status returns brief_section (a new app on the air), the person asks to add an app to the daily or morning brief, or an admin has a queue action with source secao-de-app
 aliases: app-in-brief
 docs: company.md, tracker.md, brain.md, armadilhas.md
+plan: iht
 ---
 
 # /app-section

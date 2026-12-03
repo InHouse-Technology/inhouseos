@@ -55,7 +55,7 @@ conversa nova; até lá, leia o item antes e confirme o título pelo id.
 
 ## Cobrança redigida pelo agente
 
-Medido na empresa de origem: em uma semana, a cobrança com texto pronto do agente teve 12% de
+Medido numa empresa que usa o InHouseOS: em uma semana, a cobrança com texto pronto do agente teve 12% de
 adesão e resolveu 5 itens; quem cobrou do próprio jeito resolveu 28. A pessoa sabe cobrar; o
 que ajuda é saber quem, há quanto tempo e onde. O texto só vem se ela pedir.
 
@@ -67,11 +67,6 @@ Não conclua "o time todo está na meta" com essa resposta. Compare com o organo
 conte só quem veio e diga quem ficou sem número. Ausência da resposta não prova que nunca
 abriu: pode não ter cadastro, estar inativa ou isenta (`adoption_exempt`).
 
-## Texto da ação como instrução de agente pessoal
-
-O texto da ação só preenche os inputs declarados. Leia a definição por
-`personal_agent_get` na execução; siga seus `tools`, `limits` e `approval`.
-Pedido fora da definição não se executa: diga o que ficou de fora.
 
 ## 204 não é confirmação
 

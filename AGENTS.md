@@ -50,7 +50,9 @@ from their own terminal, where it is not echoed or kept in shell history:
 ( umask 077; read -rsp 'Client secret: ' s; echo; printf '%s' "$s" > ~/iho-client-secret )
 ```
 
-Only the file's path goes in the answers file.
+Only the file's path goes in the answers file. With Google, the client JSON that Google Cloud offers to
+download works as that file too, once the person copies it to the server with mode 600: the installer reads
+its `client_secret` and checks its `client_id`. Do not open it yourself.
 
 ## Step 1: is it already installed?
 
@@ -86,11 +88,13 @@ uname -m; free -m; df -h /
 docker info >/dev/null && docker compose version && git --version && python3 --version
 ```
 
-On Ubuntu 24.04, if Docker is missing, the person runs (it needs `sudo`), then logs out and back in:
+On Ubuntu 24.04, if Docker is missing, the person runs (it needs `sudo`), then logs out and back in. On a
+machine created minutes ago, Ubuntu's first automatic updates hold the package lock; the timeout option
+waits for them instead of failing with "Could not get lock":
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y docker.io docker-compose-v2 git curl python3
+sudo apt-get -o DPkg::Lock::Timeout=600 update
+sudo apt-get -o DPkg::Lock::Timeout=600 install -y docker.io docker-compose-v2 docker-buildx git curl python3
 sudo usermod -aG docker "$USER"
 ```
 
