@@ -37,6 +37,7 @@ logger = logging.getLogger("iho.audit")
 COMPASS = "wiki/compass.md"
 ORG = org_chart.ORG
 COMPANY_SKILLS = "skills/"
+PROCESSES = "wiki/processes/"
 _EMAIL = re.compile(r"^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$")
 
 
@@ -123,6 +124,22 @@ def _message(message: str | None) -> str:
         raise IhoError(400, "invalid_message", "Commit message needs at least 3 characters.")
     return m
 
+
+
+
+def _frontmatter(data: bytes) -> dict[str, Any]:
+    """The YAML frontmatter of a page, or {} when there is none or it does not parse."""
+    text = data.decode("utf-8", "replace")
+    if not text.startswith("---\n"):
+        return {}
+    end = text.find("\n---", 4)
+    if end < 0:
+        return {}
+    try:
+        meta = yaml.safe_load(text[4:end])
+    except yaml.YAMLError:
+        return {}
+    return meta if isinstance(meta, dict) else {}
 
 class Brains:
     def __init__(self, settings: Settings, git: GitStore, links: LinkStore):
@@ -340,6 +357,26 @@ class Brains:
             return None, None
         head, files = self._snapshot("company")
         return head, files.get(ORG)
+
+    def process_slugs(self) -> frozenset[str]:
+        """The Playbook's processes in use, for the tracker's process field on an action: the paths under
+        wiki/processes/ without .md. Left out: templates (a name starting with _), pages with status
+        descontinuado and pages with superseded_by. No actor: the server reads it."""
+        if not self.git.exists("company"):
+            return frozenset()
+        _, files = self._snapshot("company")
+        slugs = set()
+        for path, data in files.items():
+            if not path.startswith(PROCESSES) or not path.endswith(".md"):
+                continue
+            slug = path[len(PROCESSES):-3]
+            if not slug or any(part.startswith("_") for part in slug.split("/")):
+                continue
+            meta = _frontmatter(data)
+            if str(meta.get("status") or "").strip().lower() == "descontinuado" or meta.get("superseded_by"):
+                continue
+            slugs.add(slug)
+        return frozenset(slugs)
 
     def is_c_level(self, email: str, files: dict[str, bytes] | None = None) -> bool:
         if files is None:

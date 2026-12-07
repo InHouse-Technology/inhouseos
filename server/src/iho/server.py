@@ -315,7 +315,8 @@ def create_application(settings: Settings, *, token_verifier: TokenVerifier | No
     personal_agents = PersonalAgents(brains)
     # Off the Agents plan the tracker has no publication check: personal_agent answers personal_agents_unavailable.
     tracker = Tracker(settings.db_path, can_write_compass=brains.can_write_compass, org_source=brains.org_source,
-                      personal_agent_exists=personal_agents.exists if settings.personal_agents else None)
+                      personal_agent_exists=personal_agents.exists if settings.personal_agents else None,
+                      process_slugs=brains.process_slugs)
     skills = SkillBook(settings)
     brains.skills_check = skills.check_company_change
     approvals = ApprovalStore(settings.db_path)
@@ -1268,7 +1269,7 @@ def create_application(settings: Settings, *, token_verifier: TokenVerifier | No
             login.deactivations = deactivations
             app.routes.insert(0, Route(CALLBACK_PATH, login.callback, methods=["GET"]))
         web = TrackerWeb(settings, login, deactivations, org_source=brains.org_source,
-                         personal_agent_exists=tracker.personal_agent_exists)
+                         personal_agent_exists=tracker.personal_agent_exists, process_slugs=tracker.process_slugs)
         configure_links(settings, tracker_settings)
         app.routes[:0] = web.routes() + BrainWeb(settings, web, brains).routes()
         app.routes.append(web.api_route())

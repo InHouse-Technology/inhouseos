@@ -1,4 +1,5 @@
 """Sugestoes da LLM e eficacia. Ver DESIGN.md, secao Eficacia."""
+import statistics
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
@@ -11,8 +12,8 @@ from iho.tracker.db import get_db
 from iho.tracker.events import record
 from iho.tracker.models import Action, Decision, Event, Person, Suggestion, utcnow
 from iho.tracker.routers.common import resolve_project
-from iho.tracker.schemas import MetricsBucket, MetricsOut, PersonOut, SuggestionIn, SuggestionOut, SuggestionOutcome
-from iho.tracker.visibility import _report_ids
+from iho.tracker.schemas import ExecutionBucket, ExecutionOut, MetricsBucket, MetricsOut, PersonOut, SuggestionIn, SuggestionOut, SuggestionOutcome
+from iho.tracker.visibility import _report_ids, action_filter
 from iho.tracker.workdays import SP, business_days
 
 EXPIRE_BUSINESS_DAYS = 2  # sem desfecho depois de 2 dias uteis inteiros: vira ignored
@@ -249,4 +250,65 @@ def metrics(person: str | None = None, project: str | None = None, since: dateti
     return MetricsOut(since=since, person=person, project=project, overall=overall,
                       by_kind={k: _bucket(db, v) for k, v in sorted(by_kind.items())},
                       by_person={k: _bucket(db, v) for k, v in sorted(by_person.items())} if ident.is_leadership else {},
-                      reading=_reading(overall))
+                      reading=_reading(overall),
+                      execution=execution(db, ident, person=person, project=project, since=since))
+
+
+def _median(xs: list[float]) -> float | None:
+    return round(statistics.median(xs), 1) if xs else None
+
+
+def execution_bucket(actions: list[Action]) -> ExecutionBucket:
+    """Quem fez as acoes done. As fracoes contam so as informadas: o nao informado nao vira human."""
+    c = defaultdict(int)
+    weight = defaultdict(int)
+    days = {"human": [], "ai": []}
+    for a in actions:
+        who = a.executor or "unknown"
+        c[who] += 1
+        if a.executor:
+            side = "human" if a.executor == "human" else "ai"
+            weight[side] += 4 - a.sev  # sev 1 (a mais urgente) pesa 3, sev 3 pesa 1
+            days[side].append(max((_aware(a.closed_at).astimezone(SP).date() - a.asked_at).days, 0))
+    informed = len(actions) - c["unknown"]
+    ai = c["assisted"] + c["agent"]
+    total_weight = weight["human"] + weight["ai"]
+    return ExecutionBucket(done=len(actions), human=c["human"], assisted=c["assisted"], agent=c["agent"],
+                           unknown=c["unknown"], coverage=round(informed / len(actions), 2) if actions else None,
+                           ai_share=round(ai / informed, 2) if informed else None,
+                           ai_share_weighted=round(weight["ai"] / total_weight, 2) if total_weight else None,
+                           median_days_human=_median(days["human"]), median_days_ai=_median(days["ai"]))
+
+
+def _exec_reading(b: ExecutionBucket) -> list[str]:
+    if not b.done:
+        return ["nenhuma acao done no periodo"]
+    out = []
+    if b.coverage is not None and b.coverage < 0.7:
+        out.append(f"so {round(b.coverage * 100)}% dos done dizem quem fez; ai_share ainda e indicativo")
+    if b.done - b.unknown < 10:
+        out.append(f"amostra pequena ({b.done - b.unknown} done com executor); leitura indicativa")
+    return out
+
+
+def execution(db: Session, ident: Identity, *, person: str | None = None, project: str | None = None,
+              since: datetime | None = None) -> ExecutionOut:
+    """Acoes done visiveis para quem chama, por quem fez. A pessoa de cada acao e quem devia (waiting_on):
+    e o trabalho dela que foi feito, por ela, pelo assistente dela ou pelo agente dela."""
+    q = db.query(Action).options(joinedload(Action.waiting_on)).filter(Action.status == "done")
+    f = action_filter(db, ident)
+    if f is not None:
+        q = q.filter(f)
+    if person:
+        q = q.filter(Action.waiting_on.has(Person.email == person.lower()))
+    if project:
+        q = q.filter(Action.project.has(slug=project))
+    if since:
+        q = q.filter(Action.closed_at >= since)
+    done = q.all()
+    by_person = defaultdict(list)
+    for a in done:
+        by_person[a.waiting_on.email].append(a)
+    overall = execution_bucket(done)
+    return ExecutionOut(overall=overall, reading=_exec_reading(overall),
+                        by_person={k: execution_bucket(v) for k, v in sorted(by_person.items())} if ident.is_leadership else {})

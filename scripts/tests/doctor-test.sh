@@ -69,6 +69,10 @@ elif name == 'docker':
     elif args[:4] == ['exec','iho','iho','backup-now'] or args[0] == 'run':
         if args[0] == 'run':
             (root / 'offline-snapshot').write_text(json.dumps(args))
+            if '--env-file' in args:
+                env_file = pathlib.Path(args[args.index('--env-file') + 1])
+                (root / 'offline-snapshot-env').write_text(env_file.read_text())
+                (root / 'offline-snapshot-env-mode').write_text(oct(env_file.stat().st_mode & 0o777))
         if fixture.get('backup_fails'):
             print(json.dumps({'ok':False}))
             sys.exit(0)
@@ -436,13 +440,23 @@ class DoctorTests(unittest.TestCase):
         self.save_fixture()
         conf = self.root / '.iho/install.conf'
         conf.write_text(conf.read_text()+'AUTH_PROVIDER=iht\nADMIN_EMAILS=ana@example.test\n')
+        server_env = self.root/'server/.env'
+        server_env.write_text(server_env.read_text()+"IHO_AUTH_MODE='standalone'\n")  # as env_set writes values
         proc = subprocess.run(['bash',str(self.root/'entry.sh'),'--apply','--no-pull','--yes','--non-interactive'],
                               env=self.env,stdin=subprocess.DEVNULL,capture_output=True,text=True)
         self.assertFalse(SECRET in proc.stdout or SECRET in proc.stderr,'secret leaked')
         # Subsequent preflight fails with our minimal Docker stub; snapshot must precede it.
         self.assertIn('snapshot taken: /backups/new.tar.gz',proc.stderr)
         argv = json.loads((self.root/'offline-snapshot').read_text())
-        self.assertEqual(argv,['run','--rm','--volumes-from','iho','--env-file',str(self.root/'server/.env'),'iho-server:'+OLD[:12],'iho','backup-now'])
+        # docker run keeps quotes as part of a value: the snapshot gets a plain 0600 copy of server/.env, removed after
+        env_copy = argv[argv.index('--env-file')+1]
+        self.assertNotEqual(env_copy,str(self.root/'server/.env'))
+        self.assertEqual(argv[:5]+argv[6:],['run','--rm','--volumes-from','iho','--env-file','iho-server:'+OLD[:12],'iho','backup-now'])
+        self.assertFalse(os.path.exists(env_copy),'the plain copy of server/.env was left behind')
+        self.assertEqual((self.root/'offline-snapshot-env-mode').read_text(),'0o600')
+        plain = (self.root/'offline-snapshot-env').read_text()
+        self.assertNotIn("='",plain)
+        self.assertIn('IHO_AUTH_MODE=standalone\n',plain)
 
 
 unittest.main(verbosity=2)

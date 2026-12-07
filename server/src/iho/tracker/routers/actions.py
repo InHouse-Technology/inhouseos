@@ -3,13 +3,14 @@ from datetime import date
 from difflib import SequenceMatcher
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from iho.tracker.auth import Identity, current_identity, get_or_create_person
 from iho.tracker.db import get_db
 from iho.tracker.events import record
 from iho.tracker.goals import clean_goal, same_goal
-from iho.tracker.models import Action, Person, Project, utcnow
+from iho.tracker.models import Action, Event, Person, Project, utcnow
 from iho.tracker.radar import formerly_ids
 from iho.tracker.routers.events import create_event, history
 from iho.tracker.routers.common import (
@@ -101,6 +102,28 @@ def _check_personal_agent(ref: str | None, waiting_on_email: str,
                                   "message": f"agente pessoal {ref} nao esta publicado no Playbook"})
 
 
+def get_process_slugs(request: Request) -> Callable[[], frozenset[str]] | None:
+    """The app supplies the Playbook's processes (Brains.process_slugs), like the agents' check."""
+    return getattr(request.app.state, "process_slugs", None)
+
+
+def _check_process(ref: str | None, process_slugs: Callable[[], frozenset[str]] | None) -> None:
+    """O processo tem de existir no Playbook (wiki/processes/<slug>.md, em uso). O passo nao se confere: e texto."""
+    if ref is None:
+        return
+    if process_slugs is None:
+        raise HTTPException(400, {"code": "processes_unavailable",
+                                  "message": "process requer a leitura dos processos do Playbook, que nao esta "
+                                             "configurada no tracker"})
+    slugs = process_slugs()
+    slug = ref.split("#", 1)[0]
+    if slug not in slugs:
+        known = ", ".join(sorted(slugs)[:40]) or "nenhum"
+        raise HTTPException(400, {"code": "unknown_process",
+                                  "message": f"processo {slug} nao existe no Playbook (wiki/processes/{slug}.md) ou esta "
+                                             f"descontinuado. Processos em uso: {known}"})
+
+
 DUPLICATE_RATIO = 0.8  # titulo parecido o bastante para perguntar antes de criar
 DUPLICATE_SHOWN = 5
 
@@ -146,6 +169,8 @@ def list_actions(
     personal_agent: str | None = None,
     goal: str | None = Query(default=None, description="meta impactada (a da OL ou a herdada do projeto), sem caixa nem acento; "
                              "none: OLs sem meta"),
+    process: str | None = Query(default=None, description="processo do Playbook: slug (o processo inteiro, todos os passos), "
+                                "slug#passo (so o passo) ou none (OLs fora de processo)"),
     db: Session = Depends(get_db),
     ident: Identity = Depends(current_identity),
 ):
@@ -168,6 +193,14 @@ def list_actions(
         q = q.filter(Action.personal_agent.isnot(None))
     elif personal_agent is not None:
         q = q.filter(Action.personal_agent == personal_agent)
+    if process is not None:
+        ref = process.strip().lower()
+        if ref == "none":
+            q = q.filter(Action.process.is_(None))
+        elif "#" in ref:
+            q = q.filter(Action.process == ref)
+        else:
+            q = q.filter(or_(Action.process == ref, Action.process.like(f"{ref}#%")))
     rows = q.order_by(Action.sev, Action.asked_at).all()
     if overdue:
         rows = [a for a in rows if overdue_by(a, as_of) > 0]
@@ -180,11 +213,13 @@ def list_actions(
 
 @router.post("", response_model=ActionWithContextOut, status_code=201)
 def create_action(body: ActionIn, db: Session = Depends(get_db), ident: Identity = Depends(current_identity),
-                  personal_agent_exists: Callable[[str], bool] | None = Depends(get_personal_agent_exists)):
+                  personal_agent_exists: Callable[[str], bool] | None = Depends(get_personal_agent_exists),
+                  process_slugs: Callable[[], frozenset[str]] | None = Depends(get_process_slugs)):
     today = date.today()
     requester = resolve_person(db, body.requester_email, ident.person)
     waiting_on = get_or_create_person(db, body.waiting_on_email)
     _check_personal_agent(body.personal_agent, waiting_on.email, personal_agent_exists)
+    _check_process(body.process, process_slugs)
     project = resolve_project(db, body.project)
     external = _external(body.waiting_external)
     _check_review(external, body.review_at)
@@ -197,6 +232,7 @@ def create_action(body: ActionIn, db: Session = Depends(get_db), ident: Identity
         type=body.type,
         project=project,
         goal=_own_goal(body.goal, project),
+        process=body.process,
         requester=requester,
         waiting_on=waiting_on,
         personal_agent=body.personal_agent,
@@ -225,6 +261,8 @@ def create_action(body: ActionIn, db: Session = Depends(get_db), ident: Identity
         payload["personal_agent"] = a.personal_agent
     if a.goal:
         payload["goal"] = a.goal
+    if a.process:
+        payload["process"] = a.process
     if a.context:
         payload["context"] = len(a.context)  # so o tamanho: o texto fica na acao
     record(db, actor_id=ident.person.id, entity_type="action", entity_id=a.id, kind="created", payload=payload)
@@ -261,7 +299,8 @@ def agent_approval(action_id: int, body: AgentApprovalIn, db: Session = Depends(
 
 @router.patch("/{action_id}", response_model=ActionWithContextOut)
 def update_action(action_id: int, body: ActionPatch, db: Session = Depends(get_db), ident: Identity = Depends(current_identity),
-                  personal_agent_exists: Callable[[str], bool] | None = Depends(get_personal_agent_exists)):
+                  personal_agent_exists: Callable[[str], bool] | None = Depends(get_personal_agent_exists),
+                  process_slugs: Callable[[], frozenset[str]] | None = Depends(get_process_slugs)):
     """Edita no lugar: o id nao muda, a numeracao das visoes locais continua valendo e o
     historico mostra `updated` com antes/depois em vez de fechado+novo."""
     a = _load(db, action_id, ident)
@@ -274,6 +313,8 @@ def update_action(action_id: int, body: ActionPatch, db: Session = Depends(get_d
         _check_personal_agent(data.get("personal_agent", a.personal_agent),
                               str(data.get("waiting_on_email", a.waiting_on.email)).lower(), personal_agent_exists,
                               exists="personal_agent" in data)
+    if "process" in data:
+        _check_process(data["process"], process_slugs)
     changes: dict = {}
     if "waiting_on_email" in data:
         p = get_or_create_person(db, data["waiting_on_email"])
@@ -298,7 +339,7 @@ def update_action(action_id: int, body: ActionPatch, db: Session = Depends(get_d
         project = resolve_project(db, data["project"])
         if change(changes, "project", a.project.slug if a.project else None, project.slug if project else None):
             a.project = project
-    for k in ("sev", "source", "source_ref", "due_at", "personal_agent"):
+    for k in ("sev", "source", "source_ref", "due_at", "personal_agent", "process"):
         if k in data and change(changes, k, getattr(a, k), data[k]):
             setattr(a, k, data[k])
     # a meta trocada na OL. Vale depois de trocar de projeto: igual a primaria do projeto novo, a OL
@@ -341,6 +382,33 @@ def bump(action_id: int, db: Session = Depends(get_db), ident: Identity = Depend
     return _one(db, a, date.today())
 
 
+def agent_applied(db: Session, a: Action) -> bool:
+    """O agente pessoal da acao aplicou um passo aprovado desde a ultima reabertura: a nota de agente com
+    result.status=applied, que o servidor so aceita depois do ok do dono (routers/events.py)."""
+    reopened = (db.query(Event.id).filter(Event.entity_type == "action", Event.entity_id == a.id,
+                                          Event.kind == "reopened").order_by(Event.id.desc()).first())
+    q = db.query(Event.payload).filter(Event.entity_type == "action", Event.entity_id == a.id, Event.kind == "note")
+    if reopened:
+        q = q.filter(Event.id > reopened[0])
+    return any(isinstance(p, dict) and p.get("agent") and isinstance(p.get("result"), dict)
+               and p["result"].get("status") == "applied" for (p,) in q.all())
+
+
+def _executor(db: Session, a: Action, body: ActionClose) -> str | None:
+    """Quem fez o done. O agente pessoal o servidor deduz e vale sobre o que veio; human e assisted so quem
+    chama sabe (o token e o da pessoa nos dois casos). Sem informar, fica null: nao informado."""
+    if body.status != "done":
+        if body.executor:
+            raise HTTPException(422, "executor so vale com status done")
+        return None
+    if agent_applied(db, a):
+        return "agent"
+    if body.executor == "agent":
+        raise HTTPException(422, "executor agent e o agente pessoal que aplicou um passo aprovado nesta acao, e o "
+                                 "servidor deduz sozinho. O assistente fazendo na conversa com a pessoa e assisted")
+    return body.executor
+
+
 @router.post("/{action_id}/close", response_model=ActionOut)
 def close(action_id: int, body: ActionClose, db: Session = Depends(get_db), ident: Identity = Depends(current_identity)):
     a = _load(db, action_id, ident)
@@ -371,6 +439,9 @@ def close(action_id: int, body: ActionClose, db: Session = Depends(get_db), iden
         payload["duplicate_of"] = keep.id
     elif body.duplicate_of:
         raise HTTPException(422, "duplicate_of so vale com status duplicate")
+    executor = _executor(db, a, body)
+    if executor:
+        payload["executor"] = executor
     if body.status == "not_mine" and ident.person.id != a.waiting_on_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "not_mine e a propria pessoa dizendo que nao reconhece a pendencia: "
                             "so quem deve (waiting_on) usa. Para corrigir quem deve, tracker_update_action")
@@ -378,6 +449,7 @@ def close(action_id: int, body: ActionClose, db: Session = Depends(get_db), iden
     a.closed_at = utcnow()
     a.closed_evidence = body.evidence
     a.closed_reason = body.reason
+    a.executor = executor
     record(db, actor_id=ident.person.id, entity_type="action", entity_id=a.id, kind="closed", payload=payload)
     db.commit()
     return _one(db, a, date.today())
@@ -394,6 +466,8 @@ def reopen(action_id: int, body: ActionReopen | None = None, db: Session = Depen
     payload = {"previous_status": a.status, "previous_evidence": a.closed_evidence, "reason": reason or None}
     if a.closed_reason:
         payload["previous_reason"] = a.closed_reason
+    if a.executor:
+        payload["previous_executor"] = a.executor
     if a.duplicate_of_id:
         payload["previous_duplicate_of"] = a.duplicate_of_id
     a.duplicate_of_id = None
@@ -401,6 +475,7 @@ def reopen(action_id: int, body: ActionReopen | None = None, db: Session = Depen
     a.closed_at = None
     a.closed_evidence = None
     a.closed_reason = None
+    a.executor = None
     a.last_bump_at = date.today()
     record(db, actor_id=ident.person.id, entity_type="action", entity_id=a.id, kind="reopened", payload=payload)
     db.commit()

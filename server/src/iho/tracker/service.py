@@ -45,8 +45,10 @@ def _sqlite_pragmas(dbapi_conn, _record) -> None:
 class Tracker:
     def __init__(self, db_path: Path, *, can_write_compass: Callable[[Actor], bool] | None = None,
                  org_source: Callable[[], tuple[str | None, bytes | None]] | None = None,
-                 personal_agent_exists: Callable[[str], bool] | None = None):
+                 personal_agent_exists: Callable[[str], bool] | None = None,
+                 process_slugs: Callable[[], frozenset[str]] | None = None):
         self.can_write_compass = can_write_compass
+        self.process_slugs = process_slugs
         self.org_source = org_source
         self.personal_agent_exists = personal_agent_exists
         self.engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
@@ -75,7 +77,8 @@ class Tracker:
             org.apply(db, ident)
             ident.person = get_or_create_person(db, actor.email)
             db.commit()
-            result = _dispatch(name, args or {}, db, ident, personal_agent_exists=self.personal_agent_exists)
+            result = _dispatch(name, args or {}, db, ident, personal_agent_exists=self.personal_agent_exists,
+                               process_slugs=self.process_slugs)
             data = _dump(result)
         except ProviderError as exc:
             detail = exc.detail if isinstance(exc.detail, dict) else {"code": "error", "message": str(exc.detail)}

@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in a self-hosted InHouseOS does not work as the guide says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security issues do not go here: report them privately, as [SECURITY.md](https://github.com/InHouse-Technology/inhouseos/blob/main/SECURITY.md) explains.
+        Never paste passwords, tokens, client secrets or the contents of `.env`.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release tag you installed, or the output of `git describe --tags` in your checkout.
+      placeholder: 2026.12.0
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Assistant
+      options:
+        - Claude
+        - ChatGPT
+        - Both
+        - Not relevant (installation or server)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Diagnostics
+      description: The output of `./install.sh doctor --json`. Remove your hostname and e-mail addresses if you prefer.
+      render: json
+  - type: textarea
+    id: machine
+    attributes:
+      label: Machine
+      description: Operating system, CPU architecture and how HTTPS is set up (Caddy with Let's Encrypt, your own proxy...).

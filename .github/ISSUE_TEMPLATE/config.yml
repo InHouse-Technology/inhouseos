@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/InHouse-Technology/inhouseos/discussions
+    about: How to install, run or use InHouseOS, and what you would like it to do.
+  - name: Security issue
+    url: https://github.com/InHouse-Technology/inhouseos/security/advisories/new
+    about: Report it privately, never in a public issue.
+  - name: Managed InHouseOS
+    url: https://inhouse.technology
+    about: Customers of the managed service get support at support@inhouse.technology.

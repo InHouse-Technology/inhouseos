@@ -189,11 +189,13 @@ Sign-in does not connect email, calendars or documents. Setup checks the expecte
 
 ## Connect people
 
-Give people the server's MCP address: `https://os.example.com/mcp`, with your hostname. This guide covers Claude. The inhouse.technology plugin for ChatGPT and Codex connects to the managed service; connecting ChatGPT directly to your own server is not documented in this release.
+Give people the server's MCP address: `https://os.example.com/mcp`, with your hostname. It works in Claude and in ChatGPT. The inhouse.technology plugin for ChatGPT and Codex connects to the managed service, not to your server: in ChatGPT, people add your server as their own MCP plugin instead.
 
 **Each person in Claude:** Customize > Connectors > **Add custom connector**, with a name such as InHouseOS and the address above, then **Connect**. Claude opens your login provider's page; after the person signs in with their company account, they return to Claude with the InHouseOS tools available. The installer prints the same steps at the end of each run.
 
 **For the whole organization (Claude Team or Enterprise):** an owner can add the same custom connector in the organization's connector settings. Each person then selects **Connect** in their own settings and signs in. Adding it for the organization does not sign anyone in or admit anyone: every person still signs in with their own account and must pass the admission rules.
+
+**Each person in ChatGPT:** at [chatgpt.com/plugins](https://chatgpt.com/plugins), select **+** > **Add custom MCP server**, with a name such as InHouseOS and the address above, OAuth as the authentication, then accept the elevated-risk warning and select **Create**. ChatGPT registers itself with your server and opens your login provider's page; after the person signs in, the InHouseOS tools are available in their chats. ChatGPT asks for confirmation before each tool that changes data. In a ChatGPT Business or Enterprise workspace, an admin must first give members the permission to create plugins with MCP servers. ChatGPT has no shortcuts such as `/bomdia`: people ask in words ("bom dia").
 
 **Claude Code:** add the server, then sign in from the `/mcp` menu:
 
@@ -206,6 +208,10 @@ claude mcp add --transport http inhouseos https://os.example.com/mcp
 A person gets in when the login provider returns a verified e-mail address that belongs to `ALLOWED_DOMAINS` or is listed in `ALLOWED_EMAILS`, and the person has not been deactivated. Admins are the addresses in `ADMIN_EMAILS`. To change these lists, edit your answers file and run `./install.sh --config ~/iho-install.conf` again, or run `./install.sh --reconfigure` to answer the questions again. Do not edit them in `server/.env`: the installer writes them from your answers on every run. A change applies to people already connected too: an address or domain taken out of the lists stops working as soon as the installer restarts the server.
 
 A sign-in lasts 30 days from the login, refreshed or not; then Claude sends the person to the login provider again. Change it with `SESSION_DAYS` in your answers file (`0`: no limit).
+
+### The tracker in the browser (optional)
+
+By default people use InHouseOS only through their assistant. With `TRACKER_WEB=true` in your answers file and `./install.sh --config ~/iho-install.conf` again, they also get read-only screens in the browser at `https://<hostname>/`: the tracker board, actions, decisions and projects, their own brain and the Compass. They sign in with the same login app and the same admission rules; nothing changes in the provider. `iho_whoami` then returns the address as `tracker_board`, and `setup-brain` gives it to each person.
 
 ### When the login is refused
 
@@ -242,7 +248,9 @@ Snapshots exclude provider credentials, server environment, tunnel configuration
 
 Prepare the destination using the installation steps above, with a compatible server version. Configure its sign-in, HTTPS and backups separately. Do not start people's onboarding before restoring. Agree on a final write window for a move so later source writes are not lost.
 
-Personal brains come back only from a snapshot less than 30 days old, and never for people deactivated since it was taken. An older snapshot restores the tracker, the Playbook and the Compass without any personal brain. This is deliberate: a personal brain is deleted 30 days after its owner is deactivated, and an old backup must not bring it back.
+Personal brains come back only from a snapshot less than 30 days old, and not for people the snapshot or the destination already records as deactivated. An older snapshot restores the tracker, the Playbook and the Compass without any personal brain. This is deliberate: a personal brain is deleted 30 days after its owner is deactivated, and an old backup must not bring it back.
+
+The destination only knows the deactivations in the snapshot and its own records, not those made on the source after the snapshot was taken. On a move, take the snapshot after the last deactivation on the source. Otherwise, right after the import and before anyone else signs in, an admin deactivates again (`person_deactivate`) everyone who left since the snapshot.
 
 Check the archive's `manifest.json`: import accepts `iho-snapshot/1` and `iho-snapshot/2`. It records the release commit the snapshot came from. A company export or outer archive is not automatically a restorable snapshot. The manifest records the source version.
 
@@ -250,12 +258,13 @@ Copy the snapshot securely into the destination's configured backup folder. It m
 
 ```bash
 docker stop iho
-docker run --rm --volumes-from iho --env-file server/.env \
+docker run --rm --volumes-from iho \
+  --env-file <(sed -E "s/^([A-Za-z_][A-Za-z0-9_]*)='(.*)'\$/\1=\2/" server/.env) \
   "$(docker inspect -f '{{.Config.Image}}' iho)" \
   iho import /backups/iho-backup-move.tar.gz
 ```
 
-Replace the filename with your snapshot. Never import against a running server. If the destination already contains data, import refuses to overwrite it. After confirming the destination and preserving anything needed, repeat the import with `--force` appended; it moves existing data into `replaced-*` directories. If import fails, leave the server stopped until resolved.
+Replace the filename with your snapshot. `server/.env` quotes each value (`KEY='value'`), which Docker Compose reads as intended but `docker run --env-file` would pass on with the quotes, so the `sed` drops them; run it in bash or zsh. Never import against a running server. If the destination already contains data, import refuses to overwrite it. After confirming the destination and preserving anything needed, repeat the import with `--force` appended; it moves existing data into `replaced-*` directories. If import fails, leave the server stopped until resolved.
 
 After successful import:
 

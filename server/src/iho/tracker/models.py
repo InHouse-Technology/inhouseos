@@ -9,6 +9,10 @@ Regras que o modelo carrega:
   e a propria pessoa dizendo que nao vai fazer.
 - wontfix leva motivo (closed_reason, LAB-238): desistencia, expirada (so o sistema, LAB-239) ou
   perdeu_sentido (com evidencia). wontfix de antes do motivo fica sem motivo e fora da metrica.
+- process liga a OL a um processo do Playbook (wiki/processes/<slug>.md), com o passo opcional:
+  "compras" ou "compras#2". O servidor confere que o processo existe; null = fora de processo ou nao se sabe.
+- done diz quem fez (executor): human, assisted (o assistente na conversa com a pessoa) ou agent (agente
+  pessoal, deduzido pelo servidor da nota applied). Null = nao informado, e o de toda acao antiga.
 - moved_at e o ultimo movimento (LAB-239): bump, nota, edicao, reatribuicao, reabertura. 45 dias sem
   movimento, a acao expira (tracker/expiry.py).
 - events e append-only: e o "feito por quem e quando" e tambem onde fica
@@ -132,6 +136,8 @@ class Action(Base):
     # meta impactada trocada na OL. Null herda a meta primaria do projeto (calculado na leitura, entao
     # acompanha a troca de meta ou de projeto); OL fora de projeto so tem meta se receber uma aqui.
     goal: Mapped[str | None] = mapped_column(Text)
+    # processo do Playbook a que a OL pertence: "<slug>" ou "<slug>#<passo>". Null: fora de processo
+    process: Mapped[str | None] = mapped_column(Text, index=True)
     title: Mapped[str] = mapped_column(Text)
     # contexto em Markdown (LAB-270): o porque, a origem e as opcoes, para o titulo ficar curto. So na
     # pagina do item e em list com include_context; listas, digest e quadro levam so o titulo
@@ -155,6 +161,8 @@ class Action(Base):
     closed_evidence: Mapped[str | None] = mapped_column(Text)
     # motivo do wontfix: desistencia | expirada | perdeu_sentido. Null nos outros status e nos wontfix antigos.
     closed_reason: Mapped[str | None] = mapped_column(String(20))
+    # quem fez o done: human | assisted | agent. Null nos outros status e quando ninguem informou.
+    executor: Mapped[str | None] = mapped_column(String(20))
     # ultimo movimento (bump, nota, edicao, reatribuicao, reabertura): a expiracao conta daqui
     moved_at: Mapped[date | None] = mapped_column(Date)
     created_by_id: Mapped[int] = mapped_column(ForeignKey("people.id"))

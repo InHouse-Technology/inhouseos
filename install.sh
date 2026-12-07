@@ -472,6 +472,15 @@ on_exit() {
 }
 
 # ------------------------------------------------------------------ docker
+# plain_env_file SRC: a copy of SRC for `docker run --env-file`, which keeps quotes as part of a value (Compose, which
+# runs the server, strips them). env_set writes KEY='VALUE' and refuses a quote or a newline in VALUE, so dropping the
+# outer pair is exact. The copy holds secrets: 0600 (mktemp), and the caller removes it.
+plain_env_file() {
+  local out
+  out="$(mktemp "${TMPDIR:-/tmp}/iho-env.XXXXXX")" || return 1
+  if ! sed -E "s/^([A-Za-z_][A-Za-z0-9_]*)='(.*)'\$/\1=\2/" "$1" > "$out"; then rm -f "$out"; return 1; fi
+  printf '%s' "$out"
+}
 dc() { # docker compose for this install, with the HTTPS profile
   docker compose -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" --profile "$HTTPS_MODE" "$@"
 }
@@ -1121,8 +1130,11 @@ main() {
       snapshot="$(docker exec iho iho backup-now)" || die "snapshot before the update failed; nothing updated"
     else
       snapshot_image="$(docker inspect -f '{{.Config.Image}}' iho)" || die "cannot find the old server for a snapshot; nothing updated"
-      snapshot="$(docker run --rm --volumes-from iho --env-file "$SERVER_ENV" "$snapshot_image" iho backup-now)" \
-        || die "snapshot before the update failed; nothing updated"
+      local plain_env rc=0
+      plain_env="$(plain_env_file "$SERVER_ENV")" || die "cannot prepare the server settings for a snapshot; nothing updated"
+      snapshot="$(docker run --rm --volumes-from iho --env-file "$plain_env" "$snapshot_image" iho backup-now)" || rc=$?
+      rm -f "$plain_env"
+      [ "$rc" = 0 ] || die "snapshot before the update failed; nothing updated"
     fi
     [ "$(printf '%s' "$snapshot" | json_field '["ok"]')" = True ] || die "snapshot before the update failed; nothing updated"
     snapshot_file="$(printf '%s' "$snapshot" | json_field '["file"]')"

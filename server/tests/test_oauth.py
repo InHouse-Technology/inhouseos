@@ -305,3 +305,30 @@ def test_grants_from_before_the_limit_count_from_their_next_refresh(tmp_path):
     assert new.expires_in == 3600
     started = provider._q("SELECT started_at FROM oauth_tokens WHERE revoked = 0")
     assert len(started) == 2 and all(abs(s - time.time()) < 60 for (s,) in started)
+
+
+@pytest.mark.parametrize("redirect", [
+    "https://chatgpt.com/connector/oauth/cb_123",  # servers without RFC 9207 iss get a callback per connector
+    "https://chatgpt.com/connector_platform_oauth_redirect",
+])
+@pytest.mark.parametrize("scope", [None, "openid email profile"])
+def test_chatgpt_registers_and_gets_a_code(oauth_server, redirect, scope):
+    base = oauth_server
+    client_id = register(base, redirect).json()["client_id"]
+    verifier = secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    params = {"response_type": "code", "client_id": client_id, "redirect_uri": redirect, "state": "gpt",
+              "code_challenge": challenge, "code_challenge_method": "S256", "resource": f"{base}/mcp"}
+    if scope:
+        params["scope"] = scope
+    r = httpx.get(f"{base}/authorize", params=params)
+    assert r.status_code == 302, r.text
+    q = parse_qs(urlparse(r.headers["location"]).query)
+    back = httpx.get(f"{base}/oauth/callback", params={"code": "ana", "state": q["state"][0]})
+    location = urlparse(back.headers["location"])
+    assert f"{location.scheme}://{location.netloc}{location.path}" == redirect
+    code = parse_qs(location.query)["code"][0]
+    issued = token(base, grant_type="authorization_code", code=code, client_id=client_id, redirect_uri=redirect,
+                   code_verifier=verifier, resource=f"{base}/mcp")
+    assert issued.status_code == 200, issued.text
+    assert asyncio.run(_whoami(base, issued.json()["access_token"]))["email"] == "ana@example.com"

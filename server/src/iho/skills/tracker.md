@@ -82,6 +82,7 @@ agente de mais ninguém enxerga.
 | `project` | slug |
 | `goal` | meta impactada (como no Compass). Sem ela, a ação de projeto herda a meta primária do projeto (`goal_inherited`); só preencha para trocar, ou na ação fora de projeto que move uma meta. `tracker_list_actions(goal=...)` lista por meta |
 | `personal_agent` | referência `<e-mail do dono>/<slug>`; o dono é `waiting_on_email` |
+| `process` | o processo do Playbook a que a ação pertence: o slug da página em `wiki/processes/` (`compras`) e, quando dá para saber, o passo (`compras#2`, o número da lista de Passos). Preencha quando a ação é claramente uma etapa de um processo em uso: abrir a RC, homologar o fornecedor, aprovar o pagamento. Na dúvida, deixe vazio; nunca invente processo (o servidor recusa o que não existe e lista os que existem). `tracker_list_actions(process=...)` lista por processo, por passo ou `none` |
 
 Decisão (`tracker_create_decision`): `question` (uma linha, como o título da ação), `context`
 (por que decidir, as opções e o que acontece depois de cada uma), `decider_email`, `deadline`,
@@ -117,6 +118,11 @@ Exemplos:
 - **Fechar**: `tracker_close_action(action_id, evidence, status, expect_title_contains)`.
   `done`; `wontfix` com `reason`; `moved` (virou issue ou outra coisa); `duplicate` com
   `duplicate_of`; `not_mine` (só quem deve, quando não reconhece; volta para quem pediu).
+- **Quem fez o `done`** (`executor`): mande sempre no `done`. `assisted` quando você produziu
+  o entregável nesta conversa (o e-mail que saiu, a issue, o doc), mesmo que a pessoa tenha
+  apertado enviar; `human` quando ela fez e você só achou ou registrou a evidência, como no
+  pacote e no sweep. Na dúvida, `human`. `agent` é do agente pessoal e o servidor grava
+  sozinho: não mande.
 - **Desistida** (`wontfix`): para a pessoa, diga sempre **Desistida**, com o motivo ao lado.
   `reason` é obrigatório:
   - `desistencia`: a pessoa não vai fazer. Evidência opcional. Conta na taxa de desistência,

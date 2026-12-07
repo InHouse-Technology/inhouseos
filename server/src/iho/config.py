@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     allowed_emails: str = ""  # comma list: invited people from outside those domains
     # DCR is open (claude.ai needs it); only these hosts may receive codes, so a random site cannot
     # register itself and collect logins
-    oauth_redirect_hosts: str = "claude.ai,claude.com,localhost,127.0.0.1"
+    oauth_redirect_hosts: str = "claude.ai,claude.com,chatgpt.com,localhost,127.0.0.1"
     access_token_seconds: int = 3600
     refresh_token_days: int = 30
     # a login lasts at most this long, refreshed or not; then the person signs in upstream again. 0: no limit

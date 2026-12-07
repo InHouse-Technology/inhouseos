@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator, validate_email
+from pydantic import AfterValidator, BaseModel, BeforeValidator, EmailStr, Field, field_validator, validate_email
 
 from iho.tracker.names import clean_person_name
 
@@ -224,6 +224,20 @@ def _personal_agent_ref(ref: str) -> str:
 
 PersonalAgentRef = Annotated[str, Field(pattern=r"^[^/\s]+/[a-z][a-z0-9-]{0,63}$"), AfterValidator(_personal_agent_ref)]
 
+
+def _process_ref(ref: object) -> object:
+    """Aceita o caminho da pagina tambem (wiki/processes/compras.md#2 vira compras#2), sem caixa."""
+    if not isinstance(ref, str):
+        return ref
+    slug, _, step = ref.strip().lower().partition("#")
+    slug = slug.strip().removeprefix("/").removeprefix("wiki/processes/").removesuffix(".md")
+    return f"{slug}#{step.strip()}" if step.strip() else slug
+
+
+# processo do Playbook a que a OL pertence: o slug da pagina em wiki/processes/ e o passo opcional
+ProcessRef = Annotated[str, BeforeValidator(_process_ref),
+                       Field(pattern=r"^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*(#[1-9][0-9]?)?$", max_length=120)]
+
 # contexto de acao e decisao (LAB-270): Markdown curto com o porque, a origem e as opcoes, para o titulo e a
 # pergunta ficarem curtos no pacote, nas listas e no quadro. Teto baixo: e explicacao, nao documento
 ITEM_CONTEXT_MAX = 2_000
@@ -266,13 +280,15 @@ class ActionIn(BaseModel):
     due_at: date | None = Field(default=None, description="prazo de entrega combinado (YYYY-MM-DD). Com prazo, o item so vence depois dele, nao pelo SLA da sev")
     goal: str | None = Field(default=None, description="meta impactada (ex.: Receita, Custo/Margem, Retencao, EBITDA, como no Compass). "
                              "Sem ela, a OL de projeto herda a meta primaria do projeto; OL fora de projeto fica sem meta")
+    process: ProcessRef | None = Field(default=None, description="processo do Playbook a que a pendencia pertence: o slug da pagina em "
+                                       "wiki/processes/ (ex.: compras) e, se der, o passo (compras#2). O processo tem de existir no Playbook")
     allow_duplicate: bool = Field(default=False, description="true cria mesmo com pendencia aberta parecida para a mesma pessoa. "
                                   "So depois de conferir que e outro pedido: sem isso, a parecida volta como conflito e nada e gravado")
 
 
 class ActionPatch(BaseModel):
     """So os campos enviados mudam; o id nunca muda. Reatribuir e update, nunca close+create.
-    null so e aceito nos campos opcionais (project, source, source_ref, waiting_external, review_at, due_at, personal_agent, goal).
+    null so e aceito nos campos opcionais (project, source, source_ref, waiting_external, review_at, due_at, personal_agent, goal, process).
     context: texto vazio apaga, null ou ausente nao muda."""
 
     project: str | None = Field(default=None, description="slug do projeto: troca ou inclui a pendencia no projeto; null tira do projeto")
@@ -289,6 +305,7 @@ class ActionPatch(BaseModel):
     due_at: date | None = Field(default=None, description="prazo de entrega combinado; null tira o prazo e volta ao SLA da sev")
     goal: str | None = Field(default=None, description="troca a meta impactada da OL; null volta a herdar a meta primaria do projeto "
                              "(fora de projeto, fica sem meta)")
+    process: ProcessRef | None = Field(default=None, description="troca o processo do Playbook (slug ou slug#passo); null tira a OL do processo")
 
 
 class ActionClose(BaseModel):
@@ -305,6 +322,12 @@ class ActionClose(BaseModel):
         "desistencia) ou perdeu_sentido (o contexto mudou ou foi resolvido de outro jeito; exige evidence e fica fora da "
         "taxa). expirada e so do sistema, 45 dias sem movimento")
     duplicate_of: int | None = Field(default=None, description="id da acao que fica, quando status=duplicate")
+    executor: Literal["human", "assisted", "agent"] | None = Field(
+        default=None,
+        description="so com status done: quem fez o trabalho. human: a pessoa fez (o assistente no maximo registra a "
+        "evidencia); assisted: o assistente produziu o entregavel nesta conversa, com a pessoa (o e-mail que saiu, a "
+        "issue, o doc), mesmo que ela tenha apertado enviar; agent: agente pessoal, que o servidor deduz da nota "
+        "applied do agente e grava sozinho. Sem executor, fica nao informado")
     expect_title_contains: str | None = Field(
         default=None,
         description="trecho distintivo do titulo que voce espera fechar; se o titulo da acao nao contem (sem caixa nem acento), nada e gravado",
@@ -337,6 +360,7 @@ class ActionOut(BaseModel):
     personal_agent: str | None = None
     goal: str | None = None  # meta impactada: a da OL ou, sem ela, a primaria do projeto
     goal_inherited: bool = False  # true: goal veio da meta primaria do projeto
+    process: str | None = None  # processo do Playbook: "<slug>" ou "<slug>#<passo>"
     title: str
     source: str | None
     source_ref: str | None
@@ -348,6 +372,8 @@ class ActionOut(BaseModel):
     closed_evidence: str | None
     # motivo do wontfix (Desistida): desistencia | expirada | perdeu_sentido; null nos outros status e nos antigos
     closed_reason: str | None = None
+    # quem fez o done: human | assisted | agent; null nos outros status e quando nao foi informado
+    executor: str | None = None
     age_days: int
     overdue_by: int  # dias alem do prazo (due_at) ou do SLA desde o ultimo bump; <=0 dentro; 0 se espera de terceiro
     due_at: date | None = None  # prazo de entrega combinado
@@ -713,6 +739,27 @@ class MetricsBucket(BaseModel):
     avg_days_to_resolve_deviated: float | None
 
 
+class ExecutionBucket(BaseModel):
+    """Acoes done no periodo, por quem fez. As fracoes contam so as que tem executor informado."""
+
+    done: int
+    human: int
+    assisted: int
+    agent: int
+    unknown: int  # done sem executor: nao informado ou anterior ao campo
+    coverage: float | None  # (done - unknown) / done
+    ai_share: float | None  # (assisted + agent) / informadas
+    ai_share_weighted: float | None  # o mesmo, pesando pela sev (1 = 3, 2 = 2, 3 = 1)
+    median_days_human: float | None  # pedido ate o fechamento
+    median_days_ai: float | None  # assisted + agent
+
+
+class ExecutionOut(BaseModel):
+    overall: ExecutionBucket
+    by_person: dict[str, ExecutionBucket] = {}  # por quem devia (waiting_on); so lideranca
+    reading: list[str] = []
+
+
 class MetricsOut(BaseModel):
     since: datetime | None
     person: str | None
@@ -721,6 +768,7 @@ class MetricsOut(BaseModel):
     by_kind: dict[str, MetricsBucket]
     by_person: dict[str, MetricsBucket]
     reading: list[str]
+    execution: ExecutionOut | None = None  # quem fez as acoes done: pessoa, assistente na conversa ou agente
 
 
 class AdoptionWeekOut(BaseModel):

@@ -138,7 +138,7 @@ def test_browser_login_then_screens_and_api(web):
     assert "default-src 'self'" in page.headers["content-security-policy"]
     board = httpx.get(f"{base}/", cookies=jar)
     assert board.status_code == 200 and 'data-page="board"' in board.text
-    for path in ("/p", "/p/algum-projeto", "/team", "/d/7"):
+    for path in ("/p", "/p/algum-projeto", "/team", "/usage", "/d/7"):
         assert httpx.get(f"{base}{path}", cookies=jar).status_code == 200, path
     js = httpx.get(f"{base}/ui/board.js", cookies=jar)
     assert js.status_code == 200 and js.headers["content-type"].startswith("text/javascript")
@@ -148,6 +148,8 @@ def test_browser_login_then_screens_and_api(web):
     assert me.status_code == 200 and me.json()["person"]["email"] == "ana@example.com"
     assert httpx.get(f"{base}/api/actions", cookies=jar).status_code == 200
     assert httpx.get(f"{base}/api/digest", cookies=jar).status_code == 200
+    usage = httpx.get(f"{base}/api/usage", cookies=jar)
+    assert usage.status_code == 200 and usage.json()["scope"] == "self"
 
 
 @pytest.mark.parametrize("plan", [True, False])
@@ -270,7 +272,7 @@ def test_screens_name_the_company_not_estoca(tmp_path, radar, company):
     )
     settings.data_dir.mkdir(parents=True)
     web = TrackerWeb(settings, OAuthProvider(settings, settings.db_path))
-    for name in (*ASSETS, "index.html", "item.html", "project.html", "team.html"):
+    for name in (*ASSETS, "index.html", "item.html", "project.html", "team.html", "usage.html"):
         text = web._read(name)
         assert "estoca" not in text.lower() and "{{empresa}}" not in text, name
     index, board = web._read("index.html"), web._read("board.js")
@@ -316,7 +318,8 @@ def test_old_links_redirect(web):
     base, _ = web
     jar = signed_in(base)
     cases = {"/a/19": (301, "/ol/19"), "/a/D-7": (301, "/d/7"), "/ol/OL-0019": (302, "/ol/19"),
-             "/ol/D-0007": (302, "/d/7"), "/d/0007": (302, "/d/7"), "/time?gestor=a%40example.com": (301, "/team?gestor=a%40example.com")}
+             "/ol/D-0007": (302, "/d/7"), "/d/0007": (302, "/d/7"), "/time?gestor=a%40example.com": (301, "/team?gestor=a%40example.com"),
+             "/uso?weeks=4": (301, "/usage?weeks=4")}
     for path, (code, location) in cases.items():
         r = httpx.get(f"{base}{path}", cookies=jar)
         assert (r.status_code, r.headers.get("location")) == (code, location), path

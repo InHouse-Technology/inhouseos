@@ -12,7 +12,7 @@ EXPECTED = {
     "tracker_bump_action", "tracker_close_action", "tracker_reopen_action", "tracker_list_decisions",
     "tracker_create_decision", "tracker_update_decision", "tracker_decide", "tracker_reopen_decision",
     "tracker_list_projects", "tracker_create_project", "tracker_update_project", "tracker_post_project_update",
-    "tracker_list_project_updates", "tracker_project_report", "tracker_add_project_member",
+    "tracker_list_project_updates", "tracker_project_report", "tracker_process_report", "tracker_add_project_member",
     "tracker_remove_project_member", "tracker_record_event", "tracker_adoption", "tracker_adoption_weeks", "tracker_team_stuck",
     "tracker_add_absence", "tracker_update_person", "tracker_create_suggestion", "tracker_suggestion_outcome",
     "tracker_metrics", "tracker_review",

@@ -920,7 +920,7 @@ class BrainWeb:
 <header class="top">
   <div class="bar">
     <a class="brand" href="/">{escape(brand)}</a>
-    <nav class="nav"><a href="/">Quadro</a><a href="/p">Projetos</a><a href="/team">Time</a><a href="/b">Brain</a><a href="/compass">Compass</a></nav>
+    <nav class="nav"><a href="/">Quadro</a><a href="/p">Projetos</a><a href="/team">Time</a><a href="/usage">Uso</a><a href="/b">Brain</a><a href="/compass">Compass</a></nav>
     <span class="who">{escape(email)}</span>
   </div>
   <div class="tools">

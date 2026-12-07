@@ -3,7 +3,7 @@
 
 The InHouseOS server: tracker, brains, compass, skills and the MCP endpoint in one process, with everything it keeps in one volume (`/data`). One instance per company.
 
-Included: `/health`, `/mcp` with `iho_whoami`, the second-brain tools, the tracker, standalone login, snapshots, skills served over MCP, company/personal onboarding, a first screen in the chat (MCP Apps) and offboarding. Registered collaborators are legacy compatibility, disabled in the tool catalog by default; InHouseAgents is not offered. Installation: [`install.sh`](../install.sh) at the repository root puts it on a VM with public HTTPS ([operator guide](../docs/self-host.md), [agent contract](../docs/self-host.md)).
+Included: `/health`, `/mcp` with `iho_whoami`, the second-brain tools, the tracker, standalone login, snapshots, skills served over MCP, company/personal onboarding, a first screen in the chat (MCP Apps) and offboarding. Registered collaborators are legacy compatibility, disabled in the tool catalog by default; InHouseAgents is not offered. Installation: [`install.sh`](../install.sh) at the repository root puts it on a VM with public HTTPS ([operator guide](../docs/self-host.md), [agent contract](../AGENTS.md)).
 
 ## Brains
 
@@ -236,12 +236,12 @@ does not select the door. The rendered `company.connector_url` exposes that same
 | `meeting` / `reuniao` | `prepare-meeting`, `pre-read`, `preparar-reuniao`, `pre-leitura` | before: context and the organizer's pre-read; after: ingest the notes, one or a batch |
 | `promote` / `promover` | `promote-to-company`, `share-with-company`, `promove`, `promover-para-empresa` | a process, project, decision or owner into the Playbook, with consent |
 | `compass` | `direction`, `period-direction`, `direcao`, `direcao-do-periodo` | read the Compass; an admin publishes a new version |
-| `new-project` / `novo-projeto` | `project-kickoff`, `open-project`, `kickoff`, `abrir-projeto` | kickoff in the Playbook, project in the tracker, open items linked |
+| `new-project` / `novo-projeto` | `project-kickoff`, `open-project`, `kickoff`, `abrir-projeto` | the project in the tracker with its `kickoff`, open items linked; nothing in the Playbook |
 | `project-update` / `atualizar-projeto` | `update-project`, `project-report`, `update-do-projeto`, `report-de-projetos` | the cycle update drafted for the owner; the project meeting report |
-| `close-project` / `fechar-projeto` | `end-project`, `project-closing`, `encerrar-projeto`, `fechamento-do-projeto` | verdict, results, legacy, pending items and the closing in the Playbook |
+| `close-project` / `fechar-projeto` | `end-project`, `project-closing`, `encerrar-projeto`, `fechamento-do-projeto` | verdict, results, legacy and pending items in the project's `closing` in the tracker; processes it created go to the Playbook |
 | `app-section` / `secao-de-app` | `app-in-brief`, `app-no-pacote` | a new InHouseCloud app's section of the daily brief, from its read tools: drafted, shown, saved by an admin after approval or sent to an admin through the tracker |
 
-They are package data under `src/iho/skills/`: `<identity>/SKILL.md` with a small frontmatter (`name`, `description`, `when`, `aliases`, `docs`), and shared support docs at the root (`company.md`, `tracker.md`, `compass.md`, `brain.md`, `armadilhas.md`, `projetos.md`). English editions mirror that layout in `skills/en/`, using the same directory identities and support document filenames. They read the brain with the `brain_*` tools, the tracker with `tracker_*`, and chat, email and calendar through each person's own connectors. Company values are `{{placeholders}}` filled from `IHO_COMPANY_*` and company settings, never written in the text. The Playbook's `wiki/rituals/` pages are the company's editable suggestions; the steps come from the skills. Source reads first check workspace/account metadata against the configured account domains (`{{account_domains}}`), show the workspace and ask for approval; a mismatch or unverifiable domain blocks reads and import offers. See [source connectors](../docs/customer/second-brain.md#sources).
+They are package data under `src/iho/skills/`: `<identity>/SKILL.md` with a small frontmatter (`name`, `description`, `when`, `aliases`, `docs`), and shared support docs at the root (`company.md`, `tracker.md`, `compass.md`, `brain.md`, `armadilhas.md`, `projetos.md`). English editions mirror that layout in `skills/en/`, using the same directory identities and support document filenames. They read the brain with the `brain_*` tools, the tracker with `tracker_*`, and chat, email and calendar through each person's own connectors. Company values are `{{placeholders}}` filled from `IHO_COMPANY_*` and company settings, never written in the text. The Playbook's `wiki/rituals/` pages are the company's editable suggestions; the steps come from the skills. Source reads first check workspace/account metadata against the configured account domains (`{{account_domains}}`), show the workspace and ask for approval; a mismatch or unverifiable domain blocks reads and import offers. See [source connectors](../docs/customer/second-brain.md#choose-what-the-assistant-reads).
 
 ### The company's own skills
 
@@ -423,7 +423,7 @@ All from `IHO_*` variables (or `server/.env`).
 | `IHO_RADAR_PLANS_URL` | | optional: HTTPS address of an external planning tool that the tracker appends a plan id to, e.g. `https://radar.example.com/planos/`; empty, plan ids show without a link |
 | `IHO_BACKUP_DIR` | unset (off) | scheduled snapshots go here (in the image: `/backups`) |
 | `IHO_BACKUP_EVERY_HOURS`, `IHO_BACKUP_KEEP` | `24`, `7` | how often, and how many to keep |
-| `IHO_OAUTH_REDIRECT_HOSTS` | `claude.ai,claude.com,localhost,127.0.0.1` | agents allowed to register and receive login codes |
+| `IHO_OAUTH_REDIRECT_HOSTS` | `claude.ai,claude.com,chatgpt.com,localhost,127.0.0.1` | agents allowed to register and receive login codes |
 | `IHO_ADMIN_EMAILS` | `IHO_TRACKER_ADMIN_EMAILS` | who registers agents, reads their brains and deactivates people (`person_deactivate`) |
 | `IHO_DEV_TOKEN` | | dev mode only: the one accepted bearer token, 24+ characters |
 | `IHO_DEV_USER` | | dev mode only: the email that token stands for |
@@ -445,10 +445,10 @@ Dev mode has one token and one person. Publish it on localhost only, as `compose
 
 The shared tracker of actions, decisions, projects and suggestions runs inside the same process on the same SQLite file (`/data/iho.db`). Its 28 `tracker_*` tools keep their names and contracts and are served from its own catalog (`iho.tracker.tools`). Left out: `tracker_snapshot_link` (only the old local views used it) and the old screens' trust in proxy headers.
 
-**Screens in the browser (`IHO_TRACKER_WEB=true`, off by default).** The tracker's read-only screens: the board at `/`, an action at `/ol/N`, a decision at `/d/N`, projects at `/p` and `/p/<slug>`, and the team view at `/team`. The old links `/a/N` and `/time` redirect. Their JavaScript reads the tracker's REST routes (`/api/actions`, `/api/decisions`, `/api/projects`, `/api/digest`, `/api/team/stuck`, `/api/people`, `/api/me`). Only `GET` and `HEAD` reach them, so nothing is written from the browser: changes go through the agent.
+**Screens in the browser (`IHO_TRACKER_WEB=true`, off by default).** The tracker's read-only screens: the board at `/`, an action at `/ol/N`, a decision at `/d/N`, projects at `/p` and `/p/<slug>`, the team view at `/team`, and the usage view at `/usage` (week by week: daily-brief adoption and who did the done actions, the person, the assistant in the conversation or a personal agent; the caller sees themselves, a leader their team, C-level everyone). The old links `/a/N`, `/time` and `/uso` redirect. Their JavaScript reads the tracker's REST routes (`/api/actions`, `/api/decisions`, `/api/projects`, `/api/digest`, `/api/team/stuck`, `/api/usage`, `/api/people`, `/api/me`). Only `GET` and `HEAD` reach them, so nothing is written from the browser: changes go through the agent.
 
 - **Sign-in.** Standalone: people sign in through the same login app as `/mcp` (`IHO_OIDC_*`, the same `/oauth/callback`) and the same admission rules, never a proxy header. iht mode (a company hosted by inhouse.technology): `/mcp` still takes only iht assertions, and the browser signs in at iht's own OpenID provider (`IHO_IHT_ISSUER`) with the login client iht made for this company (`IHO_OIDC_CLIENT_ID`, `IHO_OIDC_CLIENT_SECRET`), returning to `/oauth/callback`. iht answers only for the company's members, so membership decides, as on `/mcp`: the domain lists and Google's `hd` rule do not apply; an unverified e-mail, an agent and a deactivated person stay out. The installer takes `TRACKER_WEB=true` with `AUTH_PROVIDER=iht`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET_FILE`; iht writes them on each Update. The session is a random token in an HttpOnly cookie (`SameSite=Lax`, `Secure` on HTTPS), valid `IHO_TRACKER_WEB_SESSION_HOURS` (12). Only its hash is stored, and a deactivated person loses it on the next request. `/logout` ends it.
-- **Visibility.** The tracker applies requester/responsible-person (and action creator), current project membership, confirmed direct-report leadership and decision visibility rules. Tracker admins and C-level members see everything. The separate team-blocker view can traverse the management tree; see [tracker protocol](../docs/customer/tracker.md#why-shared).
+- **Visibility.** The tracker applies requester/responsible-person (and action creator), current project membership, confirmed direct-report leadership and decision visibility rules. Tracker admins and C-level members see everything. The separate team-blocker view can traverse the management tree; see [tracker protocol](../docs/customer/tracker.md#know-who-can-see-an-item).
 - **One host.** The cookie and the callback live on `IHO_PUBLIC_URL`. A request that reaches the server under another name (an old tracker hostname pointed here) is redirected to `IHO_PUBLIC_URL` with the same path. Alternatively, keep the old name elsewhere and redirect at the edge.
 - **Links.** With the screens on, tool answers carry absolute links (`url`) to `IHO_TRACKER_PUBLIC_BASE_URL`, or to `IHO_PUBLIC_URL` when it is empty.
 - **The home page.** `/` becomes the board; the connector instructions are no longer shown there.
@@ -473,11 +473,14 @@ docker exec iho iho export /backups/move.tar.gz
 
 # on the destination, from the checkout root, with the snapshot copied into its backup folder
 docker stop iho
-docker run --rm --volumes-from iho --env-file server/.env \
+docker run --rm --volumes-from iho \
+  --env-file <(sed -E "s/^([A-Za-z_][A-Za-z0-9_]*)='(.*)'\$/\1=\2/" server/.env) \
   "$(docker inspect -f '{{.Config.Image}}' iho)" \
   iho import /backups/move.tar.gz
 docker start iho
 ```
+
+`server/.env` quotes each value (`KEY='value'`), which Docker Compose reads as intended but `docker run --env-file` would pass on with the quotes, so the `sed` drops them; run it in bash or zsh.
 
 The import runs in a one-off container with the installed container's image, settings and volumes, so it writes
 to the same data the server reads. The installer tags the image it builds by release (`iho-server:<tag>`), so a

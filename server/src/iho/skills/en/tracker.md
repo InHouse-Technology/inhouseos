@@ -84,6 +84,7 @@ in their brain, invisible to everyone else’s agent.
 | `waiting_external`, `review_at` | waiting on an external party, outside the SLA |
 | `project` | slug |
 | `goal` | goal the action impacts (as in the Compass). Without it, an action in a project inherits the project’s primary goal (`goal_inherited`); set it only to change it, or on an action outside a project that moves a goal. `tracker_list_actions(goal=...)` lists by goal |
+| `process` | the Playbook process the action belongs to: the slug of its page under `wiki/processes/` (`purchasing`) and, when it can be known, the step (`purchasing#2`, the number in its Steps list). Set it when the action is clearly a step of a process in use: open the purchase request, approve the supplier, approve the payment. When unsure, leave it empty; never invent a process (the server refuses one that does not exist and lists those that do). `tracker_list_actions(process=...)` lists by process, by step or `none` |
 | `personal_agent` | `<owner email>/<slug>` reference; the owner is `waiting_on_email` |
 
 Decision (`tracker_create_decision`): `question` (one line, like an action’s title), `context`
@@ -120,6 +121,11 @@ Examples:
 - **Close**: `tracker_close_action(action_id, evidence, status, expect_title_contains)`.
   `done`; `wontfix` with `reason`; `moved` (became an issue or something else); `duplicate`
   with `duplicate_of`; `not_mine` (assignee only, when unrecognized; returns to requester).
+- **Who did the `done`** (`executor`): always send it with `done`. `assisted` when you produced
+  the deliverable in this conversation (the email that went out, the issue, the doc), even if
+  the person pressed send; `human` when they did it and you only found or recorded the
+  evidence, as in the morning brief and the sweep. When unsure, `human`. `agent` belongs to
+  the personal agent and the server records it on its own: do not send it.
 - **Given up** (`wontfix`): to the person, always say **Given up**, with the reason next to it.
   `reason` is required:
   - `desistencia`: the person will not do it. Evidence optional. Counts in the give-up rate,

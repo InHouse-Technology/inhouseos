@@ -55,6 +55,7 @@ from iho.people_auth import allowed_person
 CALLBACK_PATH = "/oauth/callback"
 PENDING_SECONDS = 600
 CODE_SECONDS = 300
+CHATGPT_SCOPES = ("openid", "email", "profile")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS oauth_clients (client_id TEXT PRIMARY KEY, info TEXT NOT NULL, created_at REAL NOT NULL);
@@ -131,6 +132,10 @@ class OAuthProvider:
             if (uri.host or "").lower() not in allowed:
                 raise RegistrationError(error="invalid_redirect_uri",
                                         error_description=f"Redirects to {uri.host} are not accepted by this server.")
+        if any((uri.host or "").lower() == "chatgpt.com" for uri in client_info.redirect_uris or []):
+            # ChatGPT may ask for the OIDC scopes at /authorize without registering them; the SDK would refuse
+            # the login with invalid_scope. Scopes grant nothing here (the server requires none).
+            client_info.scope = " ".join(dict.fromkeys([*(client_info.scope or "").split(), *CHATGPT_SCOPES]))
         self._q("INSERT OR REPLACE INTO oauth_clients (client_id, info, created_at) VALUES (?, ?, ?)",
                 (client_info.client_id, client_info.model_dump_json(), time.time()))
 

@@ -358,3 +358,23 @@ table.people thead th { border-top: 0; font-weight: 600; color: var(--muted); fo
 .people-wrap { overflow-x: auto; }
 details.sec > summary { padding: 10px 12px; font-size: 14px; font-weight: 650; cursor: pointer; }
 details.sec[open] > summary { border-bottom: 1px solid var(--line); }
+
+/* ---------------------------------------------------------------- uso (/usage) */
+.band.warn b { color: var(--warn); }
+table.people td.mix { width: 28%; min-width: 120px; }
+table.people td.wk { white-space: nowrap; }
+table.people td.wk .tag { margin-left: 6px; }
+body[data-page="usage"] .nav a[href="/usage"] { color: var(--fg); font-weight: 600; }
+table.people .sub { display: block; font-size: 12px; }
+@media (max-width: 640px) {
+  table.people .detail { display: none; }
+  table.people td.mix { min-width: 72px; }
+}
+.stack { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--chip); }
+.stack > span { display: block; height: 100%; }
+.seg-human { background: var(--muted); }
+.seg-assisted { background: var(--accent); }
+.seg-agent { background: var(--ok); }
+.seg-unknown { background: var(--line); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 8px 12px; font-size: 12px; border-top: 1px solid var(--line); }
+.legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }

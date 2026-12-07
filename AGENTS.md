@@ -74,6 +74,7 @@ Ask these, one topic at a time, and write each answer into the answers file in S
 | Which e-mail addresses administer the server? | `ADMIN_EMAILS` | Comma-separated. Each admin must also be admitted by the next row. |
 | Which e-mail domains belong to the company? Anyone from another domain? | `ALLOWED_DOMAINS`, `ALLOWED_EMAILS` | Verified addresses of these domains, plus individual addresses. |
 | The company's name? | `COMPANY_NAME` | |
+| Should people also see the tracker, their brain and the Compass in a browser, besides the assistant? | `TRACKER_WEB` | `true` or `false` (the default). Same login app; see [The tracker in the browser](docs/self-host.md#the-tracker-in-the-browser-optional). |
 | Should the company's shared content be in English or Portuguese? | `COMPANY_LANGUAGE` | `en` or `pt`. It sets the language of the Playbook the server creates and of the skills. Empty means Portuguese. |
 | Where should snapshots go, and what will copy them off the server? | `BACKUP_DIR` | An absolute path, or empty for a Docker volume. The installer hands the folder to the container's user (uid 10001), so read snapshots with `./install.sh copy-backups`. The installer does not send backups anywhere. |
 
@@ -184,9 +185,11 @@ Give the admin the address `https://<hostname>/mcp` and these steps (from
 [Connect people](docs/self-host.md#connect-people)):
 
 - Claude: Customize > Connectors > Add custom connector, name `InHouseOS`, the address above, then Connect.
+- ChatGPT: chatgpt.com/plugins > + > Add custom MCP server, name `InHouseOS`, the address above, OAuth, then
+  accept the warning and Create. A Business or Enterprise workspace admin must allow creating MCP plugins first.
 - Claude Code: `claude mcp add --transport http inhouseos https://<hostname>/mcp`, then sign in from `/mcp`.
 
-The login provider's page opens; the admin signs in with the company account. Then, in that Claude chat,
+The login provider's page opens; the admin signs in with the company account. Then, in that chat,
 ask the assistant to call `iho_whoami`. It must return the admin's `email` and `"admin": true`.
 
 If the login page shows a refusal, the message says why; the table in

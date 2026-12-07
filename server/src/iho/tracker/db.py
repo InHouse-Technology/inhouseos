@@ -14,7 +14,7 @@ SessionLocal = sessionmaker(autoflush=False, expire_on_commit=False)
 
 def migrate(engine: Engine) -> None:
     """Colunas opcionais para bases criadas antes dos agentes pessoais, das metas com hierarquia, do motivo
-    do wontfix, da expiracao, do kickoff e fechamento completos do projeto e do contexto de acoes e decisoes."""
+    do wontfix, da expiracao, de quem fez o done, do processo da acao, do kickoff e fechamento completos do projeto e do contexto de acoes e decisoes."""
     from iho.tracker.goals import split_goals  # aqui dentro: goals importa routers, que importam este modulo
 
     with engine.begin() as conn:
@@ -30,6 +30,20 @@ def migrate(engine: Engine) -> None:
             conn.exec_driver_sql("ALTER TABLE decisions ADD COLUMN context TEXT")
         if "closed_reason" not in action_cols:
             conn.exec_driver_sql("ALTER TABLE actions ADD COLUMN closed_reason VARCHAR(20)")
+        if "process" not in action_cols:
+            conn.exec_driver_sql("ALTER TABLE actions ADD COLUMN process TEXT")
+            conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_actions_process ON actions (process)")
+        if "executor" not in action_cols:
+            conn.exec_driver_sql("ALTER TABLE actions ADD COLUMN executor VARCHAR(20)")
+            # so o que da para deduzir: done com nota applied de agente pessoal depois da ultima reabertura.
+            # O resto fica null (nao informado): chutar human esconderia o trabalho do assistente.
+            conn.exec_driver_sql(
+                "UPDATE actions SET executor = 'agent' WHERE status = 'done' AND EXISTS (SELECT 1 FROM events n "
+                "WHERE n.entity_type = 'action' AND n.entity_id = actions.id AND n.kind = 'note' "
+                "AND json_extract(n.payload, '$.agent') IS NOT NULL "
+                "AND json_extract(n.payload, '$.result.status') = 'applied' "
+                "AND n.id > COALESCE((SELECT MAX(r.id) FROM events r WHERE r.entity_type = 'action' "
+                "AND r.entity_id = actions.id AND r.kind = 'reopened'), 0))")
         if "moved_at" not in action_cols:
             conn.exec_driver_sql("ALTER TABLE actions ADD COLUMN moved_at DATE")
             # o ultimo movimento das acoes que ja existiam sai do historico; sem nenhum, o ultimo bump

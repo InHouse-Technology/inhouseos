@@ -185,7 +185,7 @@ def test_lists_and_read_paths_stay_light(tracker):
         ident = Identity(email=ANA.email, person=get_or_create_person(db, ANA.email))
         rows = actions_router.list_actions(db=db, ident=ident, status_="open", overdue=False, as_of=None,
                                            waiting_on=None, requester=None, project=None, formerly=None,
-                                           personal_agent=None, goal=None)
+                                           personal_agent=None, goal=None, process=None)
         assert rows and all("context" not in r.model_dump() for r in rows)
     finally:
         db.close()
