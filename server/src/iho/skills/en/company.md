@@ -36,8 +36,9 @@ you expect, before offering any read or import. A match to any domain in the lis
   importing is never automatic, even when the person requested setup. You may group
   verified connectors in one question with explicit scope. Approval to read does not
   approve publication: show the result before saving people in the Playbook.
-- **Different domain:** do not offer an import, read people or content, or copy data
-  into any brain or tracker, even if the person says they have access. Explain the
+- **Different domain:** the InHouseOS rituals do not import from it, read people or content
+  there, or copy its data into a brain or the tracker; this is how this server's rituals work,
+  not a limit on the person's other connectors. Explain the
   mismatch and ask them to connect the correct company account, or build the org
   chart manually from professional information they provide.
 - **Missing or unverifiable domain**, for either the company or connector: mark it
@@ -46,7 +47,7 @@ you expect, before offering any read or import. A match to any domain in the lis
 
 Repeat the check and permission question in every ritual before collecting, and whenever
 the account/workspace or scope changes. Earlier approval does not authorize another
-company. This rule applies to setup-os, setup-brain, sweep, morning (bomdia), wrap-up
+company. This rule applies to setup-os, setup-brain, sweep, goodmorning (bomdia), wrap-up
 (fechar-pacote), ingest and any source checks during lint. Report blocked sources as missing coverage.
 
 ## Shared policies and pages
@@ -80,7 +81,7 @@ A required connector counts as connected only if available with a verified domai
 the account domains, following the check above; another company's workspace or unverifiable domain counts
 as missing. Check metadata only, never content to test. Recommended connectors do not block.
 For internal people, setup-brain does not complete with a missing required connector without an exception;
-morning warns at the top every day without blocking the brief. Status stays only in
+setup-brain explains once how to connect it. The rituals that read sources name what they could not read in one short line at the top (“Not read today: Gmail”), without repeating how to connect it, which they answer when the person asks why a section is empty. Status stays only in
 `wiki/me/connectors.md` in their own brain, following `brain.md`; for external people,
 record `excepted` with an external-person reason, without changing policy. Admins never
 read personal brains and gain no status view.
@@ -101,7 +102,7 @@ pay/compensation, health, personal life, 1:1s or offboarding. Do not run these s
 Eligible company searches with no results produce weekly counts of terms and safe
 filters, without identity or exact timestamps, visible only to admins through `search_gaps`.
 Sensitive terms or terms flagged by the sanitizer are discarded entirely; searches of
-personal and agent brains are never included. Default retention: 183
+personal<!-- agents --> and agent<!-- /agents --> brains are never included. Default retention: 183
 days. The operator can disable this with `IHO_SEARCH_LOG_ENABLED=false` and a restart.
 
 `brain_bootstrap(brain="company")` creates initial suggestions only if the brain
@@ -196,17 +197,19 @@ stays the server's. Section frontmatter:
 | after | no | after which section of the ritual (table below; `topo` is right after the title). Without it, the one in the "no after" column |
 | order | no | order among sections with the same `after`, 0 to 99: lower first; ties by folder name. Without it, 50 |
 | tools | no | the tools the section calls; if one is missing in the session, the section shows one line |
+<!-- apps -->
 | app | no | the slug of an InHouseCloud app; the `tools` are its own, `<app>__<tool>`. Someone with none of them does not see the section, nor the missing-tool line |
+<!-- /apps -->
 | docs | no | support documents, as in a skill |
 
 | Ritual | Sections (`after`, and what can be hidden) | No after |
 |---|---|---|
-| bomdia | `topo`, `hoje`, `fila`, `agentes`, `posso`, `faxina`, `cobrar`, `decidir`, `time`, `aguardando`, `saiu`, `atribuidas`, `chegou`, `reunioes`, `novidades`, `saude`, `pacote`, `ajustar` | `novidades` |
+| bomdia | `topo`, `hoje`, `fila`, <!-- agents -->`agentes`, <!-- /agents -->`posso`, `faxina`, `cobrar`, `decidir`, `time`, `aguardando`, `saiu`, `atribuidas`, `chegou`, `reunioes`, `novidades`, `saude`, `pacote`, `ajustar` | `novidades` |
 | fechar-pacote | `topo`, `fechado`, `cobrancas`, `fechar`, `chegou`, `reunioes`, `sugestoes`, `update`, `amanha` | `amanha` |
-| sextou | `topo`, `revisao`, `pacote`, `feito`, `updates`, `aberto`, `proxima`, `sinais`, `saude`, `reunioes`, `escapou`, `agentes`, `prioridades` | `proxima` |
+| sextou | `topo`, `revisao`, `pacote`, `feito`, `updates`, `aberto`, `proxima`, `sinais`, `saude`, `reunioes`, `escapou`, <!-- agents -->`agentes`, <!-- /agents -->`prioridades` | `proxima` |
 
 The ritual's own section titles work too (`Your queue`, `Still open`), in English or
-Portuguese, and the English ids (top, today, queue, agents, review, next-week, ...).
+Portuguese, and the English ids (top, today, queue, <!-- agents -->agents, <!-- /agents -->review, next-week, ...).
 
 The body uses level-2 headings, in English or Portuguese. Collect and Present are required;
 Queue, Suggestions and Write are optional.
@@ -233,11 +236,11 @@ section_of: bomdia
 days: weekdays
 for: all
 after: novidades
-tools: summarize_recent_production_changes
+tools: example_list_deploys
 ---
 
 ## Collect
-summarize_recent_production_changes(since=<window start>).
+example_list_deploys(since=<window start>).
 
 ## Present
 Totals per module in one line; up to 5 highlights; reverts always. Information only.
@@ -247,9 +250,9 @@ Totals per module in one line; up to 5 highlights; reverts always. Information o
 of `company_sections`, in order. It applies today if the weekday, in the person's time zone, is
 in `days`; it applies to them if `for` has `all`, `leaders` (someone has their email as
 `manager_email` in `wiki/org.md`), `area:<Area>` (their area in the org chart) or
-`email:<email>` (theirs). A section that does not apply is omitted without comment. For those
-that apply, check that the `tools` are in the session and follow the section's `text`; a
-section with `app` follows the brief's app rule. A missing tool or an error: the section shows
+`email:<email>` (theirs). A section that does not apply is left out. For those
+that apply, check that the `tools` are in the session and follow the section's `text`<!-- apps -->; a
+section with `app` follows the brief's app rule<!-- /apps -->. A missing tool or an error: the section shows
 in one line, with title and reason, and the ritual goes on. The section goes right after the
 ritual's `after_title` section; with `after` set to `topo`, right after the title.
 
@@ -258,26 +261,26 @@ sections of the server's output the company does not want, per ritual, with the 
 
 ```
 {
-  "sextou": {"hide": ["agentes", {"section": "saude", "for": "area:Operations", "days": "fri"}]},
+  "sextou": {"hide": [<!-- agents -->"agentes", <!-- /agents -->{"section": "saude", "for": "area:Operations", "days": "fri"}]},
   "fechar-pacote": {"hide": ["sugestoes"]}
 }
 ```
 
 An item with `for` and `days` hides only for whom and on the days they apply (same format as
 sections). The ritual's `os_get_skill` returns what applies in `hidden_sections`: the section is
-omitted, with the collection that only serves it, without comment. The **core** never hides:
+left out, with the collection that only serves it. The **core** never hides:
 the domain check, privacy, never sending, approval before writing to the tracker, the
-`wiki/log.md` line (the window marker) and the call that counts the daily brief. Trying stays
+`wiki/log.md` line (the window marker, written under `brain.md` → Automatic notes) and the call that counts the daily brief. Trying stays
 out, with a warning to admins (`core_section`); so do a section that does not exist
 (`unknown_section`) and a wrong format.
 
 **Layer order**: the server's default, then the company's changes (sections and hidden ones),
-then each person's own rules in their `CLAUDE.md`, which win.
+then each person's preferences for the rituals in their `BRAIN.md`, which win inside the rituals.
 
 Company values (target, deadline, channel) are written in the section itself. A section never
 changes the ritual's rules: domain check, privacy, never send, approval before writing to the
 tracker. An invalid section (`days`, `for`, `after` or `tools` out of format, a body without
-Collect or Present, a ritual that takes no sections, an `app` with a tool that is not its own)
+Collect or Present, a ritual that takes no sections<!-- apps -->, an `app` with a tool that is not its own<!-- /apps -->)
 stays out, with a warning to admins; the ritual goes on with the others. Each ritual takes up
 to 8 sections: saving a ninth in `skills/` is refused (`too_many_sections`, listing the ones there);
 `brain_push` returns in `company_skill_warnings` the warning of a saved section left out for any

@@ -11,7 +11,7 @@ plan: agents
 
 You run alone, with nobody in the chat: nobody approves anything during this run. The owner's
 ok is already recorded in the tracker. Fetching these steps counts as a run of the routine: that
-is how `/morning` knows it is alive.
+is how `/goodmorning` knows it is alive.
 
 ## Connectors
 

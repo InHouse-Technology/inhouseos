@@ -118,7 +118,7 @@ as [privacy.md](../docs/customer/privacy.md) states.
 
 | Tool | Does |
 |---|---|
-| `brain_status`, `brain_bootstrap` | state of your brain; create it from the template (`src/iho/brain_template`, whose `CLAUDE.md` is `templates/second-brain-schema.md`) |
+| `brain_status`, `brain_bootstrap` | state of your brain; create it from the template (`src/iho/brain_template`, whose `BRAIN.md` is `templates/second-brain-schema.md`; older brains have `CLAUDE.md` and `AGENTS.md`, read as a fallback) |
 | `brain_upload_link`, `brain_download_link` | single-use links for backup and restore with `curl`, without file content passing through the conversation |
 | `brain_changes` | commits and changed files since a commit, for an incremental sync |
 | `brain_list`, `brain_read`, `brain_search` | `ls`, line reads and `grep` on the server, for chat and Cowork where there is no folder |
@@ -139,7 +139,7 @@ messages, authors and dates; protected paths sanitized in **every** commit (so h
 unredacted content never reaches the server); commit messages sanitized; `.git`, `.env*`,
 `.obsidian/`, `__pycache__`, symlinks, files over `IHO_MAX_FILE_BYTES`, binary files in protected
 paths and the `exclude` prefixes left out of the whole history. A loose vault (no `wiki/`, `raw/`
-or `CLAUDE.md` at the root) goes under `wiki/`. A last commit adds missing frontmatter to wiki
+or `BRAIN.md` / `CLAUDE.md` at the root) goes under `wiki/`. A last commit adds missing frontmatter to wiki
 pages (`visibility: private`; `sensitive` untouched), lists unindexed pages in `wiki/index.md` and
 appends to `wiki/log.md`. An empty brain takes the imported history as its base; an existing one
 gets a merge commit with both parents, keeping its own version of conflicting files (template files
@@ -205,13 +205,19 @@ restore complete existing repositories. See [privacy limits](../docs/customer/pr
 
 ## Skills
 
-The rituals are served by the server itself, so the agent needs no plugin: `os_list_skills` lists them (name, what it does, when to use it) and `os_get_skill(name)` returns the step by step plus the support docs it references. The MCP `instructions` field tells the agent to fetch the skill before acting when the person says a trigger ("bom dia", "abrir pacote", "fechar pacote", `/sweep`...). Lookup takes the name, an alias or the slash command (`/abrir-pacote`, "abrir pacote").
+The rituals are served by the server itself, so the agent needs no plugin: `os_list_skills` lists them (name, what it does, when to use it) and `os_get_skill(name)` returns the step by step plus the support docs it references. The MCP `instructions` field says a ritual runs only when the person types its slash command or explicitly asks for it ("abre o pacote", `/sweep`...); a greeting alone ("bom dia", "good morning") starts nothing. The English daily brief is `/goodmorning`; `/morning` still resolves but is no longer listed (`legacy_aliases` in the frontmatter). Rituals the company writes in the Playbook are described as written by its admins. The `<!-- private -->` marker lines of the hosted edition are removed when a skill is served; the text between them stays.
+
+Automatic notes need the person's yes. `/setup-brain` explains what would be noted on its own (session notes in `raw/sessoes/`, the short memory `wiki/memory.md` and the pages the rituals write: meeting pages and their `raw/meet/` copy, `wiki/daily/`, `wiki/weekly/`, `wiki/me/connectors.md` and the `wiki/log.md` lines) and asks; `brain_set_autosave(agree)` records the answer as `autosave` in the person's own `wiki/settings.json`, and `iho_whoami` and `brain_status` return it (`null`: never answered, which counts as no). Every ritual follows one rule (`skills/brain.md` → Automatic notes): with `true`, it writes and says what it wrote; otherwise it shows what it would write and writes only on a yes. With no answer in setup, the first brief after it asks once more, and then no ritual asks again.
+
+While today's daily brief is unopened, only the steps of another ritual the person asked for (`fechar-pacote`, `sextou`, `reuniao`, `sweep`, through `os_get_skill` or `prompts/get`) end with a short note about it; no other tool result carries one, and the instructions no longer suggest the brief. Lookup takes the name, an alias or the slash command (`/abrir-pacote`, "abrir pacote").
+
+Claude Code keeps only the first 2048 characters of each server's instructions and drops the rest without a word, so the whole text stays at 2000 or less in the worst case (every skill in both editions, personal agents on, a long company name, which is shortened) and goes in order of priority: who we are, the second brain, rituals, approvals, the rest. Each ritual appears once there, by its names and one short phrase; the full `when` stays in `os_list_skills`. Rules that do not fit are described in the tool they apply to (`tracker_close_action` explains `expect_title_contains`, `brain_search` that matching is literal). `tests/test_instructions.py` holds the budget.
 
 Every served skill also appears as an MCP prompt (`prompts/list`, `prompts/get`), under its Portuguese
 and English names and aliases, with an optional `lang` (`pt` or `en`) argument. In Claude Code, use
 `/mcp__<server>__<prompt>` (for example `/mcp__inhouseos__setup-os`); in claude.ai, select it from
 the connector's prompts menu. Names and aliases resolve in either language regardless of the company setting.
-Each prompt is a user message asking Claude to follow the skill, with the same rendered text and
+Each prompt is a user message with the ritual, which runs because the person asked for it, with the same rendered text and
 support documents as `os_get_skill`. Prompts use the same authenticated endpoint and access rules
 as tools, including deactivation checks; selecting a prompt does not grant admin permissions.
 
@@ -285,11 +291,14 @@ suggestions it makes (inside the brief's cap of five offers; the queue cap is te
 brief runs them after its own collection; a missing tool or an error shows one line and the
 brief goes on. A section with `app: <slug>` belongs to that InHouseCloud app: its `tools` must be the
 app's gateway tools (`<slug>__<tool>`), `company_sections` carries `app`, and the brief leaves it out,
-without a line, for someone who has none of them (in the session, or in `ihc_list_tools` through
-inhouse.technology), since that person has no access to the app. When a new app goes on the air,
+without a line, for someone who has none of them in the session, since that person has no access to the app. When a new app goes on the air,
 InHouseCloud's `ihapp_deploy_status` returns a draft (`brief_section`); the `secao-de-app` skill
 adapts it, shows it and saves it only after approval: an admin writes `skills/<slug>/SKILL.md`, anyone
-else sends it to an admin from `iho_whoami`'s `admins` with `tracker_create_action`. Sections are not listed as skills (`os_list_skills` names them under the ritual)
+else sends it to an admin from `iho_whoami`'s `admins` with `tracker_create_action`. All of this is on only with
+`IHO_APPS_IN_CONNECTOR=true` (off by default, since the connector serves no app tools today): off, `secao-de-app` is
+not served even with iht sign-in, a section with `app:` stays out with `invalid_section`, and the text skills, docs,
+tool descriptions and the instructions mark with `<!-- apps -->` ... `<!-- /apps -->` (`iho.agent_text`, like the
+agents markers) goes out, so the model reads no word about InHouseCloud apps. Sections are not listed as skills (`os_list_skills` names them under the ritual)
 and are not served alone. An invalid one stays out with a warning: `unsupported_ritual` (only
 `bomdia`, `fechar-pacote` and `sextou` take sections), `invalid_section` (`days`, `for`, `after`, `tools`, `app` or the
 body out of format) or `too_many_sections` (more than 8). Admins also get `company_skill_warnings` in
@@ -308,7 +317,7 @@ privacy, never sending, approval before writing to the tracker, the `wiki/log.md
 counts the daily brief): trying it, naming a section that does not exist, or a malformed file stays
 out with a warning in `company_skill_warnings` (`core_section`, `unknown_section`, `invalid_hide`,
 `invalid_rituals`, `unsupported_ritual`), checked on write like the rest of `skills/`. Layers: the
-server's default, then the company's sections and hidden ones, then each person's `CLAUDE.md`.
+server's default, then the company's sections and hidden ones, then each person's ritual preferences in their `BRAIN.md`.
 
 Setup-os asks the company's language as its first question, once, suggesting the language of the
 person's messages. After verifying human admin status, it saves `{"language":"pt"}` or
@@ -428,6 +437,7 @@ All from `IHO_*` variables (or `server/.env`).
 | `IHO_DEV_TOKEN` | | dev mode only: the one accepted bearer token, 24+ characters |
 | `IHO_DEV_USER` | | dev mode only: the email that token stands for |
 | `IHO_IHT_ISSUER` | empty (off) | required in iht mode; optional additional login in dev/standalone; HTTPS issuer URL without trailing slash |
+| `IHO_APPS_IN_CONNECTOR` | `false` | InHouseCloud apps on the connector: the `secao-de-app` skill (also needs iht sign-in), company sections with `app:` and the text marked `<!-- apps -->`; turn on only where `<app>__<tool>` tools reach `/mcp` |
 | `IHO_TRACKER_WEB` | `false` | the tracker's read-only screens in the browser, with the instance's own login or, in iht mode, iht's (see Tracker); not in dev mode |
 | `IHO_TRACKER_WEB_SESSION_HOURS` | `12` | how long a browser stays signed in to those screens |
 | `IHO_TRACKER_PUBLIC_BASE_URL` | empty (relative links); `IHO_PUBLIC_URL` with the screens on | base of the `url` links in tracker tool answers |

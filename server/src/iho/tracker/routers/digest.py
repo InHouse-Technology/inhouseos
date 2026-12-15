@@ -34,6 +34,14 @@ def _window(as_of: date, since: datetime | None) -> tuple[datetime, datetime]:
 @router.get("/api/digest", response_model=DigestOut)
 def digest(person: str | None = None, as_of: date | None = None, since: datetime | None = None,
            db: Session = Depends(get_db), ident: Identity = Depends(current_identity)):
+    return build(person, as_of, since, db, ident)
+
+
+def build(person: str | None, as_of: date | None, since: datetime | None, db: Session, ident: Identity, *,
+          scores: bool = True) -> DigestOut:
+    """The digest. scores=False (the MCP, asked for someone else): the same work items, without `adoption` and
+    without the signals that score the person (the daily brief not opened, follow-ups ignored). The board's
+    "ver como" reads this route, with them, for leadership."""
     as_of = as_of or date.today()
     target = ident.person
     if person and person.lower() != ident.email:
@@ -73,7 +81,7 @@ def digest(person: str | None = None, as_of: date | None = None, since: datetime
         Event.entity_type == "action",
         Event.entity_id.in_([a.id for a in waiting_on_me] or [-1]),
     ).scalar() or 0
-    if ignored:
+    if ignored and scores:
         signals.append(f"{ignored} cobranca(s) sem acao nos ultimos 14 dias")
     sev1 = [a for a in waiting_on_me if a.sev == 1 and overdue_by(a, as_of) > 0]
     if sev1:
@@ -150,8 +158,8 @@ def digest(person: str | None = None, as_of: date | None = None, since: datetime
     if target.id == ident.person.id and ident.via in ("mcp", "service") and as_of >= adoption_mod.today_sp():
         adoption_mod.record_open(db, target.id)
         db.commit()
-    adop = adoption_mod.compute(db, target, as_of)
-    line = adoption_mod.summary_line(adop)
+    adop = adoption_mod.compute(db, target, as_of) if scores else None
+    line = adoption_mod.summary_line(adop) if adop else None
     if line:
         signals.append(line)
 

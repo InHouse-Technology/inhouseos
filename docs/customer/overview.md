@@ -7,7 +7,7 @@ Your company runs InHouseOS on its own server. In Claude, including Cowork and C
 
 ## Start with your day
 
-Ask: "Good morning. What needs my attention today?"
+In Claude, type `/goodmorning`, or ask: "Run my daily brief. What needs my attention today?"
 
 The assistant reviews the sources you approve and the tracker you can access. It shows your meetings, priorities, pending decisions and useful offers. You choose what to do. The assistant drafts messages; you send them.
 

@@ -3,7 +3,9 @@ import asyncio
 import re
 
 from conftest import mcp_session
-from iho.server import INSTRUCTIONS
+from iho.config import Settings
+from iho.server import server_instructions
+from iho.skillbook import SkillBook
 
 INSTRUCTING = re.compile(
     r"\b(call|use) (it|this|them|first)\b|\bbefore (calling|using)\b|\bask (the person|for approval)\b"
@@ -11,7 +13,7 @@ INSTRUCTING = re.compile(
     re.IGNORECASE)
 
 
-def test_descriptions_describe_and_never_point_at_other_tools(server):
+def test_descriptions_describe_and_never_point_at_other_tools(server, tmp_path):
     base, _ = server
 
     async def run(session):
@@ -26,10 +28,21 @@ def test_descriptions_describe_and_never_point_at_other_tools(server):
         others = sorted(n for n in names if n != tool.name and re.search(rf"\b{re.escape(n)}\b", text))
         assert not others, (tool.name, others)
         assert not INSTRUCTING.search(text), (tool.name, INSTRUCTING.search(text).group(0))
-    # The usage rules that left the descriptions live in the server instructions.
-    for rule in ("os_get_skill", "expect_title_contains", "explicit request", "os_request_approval",
-                 "wiki/index.md", "raw/sessoes/YYYY-MM-DD.md", "never brain_edit"):
-        assert rule in INSTRUCTIONS
+    # The usage rules that name other tools live in the server instructions; the detail that does not fit
+    # there (the client cuts them) is described where it applies, without telling the model what to do.
+    settings = Settings(_env_file=None, data_dir=tmp_path, auth_mode="dev", dev_token="x" * 24, dev_user="a@b.co")
+    instructions = server_instructions(settings, SkillBook(settings))
+    for rule in ("os_get_skill", "explicit request", "os_request_approval", "wiki/index.md",
+                 "raw/sessoes/YYYY-MM-DD.md", "never brain_edit", "os_get_compass"):
+        assert rule in instructions
+    described = {t.name: t.description for t in tools}
+    assert "expect_title_contains" in described["tracker_close_action"]
+    assert "guards every close" in described["tracker_close_action"]
+    assert "only part" in described["tracker_close_action"]
+    assert "guards every outcome" in described["tracker_decide"]
+    assert "explicit request" in described["tracker_create_action"]
+    assert "literal" in described["brain_search"] and "sensitive subjects" in described["brain_search"]
+    assert "not to chase or rank" in described["tracker_team_stuck"]
 
 
 def test_every_tool_says_whether_it_only_reads(server):

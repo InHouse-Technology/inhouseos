@@ -49,7 +49,7 @@ open a tracker action as an update reminder**:
 | `ok` | the cycle’s update is done | nothing |
 | `pending` | missing, but not time yet | nothing |
 | `due` | missing, and we are in the reminder window (P1: 2 business days before the deadline, P2: 1, P3: on the day) | goes into the queue and becomes a draft offer |
-| `late` | the deadline passed without an update (`cycles_missed` counts how many) | top of the queue, as an overdue item |
+| `late` | the deadline passed without an update | top of the queue, as an overdue item |
 | `off` | no cadence, or a project that is not `active` | nothing |
 
 Only the **owner** is chased. A member may post the update, but the reminder does not reach
@@ -83,7 +83,8 @@ happened since the last update, and the owner only confirms or adjusts.
      Empty if nothing.
    - **Focus until the next one** (`next_focus`): 1 or 2 lines.
    - **Expected end** (`target_end_at`): only if it changed.
-4. **Show it and wait for approval.** No source for a field: ask instead of inventing.
+4. **Show it and wait for approval.** No source for a field: ask instead of inventing. Show with
+   it the line the ritual writes in the person’s brain, if any, so the same ok covers both.
 5. **Post**: `tracker_post_project_update(slug, farol, summary, help_needed?, next_focus?,
    target_end_at?, source="agent")`; if the person wrote the text from scratch,
    `source="manual"`. To correct later, post another: history is not edited.
@@ -101,10 +102,12 @@ rule="projeto:update", entity_type="project", entity_id=<id>)`. If posted, `foll
 For whoever runs the project meeting, or any leader who wants the snapshot:
 `tracker_project_report(max_priority?, since?)`. It returns each active project with its cycle
 state, latest update, colour change (`farol_changed`, `previous_farol`), moved end date
-(`end_moved`), who did not send (`missing`, `late`) and who asks for help (`help_needed`).
+(`end_moved`), the projects whose update is missing or late (`missing`, `late`) and those asking
+for help (`help_needed`). Through the connector the report names no one: no owner, update author
+or missed cycles.
 
 Present in this order: (1) help requests and decisions for leadership; (2) red and yellow
-colours, with what changed; (3) end dates that slipped; (4) who did not send, with
-`cycles_missed`; (5) the rest in one line each. Do not rewrite the updates: cite them and give
-the project’s link (the project’s `url`, when it is a complete address). Who did not send:
-draft the message to the owner, which the person sends.
+colours, with what changed; (3) end dates that slipped; (4) the projects whose update
+is missing or late; (5) the rest in one line each. Do not rewrite the updates: cite them and give
+the project’s link (the project’s `url`, when it is a complete address). If the person asks,
+draft the message to the project's owner, which they send.

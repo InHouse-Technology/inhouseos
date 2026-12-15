@@ -11,6 +11,9 @@ docs: brain.md, company.md, tracker.md, compass.md, projetos.md, armadilhas.md
 Antes de ler pessoas ou conteúdo de conectores, siga a conferência de domínio e o
 consentimento de `company.md`: mostre o workspace, compare com {{account_domains}} e espere
 o ok. Domínio diferente ou não verificável bloqueia leitura e oferta de importação.
+Fonte que este ritual não conseguiu ler (sem conector nesta sessão, ou domínio que bloqueia) é
+dita numa linha curta no topo: “Não lido hoje: Gmail”. Sem instrução para conectar nem link, e sem
+repetir dentro das seções; como conectar se responde quando a pessoa pergunta (`company.md`).
 
 O Playbook não é lugar para buscar assuntos sensíveis (RH,
 salário, saúde, vida pessoal, 1:1 ou desligamento). Não faça essas buscas; siga a
@@ -200,8 +203,9 @@ Com o ok, nesta ordem:
 4. **Documento consolidado** (se o dono pediu): crie, ponha o link no topo do fechamento e grave
    de novo (`tracker_update_project(slug, closing=...)`, sobre o texto relido).
 5. **Brain da pessoa**: `wiki/projects/<slug>.md` com `status: concluído`, o veredito e os
-   caminhos; `wiki/log.md`: `## [AAAA-MM-DD] fechar-projeto | <slug>: <veredito>, N processos
-   no Playbook, N remedições`.
+   caminhos, com o ok do fechamento (página fora do `autosave`, então espera o ok da pessoa (`brain.md` → Anotações automáticas)); `wiki/log.md`:
+   `## [AAAA-MM-DD] fechar-projeto | <slug>: <veredito>, N processos no Playbook, N
+   remedições`, por `brain.md` → Anotações automáticas (com `autosave` `true`, grave e diga; sem ele, mostre e grave com um sim).
 6. Responda em até 4 linhas: o projeto no tracker (o `url`, se vier completo), os processos no
    Playbook, o veredito e as datas de remedição. Pasta no disco: o backup do fim de
    `brain.md`.

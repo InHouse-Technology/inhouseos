@@ -102,7 +102,7 @@ class Rules:
 
 def _layout(paths: list[str]) -> str:
     """An LLM wiki keeps its paths; a loose vault goes under wiki/."""
-    return "" if any(p == "CLAUDE.md" or p.startswith(("wiki/", "raw/")) for p in paths) else "wiki/"
+    return "" if any(p in ("BRAIN.md", "CLAUDE.md") or p.startswith(("wiki/", "raw/")) for p in paths) else "wiki/"
 
 
 def _norm_excludes(exclude: list[str] | None) -> tuple[str, ...]:
@@ -532,7 +532,7 @@ class Importer:
             reasons[s["reason"]] = reasons.get(s["reason"], 0) + 1
         sensitive = sorted(p for p, data in imported.items() if p.endswith(".md") and _is_sensitive(data))
         outside = sorted({p.split("/", 1)[0] + ("/" if "/" in p else "") for p in imported
-                          if not p.startswith(("wiki/", "raw/")) and p not in ("CLAUDE.md", ".gitignore")})
+                          if not p.startswith(("wiki/", "raw/")) and p not in ("BRAIN.md", "CLAUDE.md", ".gitignore")})
         return {
             "import_id": meta["id"], "source": meta["source"], "staged_at": meta["created"],
             "history": history, "history_note": meta.get("history_note"),

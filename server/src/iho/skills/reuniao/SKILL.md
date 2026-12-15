@@ -11,12 +11,15 @@ docs: brain.md, company.md, tracker.md, compass.md, projetos.md, armadilhas.md
 Antes de ler pessoas ou conteúdo de conectores, siga a conferência de domínio e o
 consentimento de `company.md`: mostre o workspace, compare com {{account_domains}} e espere
 o ok. Domínio diferente ou não verificável bloqueia leitura e oferta de importação.
+Fonte que este ritual não conseguiu ler (sem conector nesta sessão, ou domínio que bloqueia) é
+dita numa linha curta no topo: “Não lido hoje: Gmail”. Sem instrução para conectar nem link, e sem
+repetir dentro das seções; como conectar se responde quando a pessoa pergunta (`company.md`).
 
 O Playbook não é lugar para buscar assuntos sensíveis (RH,
 salário, saúde, vida pessoal, 1:1 ou desligamento). Não faça essas buscas; siga a
 transparência e as exclusões do log descritas em `company.md`.
 
-Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`), o `CLAUDE.md` do
+Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`), o `BRAIN.md` do
 brain e o Compass (`compass.md`). Ações e decisões seguem `tracker.md`: o tracker é a única
 fonte, sem cópia no brain. Descubra qual reunião: a que a pessoa nomeou ou a próxima da
 agenda. Pergunte se é **antes** ou **depois** quando a hora não deixar óbvio.
@@ -50,7 +53,8 @@ Entregue: **pauta sugerida**, **o que cobrar**, **o que decidir** e **o que eu p
 As listas do tracker vêm sem `context`. Escolhidos os itens que vão para a pauta (em geral
 poucos), peça `include_context=true` com o mesmo filtro só para eles e use o porquê e, nas
 decisões, as opções; o resto entra pelo título (`tracker.md` → Ler o `context`).
-Não escreva nada no brain além de `wiki/log.md`, a menos que a pessoa peça para salvar o brief.
+Não escreva nada no brain, a menos que a pessoa peça para salvar o brief; a linha do
+`wiki/log.md` segue `brain.md` → Anotações automáticas.
 
 ### Pré-leitura
 
@@ -78,6 +82,27 @@ Antes de editar arquivo do brain: `armadilhas.md`.
    complementa: a oficial manda, e o que vier da outra é marcado em `sources`. Só a outra
    fonte: use, marque e anote na página que as notas oficiais não existem. Sem notas: avise e
    ofereça tentar mais tarde. Nunca peça para instalar ou pagar ferramenta de notas.
+
+   **Conferência na transcrição** (também no lote, antes da proposta ou do `autosave`):
+
+   - Use o resumo como ponto de partida. Para cada decisão, dependência/trava ou ação,
+     busque o assunto na transcrição. Leia o trecho, a sequência, as retomadas posteriores
+     e a recapitulação final. Evite ler a transcrição inteira por padrão.
+   - Vale o último estado explícito. Procure “na verdade”, “dá para simplificar” e
+     “então, para retomar”. Dê mais peso à recapitulação que à primeira menção.
+   - Classifique cada item na proposta e na página com o horário da fala que sustenta o
+     estado final. Só **decidido** (decisão tomada, trava vigente, pedido ou compromisso
+     confirmado) pode entrar na fila ou no tracker, seguindo as regras de aprovação.
+     Preserve o horário no `context` da ação ou no `outcome` da decisão.
+     **Só discutido** e **ideia superada** ficam como contexto, fora de `## Decisões`.
+     Se às 09:12 disseram “precisamos esperar o laudo” e às 09:28 “vamos seguir sem laudo”,
+     registre `[09:28] ideia superada — esperar o laudo`, sem abrir uma pendência.
+   - Só vincule o assunto a uma OL, projeto ou pessoa se a reunião explicitou a relação.
+     Mesmo que o tracker sugira um vínculo, faça uma pergunta e deixe o vínculo em aberto.
+   - Sem tempo, transcrição, horário ou evidência suficiente para conferir algum item,
+     diga o que faltou e marque a página **não conferida**. Deixe os itens não conferidos
+     fora das decisões, travas e ações, mesmo com o ok do lote.
+
 2. Siga o `ingest` deste servidor (`os_get_skill(name="ingest")`) com essa fonte: discutir,
    depois escrever em `wiki/meetings/AAAA-MM-DD-<slug>.md`.
 3. Decisões tomadas na reunião: `tracker_decide(decision_id, outcome,
@@ -92,8 +117,9 @@ Antes de editar arquivo do brain: `armadilhas.md`.
    frontmatter; no tracker, título neutro e `context` sem o conteúdo da conversa.
 6. Anote na página se houve pré-leitura (`pre_leitura: sim | não` no frontmatter). Se o Playbook
    tem processo de pré-leitura marcado como ativo e a pessoa organizava a reunião sem
-   pré-leitura: `tracker_record_event(kind=process_deviation)`, sem julgamento.
-7. `wiki/log.md`: `## [AAAA-MM-DD] reuniao | <título> | N decisões, N ações`.
+   pré-leitura: `tracker_record_event(kind=process_step_changed)`, sem julgamento.
+7. `wiki/log.md`: `## [AAAA-MM-DD] reuniao | <título> | N decisões, N ações`, por
+   `brain.md` → Anotações automáticas (com `autosave` `true`, grave e diga; sem ele, mostre e grave com um sim).
 
 ## Depois, em lote
 
@@ -112,10 +138,11 @@ o critério fosse só "reunião da janela", a nota atrasada nunca mais seria vis
    Sai da lista o que já tem página em `wiki/meetings/` com a mesma data e título (confira
    pelo frontmatter, não só pelo nome do arquivo) e o que tem linha `sem notas` ou
    `sem ingest` no `wiki/log.md`.
-2. **Fonte**: passo 1 do **Depois**. Sem notas ainda: não escreva nada; liste em "sem notas
-   ainda" e a próxima skill tenta de novo enquanto a reunião estiver nos 7 dias. Três
-   tentativas sem notas: pergunte uma vez se houve gravação e, se não, anote `sem notas` no
-   log. Reunião que a pessoa não quer ingerir: `## [AAAA-MM-DD] reuniao | <título> | sem
+2. **Fonte**: siga o passo 1 do **Depois**, inclusive a **Conferência na transcrição**.
+   Sem notas ainda, não escreva nada. Liste em "sem notas ainda". A próxima skill tenta
+   de novo enquanto a reunião estiver nos 7 dias. Após três tentativas sem notas,
+   pergunte uma vez se houve gravação. Se não houve, anote `sem notas` no log.
+   Reunião que a pessoa não quer ingerir: `## [AAAA-MM-DD] reuniao | <título> | sem
    ingest (a pedido)`.
 3. **Proposta, uma por reunião, curta**: 3 a 5 takeaways, decisões tomadas (com quem decidiu),
    compromissos com dono (a ação que viraria no tracker, com título e `context`) e o que é
@@ -125,11 +152,13 @@ o critério fosse só "reunião da janela", a nota atrasada nunca mais seria vis
 4. **Um ok para o lote**: a pessoa aprova tudo, por reunião, ou corta item. Só então escreva,
    pelos passos 2 a 6 do **Depois**.
 5. Uma linha no `wiki/log.md` por reunião ingerida: `## [AAAA-MM-DD] reuniao | <título> (lote
-   do <bomdia|fechamento|sextou>) | ...`. O backup fica para o fim da skill que chamou.
+   do <bomdia|fechamento|sextou>) | ...`. Toda linha do log deste lote (inclusive `sem notas` e
+   `sem ingest`) segue `brain.md` → Anotações automáticas (com `autosave` `true`, grave e diga; sem ele, mostre e grave com um sim). O backup fica para o fim da skill que chamou.
 
-**No `/bomdia` o lote vem antes, sem o ok da página.** O pacote roda o lote antes de coletar,
+**No `/bomdia` o lote vem antes.** O pacote roda o lote antes de coletar,
 para o que saiu das reuniões já entrar na fila do dia. Ali a proposta (passo 3) e o ok do
 lote (passo 4) valem só para o tracker: a página, `raw/meet/` e o frontmatter (passos 2 e 6
-do **Depois**, sem a discussão do `ingest`) são gravados direto, e os compromissos e decisões
+do **Depois**, sem a discussão do `ingest`) são gravados direto só com `autosave` `true` (senão esperam o ok do pacote, `brain.md` →
+Anotações automáticas), e os compromissos e decisões
 (passos 3 e 4 do **Depois**) entram no pacote como itens novos, esperando o ok de lá. Reunião
 sensível segue este lote inteiro, com proposta e ok antes de gravar qualquer coisa.

@@ -1,12 +1,13 @@
 InHouseOS
 Copyright 2026 Estoca Tecnologias do Brasil Ltda.
 
-This release is licensed under the Functional Source License, Version 1.1, ALv2
-Future License (FSL-1.1-ALv2); see LICENSE. Each release becomes available under
-the Apache License, Version 2.0 on the second anniversary of the date it is made
-available.
+This release is licensed under the GNU Affero General Public License,
+version 3 only (AGPL-3.0-only). See LICENSE.
 
 Earlier versions:
+- releases marked FSL-1.1-ALv2 retain that license and the additional
+  Apache License 2.0 grant effective two years after each was made available.
+  See the LICENSE and NOTICE shipped with the relevant tag.
 - from 2026-11-06 until the first FSL release: proprietary, not published;
 - from 2026-11-04 to 2026-11-05: GNU Affero General Public License v3.0
   (AGPL-3.0-only); those versions remain under that license as published;

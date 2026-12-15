@@ -11,6 +11,9 @@ docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 Antes de ler pessoas ou conteúdo de conectores, siga a conferência de domínio e o
 consentimento de `company.md`: mostre o workspace, compare com {{account_domains}} e espere
 o ok. Domínio diferente ou não verificável bloqueia leitura e oferta de importação.
+Fonte que este ritual não conseguiu ler (sem conector nesta sessão, ou domínio que bloqueia) é
+dita numa linha curta no topo: “Não lido hoje: Gmail”. Sem instrução para conectar nem link, e sem
+repetir dentro das seções; como conectar se responde quando a pessoa pergunta (`company.md`).
 Para externos, pule a coleta de fontes da empresa pelas contas próprias e siga com
 o brain e o tracker acessíveis; não cobre conectores obrigatórios.
 
@@ -20,7 +23,7 @@ transparência e as exclusões do log descritas em `company.md`.
 
 Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`). Antes de coletar, siga `company.md`
 para os conectores/políticas da empresa e `compass.md` para o Compass atual. Prepare como no
-`/bomdia` (`brain_status`, `CLAUDE.md`, e-mail do login). Leia `os_get_compass` antes de priorizar os achados (`compass.md`), e o organograma
+`/bomdia` (`brain_status`, `BRAIN.md`, e-mail do login). Leia `os_get_compass` antes de priorizar os achados (`compass.md`), e o organograma
 e a lista confirmada de conectores no Playbook (`company.md`). {{connectors}}
 é só fallback quando a lista não existe; fonte sem conector sai em uma linha.
 Respeite fontes excluídas em ## Fontes, inclusive DMs e reuniões.
@@ -47,7 +50,7 @@ o escopo sem a confirmação e a conferência do workspace.
 
 ## 2. Classificar
 
-Tabela de classificação do `CLAUDE.md` do brain. Para cada item: tipo, pessoas, projeto
+Tabela de classificação do `BRAIN.md` do brain. Para cada item: tipo, pessoas, projeto
 (slug, se der), sev ou prioridade, e uma linha de descrição.
 
 `open-loop` e `commitment` só com pedido explícito a uma pessoa nomeada (ou promessa a

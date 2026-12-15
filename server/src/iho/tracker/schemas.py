@@ -64,7 +64,8 @@ class ProjectCadence(BaseModel):
     goals: list[str] | None = Field(default=None, description="metas secundarias, as outras que o projeto tambem impacta; nunca repetem a primaria")
     expected_results: str | None = Field(default=None, description="resultados esperados, curtos e mensuraveis")
     area: str | None = Field(default=None, max_length=60, description="area responsavel")
-    radar_plan_ids: list[str] | None = Field(default=None, description="ids dos planos do Radar ligados ao projeto (ex.: PLANO-049-54D1); o update do projeto vira FUP neles")
+    # web screens only (tools.WEB_ONLY_ARGS): the company's own planning tool, when it has one
+    radar_plan_ids: list[str] | None = Field(default=None, description="Ids of plans in the company's planning tool linked to the project; set on the web screens")
     started_at: date | None = None
     target_end_at: date | None = Field(default=None, description="termino previsto")
     update_frequency: str | None = Field(default=None, pattern=FREQUENCY,
@@ -114,7 +115,7 @@ class ProjectUpdateIn(BaseModel):
     next_focus: str | None = Field(default=None, description="foco ate o proximo update")
     target_end_at: date | None = Field(default=None, description="termino previsto, se mudou; atualiza o do projeto")
     source: str = Field(default="agent", pattern=r"^(agent|manual|notion)$",
-                        description="agent: rascunho do agente confirmado pelo dono; manual: escrito pela pessoa; notion: importado")
+                        description="agent: the assistant's draft, confirmed by the owner; manual: written by the person")
     source_ref: str | None = None
     # importacao (so admin ou C-level): data original e autor do update
     posted_at: datetime | None = None
@@ -288,7 +289,7 @@ class ActionIn(BaseModel):
 
 class ActionPatch(BaseModel):
     """So os campos enviados mudam; o id nunca muda. Reatribuir e update, nunca close+create.
-    null so e aceito nos campos opcionais (project, source, source_ref, waiting_external, review_at, due_at, personal_agent, goal, process).
+    null so e aceito nos campos opcionais (project, source, source_ref, waiting_external, review_at, due_at, <!-- agents -->personal_agent, <!-- /agents -->goal, process).
     context: texto vazio apaga, null ou ausente nao muda."""
 
     project: str | None = Field(default=None, description="slug do projeto: troca ou inclui a pendencia no projeto; null tira do projeto")
@@ -318,19 +319,19 @@ class ActionClose(BaseModel):
                         "a pendencia (so a propria pessoa); volta para quem pediu")
     reason: Literal["desistencia", "perdeu_sentido"] | None = Field(
         default=None,
-        description="so com status wontfix, e obrigatorio nele: desistencia (a pessoa nao vai fazer; conta na taxa de "
-        "desistencia) ou perdeu_sentido (o contexto mudou ou foi resolvido de outro jeito; exige evidence e fica fora da "
-        "taxa). expirada e so do sistema, 45 dias sem movimento")
+        description="Only with status wontfix, and required there: desistencia (the person will not do it; counted among "
+        "the items given up) or perdeu_sentido (the context changed or it was solved another way; needs evidence and is "
+        "not counted as given up). expirada is set only by the system, after 45 days without movement")
     duplicate_of: int | None = Field(default=None, description="id da acao que fica, quando status=duplicate")
     executor: Literal["human", "assisted", "agent"] | None = Field(
         default=None,
         description="so com status done: quem fez o trabalho. human: a pessoa fez (o assistente no maximo registra a "
         "evidencia); assisted: o assistente produziu o entregavel nesta conversa, com a pessoa (o e-mail que saiu, a "
-        "issue, o doc), mesmo que ela tenha apertado enviar; agent: agente pessoal, que o servidor deduz da nota "
-        "applied do agente e grava sozinho. Sem executor, fica nao informado")
+        "issue, o doc), mesmo que ela tenha apertado enviar<!-- agents -->; agent: agente pessoal, que o servidor deduz da nota "
+        "applied do agente e grava sozinho<!-- /agents -->. Sem executor, fica nao informado")
     expect_title_contains: str | None = Field(
         default=None,
-        description="trecho distintivo do titulo que voce espera fechar; se o titulo da acao nao contem (sem caixa nem acento), nada e gravado",
+        description="trecho distintivo do titulo que voce espera fechar, em todo fechamento; se o titulo da acao nao contem (sem caixa nem acento), nada e gravado",
     )
 
 
@@ -431,7 +432,7 @@ class DecisionDecide(BaseModel):
     status: str = Field(default="decided", pattern=r"^(decided|dropped)$")
     expect_question_contains: str | None = Field(
         default=None,
-        description="trecho distintivo da pergunta que voce espera decidir; se a pergunta nao contem (sem caixa nem acento), nada e gravado",
+        description="trecho distintivo da pergunta que voce espera decidir, em toda decisao; se a pergunta nao contem (sem caixa nem acento), nada e gravado",
     )
 
 

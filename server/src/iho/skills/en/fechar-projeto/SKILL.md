@@ -11,6 +11,10 @@ docs: brain.md, company.md, tracker.md, compass.md, projetos.md, armadilhas.md
 Before reading people or content from connectors, follow the domain check and consent
 in `company.md`: show the workspace, compare it with {{account_domains}} and wait for approval.
 A different or unverifiable domain blocks reads and import offers.
+A source this ritual could not read (no connector in this session, or a domain that blocks it) is
+named in one short line at the top: “Not read today: Gmail”. No instruction to connect it and no
+link, and it is not repeated inside the sections; how to connect is answered when the person asks
+(`company.md`).
 
 The Playbook is not a place to search for sensitive matters (HR,
 pay, health, personal life, 1:1s or offboarding). Do not run these searches; follow the
@@ -209,8 +213,9 @@ With approval, in this order:
 4. **Consolidated document** (if the owner asked): create it, put the link at the top of the
    closing and save it again (`tracker_update_project(slug, closing=...)`, on the reread text).
 5. **The person’s brain**: `wiki/projects/<slug>.md` with `status: concluído`, the verdict and
-   the paths; `wiki/log.md`: `## [AAAA-MM-DD] fechar-projeto | <slug>: <verdict>, N processes in
-   the Playbook, N re-measures`.
+   the paths, with the closing's ok (a page outside `autosave`, so it waits for the person's ok (`brain.md` → Automatic notes)); `wiki/log.md`:
+   `## [AAAA-MM-DD] fechar-projeto | <slug>: <verdict>, N processes in the Playbook, N
+   re-measures`, under `brain.md` → Automatic notes (with `autosave` `true`, write it and say so; otherwise show it and write it on a yes).
 6. Answer in up to 4 lines: the project in the tracker (the `url`, if complete), the processes
    in the Playbook, the verdict and the re-measure dates. Folder on disk: the backup at the end of
    `brain.md`.

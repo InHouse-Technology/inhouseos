@@ -1,7 +1,7 @@
 ---
 name: bomdia
 description: Pacote do dia. Agenda de hoje, sua fila em ordem de prioridade, o que o agente pode fazer por você agora, o que chegou desde o último pacote, quem cobrar, decisões paradas e reuniões a preparar. Antes de montar, ingere as reuniões novas com notas, para o que saiu delas já entrar na fila.
-when: a pessoa diz "bom dia", "abrir pacote", "abre o pacote", pede o resumo do dia, ou digita /bomdia ou /abrir-pacote
+when: a pessoa digita /bomdia ou /abrir-pacote, ou pede o pacote do dia ("abrir pacote", "abre o pacote", "me dá o resumo do dia"); um cumprimento sozinho não é pedido
 aliases: abrir-pacote, bom-dia
 docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 ---
@@ -11,6 +11,9 @@ docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 Antes de ler pessoas ou conteúdo de conectores, siga a conferência de domínio e o
 consentimento de `company.md`: mostre o workspace, compare com {{account_domains}} e espere
 o ok. Domínio diferente ou não verificável bloqueia leitura e oferta de importação.
+Fonte que este ritual não conseguiu ler (sem conector nesta sessão, ou domínio que bloqueia) é
+dita numa linha curta no topo: “Não lido hoje: Gmail”. Sem instrução para conectar nem link, e sem
+repetir dentro das seções; como conectar se responde quando a pessoa pergunta (`company.md`).
 
 O Playbook não é lugar para buscar assuntos sensíveis (RH,
 salário, saúde, vida pessoal, 1:1 ou desligamento). Não faça essas buscas; siga a
@@ -39,71 +42,91 @@ disponível e domínio verificado em {{account_domains}}. Workspace de outra emp
 diferente, ausente ou não verificável conta como `missing`. Exceção aplicável conta
 como `excepted` e não autoriza ler outro workspace. Nunca leia conteúdo para testar.
 
-Para internos, a cada obrigatório ausente sem exceção, coloque uma linha no topo do pacote,
-logo após o título e antes de Hoje: conector, o que falta, como ativar e quem ajuda
-conforme a política; oriente a ativar nas configurações de conectores do cliente que a pessoa usa (no Claude, Personalizar →
+Para internos, obrigatório ausente sem exceção entra na linha “Não lido hoje” do topo e em
+nenhum outro lugar do pacote: o setup-brain já explicou uma vez como conectar. Para externos, as
+fontes da empresa que eles pulam por regra não entram na linha. Quando a pessoa perguntar por que uma seção veio vazia ou o que falta, responda
+com o conector, o que falta, como ativar e quem ajuda conforme a política; oriente a ativar nas configurações de conectores do cliente que a pessoa usa (no Claude, Personalizar →
 Conectores; no ChatGPT e no Codex, Configurações → Apps)
 e a autenticar com a própria conta da empresa. Nos planos de equipe, o admin precisa disponibilizar o
-conector se não aparecer. Repita a cada dia até conectar, mesmo que o aviso já tenha
-saído ontem. Agrupe categorias do mesmo conector numa única linha de aviso.
-Com todos os obrigatórios presentes ou excetuados, não mostre aviso.
+conector se não aparecer. Agrupe categorias do mesmo conector numa resposta só.
 Nunca trave o pacote. Para internos, não declare onboarding concluído enquanto faltar conector
 obrigatório sem exceção; isso não impede abrir o pacote.
 
-Depois de conferir `brain_status` e `CLAUDE.md`, leia `wiki/me/connectors.md` no
+Depois de conferir `brain_status` e `BRAIN.md`, leia `wiki/me/connectors.md` no
 próprio brain. Crie se ausente; atualize quando o status mudar, com data da conferência,
-conforme `brain.md`. Releia antes de editar, use head lido e confira por leitura.
+conforme `brain.md` → Anotações automáticas (com `autosave` diferente de `true`, a mudança
+espera o ok do pacote). Releia antes de editar, use head lido e confira por leitura.
 Siga o caminho de sync de `brain.md`; sem brain, siga o pacote sem gravar essa página.
 Só metadados, nunca conteúdo; admins nunca leem brains pessoais nem recebem status.
 Para externos, registre `excepted` com motivo externo, sem alterar a política.
 Recomendados são ofertas e nunca bloqueiam. Sem política estruturada válida, siga
 a lista humana confirmada como antes e informe a pendência ao admin por meio da
-pessoa; {{connectors}} é só sugestão inicial. Fonte sem conector sai numa linha
-("sem e-mail nesta sessão"), sem travar o resto. Nunca peça senha ou token.
+pessoa; {{connectors}} é só sugestão inicial. Fonte sem conector fica fora da coleta e entra
+na mesma linha “Não lido hoje”; como conectar só se responde quando a pessoa pergunta. Nunca peça senha ou token.
 
 **Organograma.** Chame `org_pending`. Para cada pessoa que indicou quem abre o pacote como
-liderança, uma linha no topo, depois dos avisos de conector: "<nome> (<cargo>, <área>) disse
+liderança, uma linha no topo: "<nome> (<cargo>, <área>) disse
 que reporta a você. Confere?" Sim: `org_confirm_report(email, confirm=true)`. Não:
 `confirm=false`, e diga que a liderança dela fica vazia até ela corrigir. Sem resposta, a
 linha volta no próximo pacote; até a confirmação, o vínculo não dá visão do time nem dos
 itens dela. Se a linha de quem abre o pacote não existe em `wiki/org.md`, pergunte uma vez
 cargo, área e liderança e grave com `org_set_me`.
 
-**Processo do pacote.** Depois do `tracker_digest` (Coletar, item 4), se `adoption.unexplained`
-tem dias, ou `adoption.week.on_track` é falso, ou é o primeiro dia útil da semana e
-`adoption.last_week.met` é falso, o alerta vai no topo, depois do organograma e antes de Hoje:
-"Pacote do dia: <dias> sem pacote (<datas>), a meta da semana é <target> de <expected_days>."
-Para cada dia de `unexplained`, pergunte o motivo na mesma linha, uma vez por dia. Férias, folga
-ou ausência: `tracker_add_absence`. Abriu, mas o conector estava fora: registre o motivo dizendo
-isso. Qualquer outra resposta: `tracker_record_event(entity_type=person, entity_id=<id>,
-kind=digest_missed_reason, payload={"day": ..., "reason": ...})`. Sem resposta, o dia volta no
-próximo pacote. Sem sermão: o número, a meta e a pergunta.
+**Processo do pacote.** Depois do `tracker_digest` (Coletar, item 4), se `adoption.week.on_track`
+é falso, ou é o primeiro dia útil da semana e `adoption.last_week.met` é falso, uma linha no
+topo, depois do organograma e antes de Hoje: "Pacote do dia: <dias> sem pacote (<datas>), a meta
+da semana é <target> de <expected_days>." Só o número e a meta: não pergunte por que um dia ficou
+sem pacote. Se a própria pessoa contar que estava de férias, de folga ou ausente, ofereça
+registrar a ausência (`tracker_add_absence`) e grave com o ok.
 
 ## Preparar
 
 1. Leia o Compass por `os_get_compass` antes de priorizar (`compass.md`) e o contexto
    profissional do organograma no Playbook (`company.md`).
    `brain_status` (`brain.md` → Antes de tudo). Sem brain: ofereça criar e siga sem ele.
-2. `brain_read(path="CLAUDE.md")`: schema, tabela de classificação e regras pessoais.
+2. `brain_read(path="BRAIN.md")` (`CLAUDE.md` em brain antigo): schema, tabela de classificação e
+   as preferências da pessoa para os rituais.
 3. **Janela**: a última linha `## [AAAA-MM-DD] bomdia` ou `## [AAAA-MM-DD] sweep` em
    `wiki/log.md` (`brain_read(path="wiki/log.md", offset=-10)`), até agora. Sem linha, as
    últimas 24h. Linha `reuniao` (inclusive `lote do bomdia`) não conta.
 4. **Quem é a pessoa**: o e-mail do login (`iho_whoami`). As fontes e canais dela em
    `## Fontes` de `wiki/people/<e-mail>.md`; sem a página, use menções, DMs, e-mail e agenda
    inteiros na janela, e no fim ofereça criar a página com os canais que ela disser.
+5. **Memória curta**: `wiki/memory.md`, para a fila; sem ele, ou com `updated` anterior a
+   ontem, reescreva (`brain.md` → Memória curta), conforme `autosave`.
+6. **Anotações automáticas**: `autosave` de `iho_whoami`, uma regra para o pacote inteiro
+   (`brain.md` → Anotações automáticas). `true`: o rascunho das sessões, a memória curta, as
+   páginas de reunião e a cópia em `raw/meet/`, o `wiki/me/connectors.md`, a página do dia e a
+   linha do log se gravam sem perguntar a cada vez, e o pacote diz o que gravou. `false` ou
+   nulo: tudo isso é mostrado e só se grava com o ok do pacote. Nulo é quem nunca respondeu
+   (conta como não). O `/setup-brain` já perguntou; o pacote pergunta mais uma vez só no
+   primeiro pacote depois do setup: `adoption.opened_days` (Coletar, item 4) é 2, ou 1 quando a
+   página da pessoa não tem a linha `Concordância com o setup-brain`. Aí, no fim, explique o que
+   seria anotado sozinho e pergunte se ela quer; a resposta vai para `brain_set_autosave`. Em
+   qualquer outro dia, ou sem resposta clara, nada muda e nenhum pacote pergunta de novo: a
+   pessoa traz o assunto quando quiser.
 
 ## Ingerir as reuniões novas (antes de coletar)
 
 Uma reunião de ontem muda a fila de hoje: o compromisso que a pessoa assumiu ou a decisão que
 saiu dela tem que entrar na ordem do dia, não aparecer no fim como "reunião a ingerir". Por
 isso o lote de reuniões **com notas e sem página** roda antes da coleta, pelo **Depois, em
-lote** do `/reuniao` (`os_get_skill(name="reuniao")`, só essa parte e o **Depois**), com estas
-diferenças:
+lote** do `/reuniao` (`os_get_skill(name="reuniao")`, só essa parte e o **Depois**).
 
-1. **A página entra sem esperar o ok.** Para cada reunião com notas, grave direto
-   `wiki/meetings/AAAA-MM-DD-<slug>.md` (participantes, 3 a 5 takeaways, `## Decisões` com
-   data e quem decidiu, `pre_leitura` no frontmatter), a cópia das notas em `raw/meet/` e a
-   linha `lote do bomdia` no `wiki/log.md`, sem a rodada de discussão do `ingest`. É derivado
+Confira cada decisão, dependência/trava e ação na transcrição antes de propor ou gravar.
+Leia o trecho e as retomadas, inclusive a recapitulação. Anote o último estado com horário
+(decidido, só discutido ou ideia superada). Só o decidido e conferido entra na fila ou no
+tracker. Se o vínculo com OL, projeto ou pessoa ficou implícito, pergunte. Se faltar tempo
+ou evidência, avise e marque a página **não conferida**.
+
+No pacote valem estas diferenças:
+
+1. **A página segue o `autosave`** (`brain.md` → Anotações automáticas). Para cada reunião
+   com notas: `wiki/meetings/AAAA-MM-DD-<slug>.md` (participantes, 3 a 5 takeaways,
+   `## Decisões` com data e quem decidiu, `pre_leitura` no frontmatter), a cópia das notas em
+   `raw/meet/` e a linha `lote do bomdia` no `wiki/log.md`, sem a rodada de discussão do
+   `ingest`. Com `autosave` `true`, grave antes de coletar; senão, liste em **Reuniões** e grave
+   com o ok do pacote. É derivado
    de uma fonte só, no brain privado da pessoa, como o `wiki/daily/`; fato só com fonte
    (`armadilhas.md`).
 2. **O tracker continua esperando o ok.** Compromissos com dono e decisões tomadas na reunião
@@ -122,7 +145,7 @@ use o que saiu delas na coleta, sem gravar; diga em uma linha. Se a empresa esco
 ## Coletar (só leitura, em paralelo quando der)
 
 Para externos, pule fontes da empresa nas contas próprias; siga com o brain e o
-tracker acessíveis, sem cobrança de conectores.
+tracker acessíveis.
 
 1. **Agenda**: eventos de hoje, com participantes. Para cada um, se há página de edição
    anterior em `wiki/meetings/` (`brain_search` pelo nome da reunião) e se há loop aberto
@@ -142,6 +165,7 @@ tracker acessíveis, sem cobrança de conectores.
      compromissos (`my_commitments`), decisões dela e paradas, `waiting_external`,
      `moved_away`, `assigned_to_me`, `bounced`, `project_updates_due`, `expiring_soon`,
      `stale` (para a **Faxina**), `adoption` e, para quem lidera, `team_stuck`. É esta chamada que conta o dia como pacote aberto.
+<!-- agents -->
    - Só se `personal_agent_get` estiver entre as suas tools (plano Agentes; sem ela, pule este
      item e a seção Agentes pessoais):
      - `tracker_list_actions(waiting_on=<e-mail da pessoa>, personal_agent=true)`: as ações dos
@@ -150,6 +174,7 @@ tracker acessíveis, sem cobrança de conectores.
        (`owner` igual ao e-mail dela; admin recebe os de todos);
      - `personal_agent_list`: as `description` dos agentes publicados, dela e de colegas, para
        reconhecer em Chegou um pedido que um agente já faz.
+<!-- /agents -->
    - `tracker_list_decisions(status=decided)`: as que a pessoa pediu ou decide e foram
      decididas na janela.
    - `tracker_list_projects`: os com `updated_at` na janela.
@@ -158,9 +183,10 @@ tracker acessíveis, sem cobrança de conectores.
      **Faxina**, o que expira, a atribuída que ela não reconhece pelo título), com o filtro
      mais estreito (`tracker.md` → Ler o `context`).
    - Tracker fora: `tracker.md` → Sem tracker; o pacote sai sem esta parte, dito em uma linha.
-5. **Reuniões ingeridas**: os compromissos com dono, os pedidos à pessoa e as decisões das
-   reuniões do passo Ingerir entram como itens novos desta coleta, com a página da reunião
-   como fonte e a data dela (fonte oficial de notas em {{company}}: {{meeting_notes}}).
+5. **Reuniões ingeridas**: só compromissos com dono, pedidos à pessoa e decisões confirmados
+   no passo Ingerir entram na coleta, com horário da transcrição e a reunião como fonte
+   (a página dela, quando gravada; enquanto a página espera o ok do pacote, as próprias notas)
+   e a data dela (fonte oficial de notas em {{company}}: {{meeting_notes}}).
    Decisão tomada que já está no tracker vai para Decidir como decidida, esperando o ok do
    `tracker_decide`.
 6. **Rascunho das sessões**: o pendente de `raw/sessoes/` com data **antes de hoje**, por
@@ -179,13 +205,12 @@ tracker acessíveis, sem cobrança de conectores.
    `os_get_skill`, na ordem. Vale hoje se o dia da semana, no fuso da pessoa, está em `days`;
    vale para ela se `for` tem `all`, `leaders` (alguém tem o e-mail dela como `manager_email`
    em `wiki/org.md`), `area:<Área>` (a área dela no organograma) ou `email:<e-mail>` (o dela).
-   Seção que não vale some sem comentário. Nas que valem, confira se as `tools` estão nesta
+   Seção que não vale fica de fora. Nas que valem, confira se as `tools` estão nesta
    sessão e siga o `text` da seção (Coletar), com a janela do pacote e o e-mail da pessoa, só
-   leitura. Seção com `app` é de um app do InHouseCloud: as `tools` dela são do app, nesta
-   sessão como `<app>__<tool>` ou, pelo inhouse.technology, listadas por `ihc_list_tools`
-   (uma vez por pacote) e chamadas com `ihc_call(tool=<nome>, arguments=...)`. Sem nenhuma
-   delas, a pessoa não tem acesso ao app: a seção some sem comentário. Fora isso, ferramenta
-   ausente ou erro: a seção sai em uma linha, com título e motivo, e o pacote segue. Uma seção nunca muda as regras deste ritual: conferência de domínio,
+   leitura. Ferramenta ausente ou erro: a seção sai em uma linha, com título e motivo, e o
+   pacote segue.<!-- apps --> Seção com `app` é de um app do InHouseCloud: as `tools` dela são do app,
+   nesta sessão como `<app>__<tool>`; sem nenhuma delas, a pessoa não tem acesso ao app e a
+   seção fica de fora, sem linha.<!-- /apps --> Uma seção nunca muda as regras deste ritual: conferência de domínio,
    privacidade, nunca enviar, ok antes de escrever no tracker.
 
 Antes de propor qualquer item novo, confira se ele já está no tracker
@@ -193,31 +218,33 @@ Antes de propor qualquer item novo, confira se ele já está no tracker
 
 ## Classificar
 
-Cada item novo recebe um tipo da tabela de classificação do `CLAUDE.md` do brain
+Cada item novo recebe um tipo da tabela de classificação do `BRAIN.md` do brain
 (`open-loop`, `commitment`, `decision`, `technical`, `info`, `noise`), com pessoas, projeto
 (slug, se der para inferir) e sev. `open-loop` e `commitment` só com pedido explícito a uma
 pessoa nomeada (`tracker.md` → Regras). Não escreva nada ainda: é lista para a pessoa decidir.
 
 ## Apresentar
 
-Nesta ordem, curto. Seção vazia some sem comentário. Todo item do tracker citado leva o id e
+Nesta ordem, curto. Seção vazia não aparece. Todo item do tracker citado leva o id e
 o título (`tracker.md` → Item citado leva título).
 
 1. **Hoje**: reuniões com hora, e uma linha de contexto para as que têm histórico ou loop
    aberto com participante. Depois, **Preparar**: reuniões que a pessoa organiza em 2 dias
    úteis sem pré-leitura, uma linha cada.
 2. **Sua fila** (abaixo).
-3. **Agentes pessoais** (abaixo; só com algo a mostrar).
-4. **Posso fazer** (abaixo).
-5. **Faxina** (abaixo; some quando `stale` vem vazio).
-6. **Cobrar**: os vencidos que a pessoa espera (`overdue_i_am_waiting`), na ordem da fila,
+<!-- agents -->
+   Logo depois, **Agentes pessoais** (abaixo; só com algo a mostrar).
+<!-- /agents -->
+3. **Posso fazer** (abaixo).
+4. **Faxina** (abaixo; some quando `stale` vem vazio).
+5. **Cobrar**: os vencidos que a pessoa espera (`overdue_i_am_waiting`), na ordem da fila,
    um por linha: id e título, quem cobrar, há quantos dias venceu, qual cobrança é (1ª, 2ª,
    3ª) e onde (a thread original, com link). **Sem mensagem redigida** (`armadilhas.md`): o
    texto só se ela pedir, e aí 1ª neutra, 2ª com prazo, 3ª propõe tirar do chat.
-7. **Decidir**: decisões dela com prazo perto ou vencido. Depois, as decididas na janela: uma
+6. **Decidir**: decisões dela com prazo perto ou vencido. Depois, as decididas na janela: uma
    linha cada, com o desfecho, quem decidiu e a página que cita o `D-NNNN`, onde o desfecho
    vai entrar em `## Decisões`.
-8. **Seu time** (só se o digest trouxe `team_stuck`; sem ele, a seção some sem comentário). É
+7. **Seu time** (só se o digest trouxe `team_stuck`; sem ele, a seção não aparece). É
    a árvore inteira abaixo da pessoa, não só os diretos, e é para **ajudar a destravar**,
    nunca para cobrar.
    - Primeira linha, os totais: "Seu time (12 pessoas): 41 abertas, 9 vencidas · até 7 dias
@@ -243,57 +270,57 @@ o título (`tracker.md` → Item citado leva título).
      que propor é o que o gestor pode fazer para ajudar (tirar uma dúvida, decidir algo,
      falar com outra área), em meia linha e só quando o título deixar claro; não invente.
    - Não entra na **Sua fila**: não depende da própria pessoa.
-9. **Aguardando terceiro**: `waiting_external`, uma linha cada: de quem se espera, título,
+8. **Aguardando terceiro**: `waiting_external`, uma linha cada: de quem se espera, título,
    idade e `review_at`. Os com `review_due` vêm primeiro, marcados **reavaliar**: segue
    esperando (nova `review_at`), muda o plano, ou a bola voltou para alguém de dentro.
-10. **Saiu do seu acompanhamento**: `moved_away`, uma linha cada (título, com quem está agora, quem
+9. **Saiu do seu acompanhamento**: `moved_away`, uma linha cada (título, com quem está agora, quem
    mudou e quando). Só informa.
-11. **Atribuídas a você**: `assigned_to_me`, uma linha cada com quem pediu, a fonte e "é seu?";
+10. **Atribuídas a você**: `assigned_to_me`, uma linha cada com quem pediu, a fonte e "é seu?";
     se ela não reconhece pelo título, mostre o `context` antes de ela responder.
     É dela: nada a fazer. É de outra pessoa que ela sabe: `tracker_update_action
     (waiting_on_email=...)`. Não reconhece: `tracker_close_action(status=not_mine, evidence=...)`.
     **Voltaram para você**: `bounced`, com a evidência; ela reatribui ou desiste.
-12. **Chegou**: itens novos classificados, agrupados por tipo. Para cada `open-loop`,
+11. **Chegou**: itens novos classificados, agrupados por tipo. Para cada `open-loop`,
     `commitment` ou `decision`, a linha proposta com os campos do tracker: título curto (ou a
     pergunta), o `context` em uma ou duas frases (por quê, de onde veio, com link) e os demais
     campos (`tracker.md` → Título curto, explicação no `context`). Para `technical`,
     a issue sugerida no tracker técnico da pessoa. Item que saiu de uma reunião ingerida leva
     a reunião como fonte ("da reunião de ontem com a Ana", com o link da página).
-13. **Reuniões**: as ingeridas antes da coleta, uma linha cada: título e data, link da página
-    e quantos itens dela foram para Chegou, Sua fila e Decidir ("ingerida; 2 compromissos na
+12. **Reuniões**: as ingeridas antes da coleta, uma linha cada: título e data, link da página
+    (ou, enquanto a página espera o ok, o link das notas e "página a gravar") e quantos itens dela foram para Chegou, Sua fila e Decidir ("ingerida; 2 compromissos na
     sua fila, 1 decisão"). Feche com "algo saiu errado? me diga e eu corrijo a página". Reunião
     sensível: a proposta curta do lote (takeaways, decisões, compromissos com dono) e um ok.
     Sem notas ainda: uma linha com a reunião e de quem depende a gravação.
-14. **Rascunho das sessões**: dos dias anteriores, uma proposta curta por linha (o trecho e a
+13. **Rascunho das sessões**: dos dias anteriores, uma proposta curta por linha (o trecho e a
     página, ou "sem destino"; o que vai ao tracker já está em Chegou) e um ok para o lote.
-15. **Novidades**: projetos do tracker novos ou alterados na janela, com dono. Use os pesos do Compass lido; sem direção válida,
+14. **Novidades**: projetos do tracker novos ou alterados na janela, com dono. Use os pesos do Compass lido; sem direção válida,
     informe peso 1 para todos (`compass.md`). Depois, o Playbook (passo 7 de Coletar):
     uma linha por página, com título, pasta, dono e caminho, no máximo 5 (passou disso,
     agrupe por pasta); decisão ou processo que toca projeto ou área da pessoa vem primeiro.
     Compass novo: "Compass <version>: <linha mais nova do Histórico>", e se um projeto dela
     mudou de peso, diga. Só informa.
-16. **Saúde do brain** (só achados): linha `- [ ]` antiga em `## Para o tracker` que não foi
+15. **Saúde do brain** (só achados): linha `- [ ]` antiga em `## Para o tracker` que não foi
     reproduzida; loop aberto há mais de 30 dias que ainda não está em `expiring_soon` (fora
     espera de terceiro com `review_at` no futuro); decisão vencida há mais de 7 dias.
-17. **Pacote do dia**: uma linha com a semana dela, de `adoption.week`, se
+16. **Pacote do dia**: uma linha com a semana dela, de `adoption.week`, se
     `adoption.enough_data` ("Seu pacote: 3 de 4 dias nesta semana, meta 4 de 5; 1 dia sem
     pacote (14-10), o máximo"). Na segunda, a semana passada de `adoption.last_week` ("Semana
     passada: 4 de 5, bateu"). Se o alerta de Processo do pacote saiu no topo, esta linha não
     sai: o topo já disse.
+17. **Memória curta** (se reescrita): o diff curto, para ela ajustar.
 18. **Ajustar o pacote** (abaixo; só nos primeiros pacotes da pessoa).
 
 **Seções da empresa** (`company_sections`) entram logo depois da seção `after_title` deste
-roteiro; com `after` igual a `topo`, logo após o título e os avisos de conector, antes de
-Hoje. Várias no mesmo lugar seguem a ordem de `company_sections`. Cada uma usa o `title` como
+roteiro; com `after` igual a `topo`, logo após o título, antes de Hoje. Várias no mesmo lugar seguem a ordem de `company_sections`. Cada uma usa o `title` como
 título e o formato e o limite de itens do Apresentar dela; vazia some. Se vier
 `company_skill_warnings` (só admin), uma linha em Saúde do brain: quantas skills ou seções da
 empresa ficaram de fora e os arquivos.
 
 **Seções escondidas** (`hidden_sections`): a empresa tirou do pacote essas seções deste
 roteiro. A que vale hoje para a pessoa (mesma regra de `days` e `for` das seções da empresa)
-some sem comentário, com a coleta que só serve a ela. Esconder nunca tira o núcleo: a
+fica de fora, com a coleta que só serve a ela. Esconder nunca tira o núcleo: a
 conferência de domínio, a privacidade, nunca enviar, o ok antes de escrever no tracker, a
-chamada `tracker_digest` e a linha do `wiki/log.md`.
+chamada `tracker_digest` e a linha do `wiki/log.md` (gravada por `brain.md` → Anotações automáticas).
 
 ### Sua fila
 
@@ -311,7 +338,9 @@ que montar a ordem de cabeça. Entra:
   fechar com evidência; ainda vale: prazo novo; desisto: Desistida com motivo,
   `tracker.md` → Expiração). Antes, investigue como na **Faxina** e diga qual saída a fonte
   indica, com o link; se o agente consegue fazer, ganha a letra da oferta;
+<!-- agents -->
 - proposta de agente pessoal esperando o ok dela, e agente dela que parou (**Agentes pessoais**);
+<!-- /agents -->
 - update de projeto de que ela é dona (`project_updates_due`): `late` conta como vencido,
   `due` entra pelo prazo;
 - o que a Fila de uma seção da empresa manda para cá, com o prazo ou a prioridade que ela diz.
@@ -319,7 +348,7 @@ que montar a ordem de cabeça. Entra:
 Fica fora: espera de terceiro, o que ela só acompanha, informação.
 
 **Ordem**: os critérios de `compass.md`, na ordem deles; dentro do mesmo critério, o prazo
-mais perto antes da idade. Item novo que ainda não está no tracker entra pela sev proposta.
+mais perto antes da idade; no empate, **Em jogo agora** da memória curta. Item novo que ainda não está no tracker entra pela sev proposta.
 
 **Formato**: até 10 itens; passou disso, "mais N". Um por linha:
 
@@ -328,6 +357,7 @@ mais perto antes da idade. Item novo que ainda não está no tracker entra pela 
 Item que o agente consegue fazer ou adiantar ganha no fim a letra da oferta: `(posso: B)`.
 Nada que dependa dela: "Nada na sua fila hoje."
 
+<!-- agents -->
 ### Agentes pessoais
 
 Só com as tools `personal_agent_*` (plano Agentes); sem elas, omita a seção inteira, sem
@@ -366,6 +396,7 @@ pessoais → Pedir o trabalho), com `personal_agent`, o pedido no título e os i
 nele no `context`. Agente dela: a ação
 espera por ela e a rotina prepara. Agente de colega: espera pelo dono. Só com o ok.
 
+<!-- /agents -->
 ### Posso fazer
 
 O pacote não só lista: oferece executar. Para cada item da fila, e depois para Chegou e
@@ -384,8 +415,10 @@ Decidir: o agente consegue entregar isso **nesta conversa**, com as ferramentas 
 - **mensagem**: redigir pronta para colar, quando o item pede uma (nível 1: a pessoa envia).
   Cobrança não é oferta.
 
+<!-- agents -->
 Ação de agente pessoal não vira oferta: quem executa é a rotina (**Agentes pessoais**).
 
+<!-- /agents -->
 **Nunca é oferta**: decidir no lugar da pessoa; aprovar o que só ela aprova; senha,
 credencial ou pagamento; **enviar** mensagem, e-mail ou convite.
 
@@ -435,8 +468,8 @@ Este roteiro é o padrão, e o padrão é genérico. Nos primeiros dias, o pacot
 o que mudar para ele caber no jeito de trabalhar da pessoa, do time e da empresa.
 
 **Quando**: no 1º, no 3º e no 5º pacote dela, isto é, `adoption.opened_days` é 1, 3 ou 5 e
-`adoption.first_open` foi há no máximo 14 dias. Fora disso, a seção some. Em execução
-automática (rotina ou agente), não pergunta. Antes, leia `## Ajustar o pacote` dos
+`adoption.first_open` foi há no máximo 14 dias. Fora disso, a seção some. <!-- agents -->Em execução
+automática (rotina ou agente), não pergunta. <!-- /agents -->Antes, leia `## Ajustar o pacote` dos
 `wiki/daily/` desde `first_open`: não repita pergunta respondida, e se ela disse que está bom
 ou que não quer mais perguntas, a seção não volta. Fora desses dias, quando ela comentar o
 formato do pacote ("isso não me serve", "queria ver X aqui"), siga o mesmo destino abaixo.
@@ -453,8 +486,9 @@ Feche com "Responda do seu jeito, ou pule." A pergunta nunca trava o pacote nem 
 **Para onde vai a resposta**, pelas camadas de `company.md` (padrão, empresa, pessoa; a
 pessoal vale mais). Mostre o ajuste em uma linha e só grave com o ok:
 - **Dela**: seção que não serve para ela, ordem, tamanho, tom, um critério pessoal de
-  prioridade. Vai para as regras pessoais do `CLAUDE.md` do brain dela (`## Personal rules`
-  no modelo; `brain.md`: releia, use o head lido, confira por leitura). Canal ou fonte a
+  prioridade. Vai para as preferências dela para os rituais do InHouseOS, no `BRAIN.md` do
+  brain dela (`## Ritual preferences` no modelo; valem só dentro desses rituais; `brain.md`:
+  releia, use o head lido, confira por leitura). Canal ou fonte a
   incluir ou excluir vai para `## Fontes` de `wiki/people/<e-mail>.md`. Diga que vale a
   partir do próximo pacote.
 - **Do time ou da empresa**: o que todos ou uma área deveriam ver ou deixar de ver (uma seção
@@ -465,7 +499,7 @@ pessoal vale mais). Mostre o ajuste em uma linha e só grave com o ok:
   pedido em poucas palavras>" e, no `context`, quem pediu, o porquê e o que ela viu no pacote,
   sem duplicar ação aberta parecida.
 - **Núcleo**: conferência de domínio, privacidade, nunca enviar, ok antes de escrever no
-  tracker, a chamada `tracker_digest` e a linha do `wiki/log.md` não mudam em nenhuma camada;
+  tracker, a chamada `tracker_digest` e a linha do `wiki/log.md` (gravada por `brain.md` → Anotações automáticas) não mudam em nenhuma camada;
   diga em uma linha por quê.
 - "Está bom": agradeça em meia linha e anote.
 
@@ -482,19 +516,20 @@ Antes de escrever no brain: `armadilhas.md`.
 - **`wiki/daily/AAAA-MM-DD.md`**: o pacote, com frontmatter (`title`, `visibility:
   private`), incluindo `## Posso fazer` com as ofertas e o que foi feito, `## Faxina` com
   cada item, a saída proposta e a resposta, `## Seu time` com o
-  que foi mostrado, `## Agentes pessoais` se apareceu, `## Ajustar o pacote` com as
+  que foi mostrado, <!-- agents -->`## Agentes pessoais` se apareceu, <!-- /agents -->`## Ajustar o pacote` com as
   perguntas, as respostas e o que mudou (também quando ela responde depois), e cada seção da
-  empresa que apareceu, sob o `title` dela, como o Gravar da seção diz. Escreva direto, é
-  derivado (`brain_push` para criar; `brain_append` ou `brain_edit` se já existe).
+  empresa que apareceu, sob o `title` dela, como o Gravar da seção diz. Com `autosave`
+  `true`, grave direto; senão, com o ok do fim (`brain.md` → Anotações automáticas)
+  (`brain_push` para criar; `brain_append` ou `brain_edit` se já existe).
 - **Tracker, só depois do ok** (item a item ou em bloco): `tracker_create_action` e
   `tracker_create_decision` com o título e o `context` que ela aprovou, `tracker_bump_action` para cada cobrança que a pessoa disse que
   mandou, `tracker_close_action` com evidência e expect. Duplicata provável: mostre as
   parecidas e pergunte.
-- **Sugestões**: cada item de Cobrar, Decidir, Chegou, Preparar, Atribuídas, Agentes pessoais,
-  Aguardando terceiro e Posso fazer que propõe uma ação vira `tracker_create_suggestion` com
+- **Sugestões**: cada item de Cobrar, Decidir, Chegou, Preparar, Atribuídas, <!-- agents -->Agentes pessoais,
+  <!-- /agents -->Aguardando terceiro e Posso fazer que propõe uma ação vira `tracker_create_suggestion` com
   `entity_type` e `entity_id` quando é item do tracker. `rule`: o critério do Compass,
-  `posso:<tipo>` para as ofertas, e `agente:ok`, `agente:parou`, `agente:rotina` ou
-  `agente:pedido` (com `kind=other`) para Agentes pessoais. Até 3 itens de **Seu time** viram sugestão com
+  `posso:<tipo>` para as ofertas<!-- agents -->, e `agente:ok`, `agente:parou`, `agente:rotina` ou
+  `agente:pedido` (com `kind=other`) para Agentes pessoais<!-- /agents -->. Até 3 itens de **Seu time** viram sugestão com
   `kind=other`, `rule=time:destravar`, `entity_type=action`. As Sugestões de uma seção da empresa usam o `kind` e a
   `rule` que ela define e contam no mesmo teto. **No máximo 10 por pacote**, pela ordem da fila; o resto
   aparece numa linha, sem sugestão. As ofertas de **Posso fazer** (até 8) e os itens da
@@ -504,17 +539,20 @@ Antes de escrever no brain: `armadilhas.md`.
   as demais. É essa sugestão que tira o item da Faxina por uma semana. Não repita sugestão ignorada se o item não mudou
   (confira no `wiki/daily/` anterior). O que a pessoa responder nesta conversa vira
   `tracker_suggestion_outcome`.
-- **Reuniões**: a página e `raw/meet/` das ingeridas já foram gravadas antes da coleta; aqui,
-  com o ok, só as ações e decisões delas no tracker (passos 3 e 4 do **Depois** do
+- **Reuniões**: a página e `raw/meet/` das ingeridas foram gravadas antes da coleta (com
+  `autosave` `true`) ou vão aqui com o ok; aqui, com o ok, só as ações e decisões delas no tracker (passos 3 e 4 do **Depois** do
   `/reuniao`). Reunião sensível, com o ok: a página (`sensitive: true`), `raw/meet/` e o
   tracker com título neutro. Correção que a pessoa pedir numa página ingerida: `brain_edit`,
   relendo antes (`armadilhas.md`).
-- **Rascunho das sessões**, com o ok do lote: páginas e `wiki/index.md`, e a linha `sessoes`
-  do `wiki/log.md`, por `brain.md` → Rascunho das sessões; o tracker só com o ok de Chegou.
+- **Rascunho das sessões**, com o ok do lote: páginas e `wiki/index.md`; a linha `sessoes`
+  do `wiki/log.md` pela mesma regra da página do dia; por `brain.md` → Rascunho das sessões; o
+  tracker só com o ok de Chegou.
+- **`wiki/memory.md`**, se reescrita: com `autosave` `true`, direto, com o diff no fim do pacote;
+  sem ele, só com o ok.
 - **Decididas na janela**, com o ok: o desfecho em `## Decisões` da página que cita o
   `D-NNNN`, com data e quem decidiu.
 - **Tracker fora**: o aprovado vai para `## Para o tracker` do `wiki/daily/` do dia.
-- **`wiki/log.md`** (`brain_append`), sempre: `## [AAAA-MM-DD] bomdia | N reuniões, N
+- **`wiki/log.md`** (`brain_append`), junto da página do dia e pela mesma regra: `## [AAAA-MM-DD] bomdia | N reuniões, N
   vencidos, N novos itens | visto: company <sha7>`, com o head do Playbook lido no
   passo 7 de Coletar, mesmo sem novidade: é o marcador do pacote seguinte.
 - Pasta no disco: o backup do fim de `brain.md`. Pelo servidor, cada escrita já é um commit.

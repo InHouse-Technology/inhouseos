@@ -10,6 +10,12 @@ The assistant checks the source account and asks you to confirm the scope before
 
 The assistant separates useful context from requests, promises and decisions. Notes about people, projects, meetings and topics belong in your brain. Actions and pending decisions belong in the [tracker](tracker.md), so they can be followed under its visibility rules.
 
+## Notes only with your agreement
+
+During setup, the assistant tells you what it could note on its own: short session notes from your work conversations, the short summary of how you work and the pages the rituals write (meeting notes and their copy, your daily and weekly pages, your connector status page and the rituals' log lines). Then it asks whether you agree. If you agree, those notes are saved without asking each time, and the assistant says in one line what it noted. If you never answer, nothing is saved unless you say yes when the assistant asks first. If you say no, the assistant does not keep offering in your conversations: it notes something only when you ask, and the rituals still show what they would save and wait for your OK. If you did not answer during setup, the first daily brief after it asks once more; after that, no ritual asks again. Pages about people, projects and topics, and anything in the tracker, always wait for your OK.
+
+You can change your choice at any time. Ask: "Stop noting things on your own" or "You can note things on your own." The assistant records it with `brain_set_autosave`.
+
 ## Check and correct what is saved
 
 The assistant keeps sources with its notes. It marks uncertain statements and distinguishes deductions from facts. For topics and processes, the writing rules require two independent sources to confirm a claim. A single source remains marked for confirmation.

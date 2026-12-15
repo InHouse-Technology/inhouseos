@@ -1,19 +1,26 @@
-FROM python:3.12-slim AS builder
+FROM python:3.12-slim AS base
+
+# Keep both stages on the audited pip version, including rebuilds of older base images.
+RUN python -m pip install --no-cache-dir --upgrade pip==26.3.1
+
+FROM base AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
 
 WORKDIR /build
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE* NOTICE* ./
 COPY src ./src
 RUN python -m pip install --prefix=/install .
 
-FROM python:3.12-slim
+FROM base
 
 ARG GIT_COMMIT_SHA=unknown
+ARG IHO_SOURCE_URL=""
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    IHO_SOURCE_URL=${IHO_SOURCE_URL} \
     GIT_COMMIT_SHA=${GIT_COMMIT_SHA} \
     IHO_DATA_DIR=/data
 

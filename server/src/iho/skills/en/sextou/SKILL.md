@@ -1,7 +1,7 @@
 ---
 name: weekly
-description: Close out the week. Review of old items and the give-up rate, briefs opened, what got done (closed items, decisions, meetings, project updates), meetings with notes but no page, session drafts to organize, what slipped past the brief in chat, what is still open and what comes next week; save it in wiki/weekly/.
-when: the person says "weekly", "close the week", "week summary", "it's Friday", or types /weekly
+description: Close out the week. Review of old items and what was given up, briefs opened, what got done (closed items, decisions, meetings, project updates), meetings with notes but no page, session drafts to organize, what slipped past the brief in chat, what is still open and what comes next week; save it in wiki/weekly/ and review the short memory (wiki/memory.md).
+when: the person types /weekly, or asks to close out the week ("close the week", "week summary")
 aliases: close-the-week, weekly-review
 docs: brain.md, company.md, tracker.md, compass.md, projetos.md, armadilhas.md
 ---
@@ -11,6 +11,10 @@ docs: brain.md, company.md, tracker.md, compass.md, projetos.md, armadilhas.md
 Before reading people or content from connectors, follow the domain check and consent
 in `company.md`: show the workspace, compare it with {{account_domains}} and wait for approval.
 A different or unverifiable domain blocks reads and import offers.
+A source this ritual could not read (no connector in this session, or a domain that blocks it) is
+named in one short line at the top: “Not read today: Gmail”. No instruction to connect it and no
+link, and it is not repeated inside the sections; how to connect is answered when the person asks
+(`company.md`).
 
 The Playbook is not a place to search for sensitive matters (HR,
 pay, health, personal life, 1:1s or offboarding). Do not run these searches; follow the
@@ -21,7 +25,7 @@ run on any day: the week is the current one, from Monday (`SEG`) to today; next 
 the following Monday to Friday. Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`) and
 the Compass (`compass.md`). Before editing a brain file: `armadilhas.md`.
 
-Prepare as in `/morning` (`brain_status`, `CLAUDE.md`, login email). If
+Prepare as in `/goodmorning` (`brain_status`, `BRAIN.md`, login email). If
 `wiki/weekly/AAAA-Www.md` already exists for this week (ISO week), update that page instead of
 creating another, and say so in one line.
 
@@ -47,11 +51,11 @@ steps with `os_get_skill(name=...)` and follow only the part indicated.
      (`tracker_list_projects(status="active")`), the `update_status` and this week’s update
      (`tracker_list_project_updates(slug, since=SEG)`), following `projetos.md`.
 3. **Review of old items**: `tracker_review()`: the snapshot (`snapshot`), the items to review
-   (`to_review`: what they owe that is older than 30 days or expires within 14) and the rate
-   over the last 8 weeks (`weeks`, `total`). Leaders: also `tracker_review(scope="time")`, the
+   (`to_review`: what they owe that is older than 30 days or expires within 14) and what was
+   closed over the last 8 weeks (`weeks`, `total`). Leaders: also `tracker_review(scope="time")`, the
    aggregate of their tree; C-level and admins: `tracker_review(scope="empresa")`, the aggregate
-   and by area. A permission error on those two: the person does not lead; go on without
-   comment.
+   and by area. A permission error on those two: the person does not lead, and the team part
+   is not shown.
 4. **Still open**: `tracker_list_actions` with `requester` = me and with `waiting_on` = me
    (`status=open`), and `tracker_list_decisions(decider=<eu>, status=open)`. Separate what the
    person owes, what they wait for from others and what waits on a third party
@@ -71,7 +75,12 @@ steps with `os_get_skill(name=...)` and follow only the part indicated.
    drafts do not go here: they are in step 9.
 8. **Meetings with notes but no page**: since the previous Monday, using the **After, in a
    batch** criteria of `meeting` (`os_get_skill(name="meeting")`). Official notes source at
-   {{company}}: {{meeting_notes}}. Only the list and the notes here.
+   {{company}}: {{meeting_notes}}. Read only at this step.
+   Check each decision, dependency/blocker and action against the transcript before proposing
+   or saving anything. Read the passage, later mentions and recap. Record the final state with
+   its timestamp (decided, discussed only or superseded idea). Only verified, decided items
+   enter the queue or tracker. Ask about any unstated link to an OL, project or person.
+   If time or evidence is missing, say so and mark the page **unverified**.
 9. **Session drafts**: what is left to organize in `raw/sessoes/`, following `brain.md` →
    Session drafts: what `/wrap-up` did not organize this week, from any date.
 10. **Slipped past the brief**: since Monday (or since the last `sweep` line in `wiki/log.md`,
@@ -82,8 +91,13 @@ steps with `os_get_skill(name=...)` and follow only the part indicated.
      was done;
    - a request addressed to them, with or without a mention, that they did not answer.
    Drop what is already in the tracker, in `wiki/daily/` or in this week’s `wiki/weekly/`, and
-   apply the personal rules in `CLAUDE.md`. Classify as `sweep` does.
-11. **Personal agents**: only if `personal_agent_usage` is among your tools (Agents plan);
+   apply the person's ritual preferences in `BRAIN.md`. Classify as `sweep` does.
+11. **Company sections**: each item of `company_sections` from `os_get_skill`, in order, by the
+    rule in `company.md` → Running a section, with the week as the window. Read-only.
+12. **Short memory**: `wiki/memory.md`, the `## Fechamento` of each `wiki/daily/` of the week and
+    `wiki/overview.md`, if it exists (`brain.md` → Short memory).
+<!-- agents -->
+13. **Personal agents**: only if `personal_agent_usage` is among your tools (Agents plan);
    without it, skip this step and the Personal agents section, and do not mention the plan.
    - `personal_agent_usage(days=30)`: the agents that are theirs (`owner` equal to their email;
      an admin gets everyone's), with `track_record` per write tool and `routine_last_run_at`.
@@ -94,8 +108,7 @@ steps with `os_get_skill(name=...)` and follow only the part indicated.
      and without `personal_agent`, the same request 3 times or more: same verb and object, in
      the same system, solved with the same steps. Drop what a published agent already does
      (`personal_agent_list`) and a candidate they turned down in an earlier `wiki/weekly/`.
-12. **Company sections**: each item of `company_sections` from `os_get_skill`, in order, by the
-    rule in `company.md` → Running a section, with the week as the window. Read-only.
+<!-- /agents -->
 
 ## Present
 
@@ -119,15 +132,13 @@ Cited items carry a title). In this order:
      11/12"), and what the agent can do in this conversation becomes a lettered offer (`go
      ahead A`). The person still decides; the investigation only spares them from having to
      remember.
-   - **Rate**, one line: given up and expired over what was closed in 8 weeks (`total.rate` as
-     a %) and the trend from `weeks` ("rising", "steady", "falling"), with the numbers ("3 given
-     up and 2 expired out of 21 closed"). No closed item that counts: the line is omitted. A
-     high rate is a sign the person or the team is promising more than fits: say so once,
-     without a lecture, and only if the trend is rising.
-   - Leaders: one line with the team aggregate (`scope="time"`): snapshot and rate, no names,
+   - **Closings**, one line with the 8 weeks' numbers (`total`): "3 given up and 2 expired out
+     of 21 closed", and the trend from `weeks` ("rising", "steady", "falling"). No closed item:
+     the line is omitted. If given up and expired rise, say once, without a lecture, that they
+     may be promising more than fits. There is no score or percentage.
+   - Leaders: one line with the team aggregate (`scope="time"`): snapshot and closings, no names,
      no comparing people. C-level: the company's and one per area. Nobody else sees these numbers.
-2. **Daily brief**: "opened 5 of 5, closed 3". A day without a brief and without a reason: the
-   one-line question from `tracker.md` → Adoption.
+2. **Daily brief**: "opened 5 of 5, closed 3".
 3. **Done this week**: up to 8 lines, heaviest first (higher-weight project in the direction,
    decision before task). Group the small stuff.
 4. **Project updates**: one line per project the person owns: this week’s update status
@@ -152,7 +163,8 @@ Cited items carry a title). In this order:
    item with a link and the evidence ("no reply since 09-30"), and what goes to the tracker
    with a short title and `context`. One approval for the batch.
    Nothing slipped: one line.
-12. **Personal agents**: one line per agent of theirs, with its name and, over 30 days,
+<!-- agents -->
+    Right after it, **Personal agents**: one line per agent of theirs, with its name and, over 30 days,
     proposals, approved, rejected, applied and failures (`verify_failed` plus `error`). Then
     only what needs attention:
     - **A rejection or failure becomes a fix**: for each rejection or failure this week, what
@@ -168,24 +180,30 @@ Cited items carry a title). In this order:
     - **Agent candidates**: up to 2, one line each, with the request, who asks, how many times
       in 30 days and the IDs. Offer to create the agent with `/new-agent`, now or later.
     With no agent of theirs and no candidate, the section is left out.
-13. **Three priorities for Monday**: your proposal, in the order of the `/morning` queue
+<!-- /agents -->
+12. **Three priorities for Monday**: your proposal, in the order of the `/goodmorning` queue
     (`compass.md` → Criteria), counting what came in through **Slipped past the brief**. Not
     a commitment until the person says so.
+13. **Short memory**: the deep review of `wiki/memory.md`, more than the daily one. What went
+    off the agenda this week goes (a stalled project, a closed item, someone they stopped
+    talking to); what came back on 3 or more days of the wrap-ups and session drafts goes up (an
+    item still open, a person, a preference they repeated or corrected). The short diff,
+    following `brain.md` → Short memory: with `autosave` `true`, written and shown for the person
+    to adjust; otherwise in the approval with the rest.
 
 **Company sections** (`company_sections`) go right after this outline's `after_title` section
 (`topo`: right after the title, before the Review), with their `title` and the format of their
 Present; an empty one is omitted. A section's Queue goes into the Three priorities. **Hidden
-sections** (`hidden_sections`): one that applies today to the person is omitted without
-comment, with the collection that only serves it; the core (domain check, privacy, never
-sending, approval before writing, the `wiki/log.md` line) never hides. If
+sections** (`hidden_sections`): one that applies today to the person is left out, with the collection that only serves it; the core (domain check, privacy, never
+sending, approval before writing, the `wiki/log.md` line (written under `brain.md` → Automatic notes)) never hides. If
 `company_skill_warnings` came (admins only), one line in Brain health: how many were left out
 and the files.
 
 ## Write
 
 - `wiki/weekly/AAAA-Www.md`: the summary above, with frontmatter (`title: "Weekly — week of
-  DD/MM"`, `created`, `updated`, `tags: [weekly]`, `sources`, `visibility: private`). Write it
-  directly; it is derived.
+  DD/MM"`, `created`, `updated`, `tags: [weekly]`, `sources`, `visibility: private`). With `autosave`
+  `true`, write it directly; otherwise with the ok (`brain.md` → Automatic notes).
 - Tracker: only with approval, as in `/wrap-up` (close with evidence, suggestions and their
   outcomes, `tracker_post_project_update` for a confirmed update). No new action for Monday’s
   priorities.
@@ -200,16 +218,22 @@ and the files.
 - Session drafts: with approval, the **Session drafts** of `brain.md` (pages, `wiki/index.md`,
   approved tracker operations and the `sessoes` line in `wiki/log.md`), before saving the
   week’s page. The file in `raw/sessoes/` stays as it is.
-- Slipped past the brief: with approval, the **Write** step of `sweep`. Always save the line
+- Slipped past the brief: with approval, the **Write** step of `sweep`. The line
   `## [AAAA-MM-DD] sweep | semanal (sextou) desde DATA: N items, N new loops, N closed,
-  N decisions` in `wiki/log.md`, even with zero items: it opens the next sweep’s window.
+  N decisions` in `wiki/log.md`, even with zero items, follows `brain.md` → Automatic notes
+  like the week's page: it opens the next sweep’s window.
 - Lint: only with approval, item by item or as a batch, and the line `## [AAAA-MM-DD] lint |
   N findings, N fixed` in `wiki/log.md`.
+<!-- agents -->
 - Personal agents: a definition fix only with approval. Reread it with `personal_agent_get`,
   show the whole definition with the change and save it with `personal_agent_save`. Fix,
   autonomy and candidate become `tracker_create_suggestion` with `kind=other` and `rule`
   `agente:ajuste`, `agente:autonomia` or `agente:novo`. A candidate they turned down is written
   on the week's page, so it does not come back.
-- `wiki/log.md` (`brain_append`): `## [AAAA-MM-DD] sextou | briefs N/5, N closed, N decided,
+<!-- /agents -->
+- `wiki/memory.md`: the review's rewrite, with today's `updated`, after saving the week's
+  page, under `brain.md` → Automatic notes (`autosave` `true`: directly, with the diff;
+  otherwise with approval).
+- `wiki/log.md` (`brain_append`), with the week's page and under the same rule: `## [AAAA-MM-DD] sextou | briefs N/5, N closed, N decided,
   N open; review N items (N done, N new due date, N given up); next week: <the most important>`.
 - Folder on disk: the backup at the end of `brain.md`.

@@ -81,7 +81,9 @@ agente de mais ninguém enxerga.
 | `waiting_external`, `review_at` | espera de terceiro, fora do SLA |
 | `project` | slug |
 | `goal` | meta impactada (como no Compass). Sem ela, a ação de projeto herda a meta primária do projeto (`goal_inherited`); só preencha para trocar, ou na ação fora de projeto que move uma meta. `tracker_list_actions(goal=...)` lista por meta |
+<!-- agents -->
 | `personal_agent` | referência `<e-mail do dono>/<slug>`; o dono é `waiting_on_email` |
+<!-- /agents -->
 | `process` | o processo do Playbook a que a ação pertence: o slug da página em `wiki/processes/` (`compras`) e, quando dá para saber, o passo (`compras#2`, o número da lista de Passos). Preencha quando a ação é claramente uma etapa de um processo em uso: abrir a RC, homologar o fornecedor, aprovar o pagamento. Na dúvida, deixe vazio; nunca invente processo (o servidor recusa o que não existe e lista os que existem). `tracker_list_actions(process=...)` lista por processo, por passo ou `none` |
 
 Decisão (`tracker_create_decision`): `question` (uma linha, como o título da ação), `context`
@@ -121,29 +123,28 @@ Exemplos:
 - **Quem fez o `done`** (`executor`): mande sempre no `done`. `assisted` quando você produziu
   o entregável nesta conversa (o e-mail que saiu, a issue, o doc), mesmo que a pessoa tenha
   apertado enviar; `human` quando ela fez e você só achou ou registrou a evidência, como no
-  pacote e no sweep. Na dúvida, `human`. `agent` é do agente pessoal e o servidor grava
-  sozinho: não mande.
+  pacote e no sweep. Na dúvida, `human`.<!-- agents --> `agent` é do agente pessoal e o servidor grava
+  sozinho: não mande.<!-- /agents -->
 - **Desistida** (`wontfix`): para a pessoa, diga sempre **Desistida**, com o motivo ao lado.
   `reason` é obrigatório:
-  - `desistencia`: a pessoa não vai fazer. Evidência opcional. Conta na taxa de desistência,
-    com peso menor que a expiração.
+  - `desistencia`: a pessoa não vai fazer. Evidência opcional. Conta entre os itens desistidos.
   - `perdeu_sentido`: o contexto mudou ou foi resolvido de outro jeito. Exige evidência (uma
-    linha ou link), como o `done`. Fica fora da taxa: por isso, sem evidência, é `desistencia`.
+    linha ou link), como o `done`. Não conta como desistida: por isso, sem evidência, é `desistencia`.
   - `expirada`: só o sistema marca (abaixo). Não use.
-  `wontfix` antigo, sem motivo, fica fora da taxa.
+  `wontfix` antigo, sem motivo, não conta como desistida.
 - **Expiração**: ação aberta sem nenhum movimento há 45 dias fecha sozinha como Desistida
   (`expirada`), com o evento `expired`. Movimento é bump, nota, edição (título, sev, projeto,
-  prazo), reatribuição e reabertura; cobrança registrada (`nudged`) não conta. Nunca expira:
+  prazo), reatribuição e reabertura; cobrança registrada (`follow_up_sent`) não conta. Nunca expira:
   ação com `due_at` no futuro e espera de terceiro com `review_at` no futuro. Cada ação traz
   `expires_in` (dias até expirar; `null` quando isenta); o digest traz `expiring_soon`, as que
   a pessoa deve e expiram em até 15 dias. Diga "expira em N dias" e ofereça as três saídas:
   fechar com evidência (já foi), prazo novo (ainda vale) ou Desistida (desisto). Antes do
   aviso, o digest traz em `stale` as paradas há 14 a 29 dias, para a Faxina do `/bomdia`; a
   que teve sugestão com `rule` `faxina:*` nos últimos 7 dias fica de fora. Quem carrega
-  a expiração é `waiting_on`; a atribuída por outra pessoa e nunca assumida não pesa na taxa
-  dela (a saída dela é `not_mine`). Reabrir uma expirada é `tracker_reopen_action`.
+  a expiração é `waiting_on`; a atribuída por outra pessoa e nunca assumida não conta para ela
+  (a saída dela é `not_mine`). Reabrir uma expirada é `tracker_reopen_action`.
 - **Revisão** (`tracker_review`, no `/sextou`): retrato das abertas que a pessoa deve, os itens
-  com mais de 30 dias ou a expirar, e a taxa de desistência e expiração das últimas 8 semanas.
+  com mais de 30 dias ou a expirar, e quantas foram desistidas ou expiradas nas últimas 8 semanas (contagens, sem nota).
   A pessoa vê os dela; quem lidera, o agregado do time (`scope="time"`), sem itens nem número
   por pessoa; C-level, o da empresa e por área (`scope="empresa"`). Serve para destravar e
   calibrar o quanto se promete, nunca para ranquear ou cobrar.
@@ -164,10 +165,12 @@ Exemplos:
   Sob demanda: `tracker_list_actions(formerly=me)`; com `status=all`, inclui as fechadas.
   Os dois respeitam a visibilidade atual: ter participado não garante acesso.
 - **Projetos e updates**: criação, edição, cadência, rascunho e report seguem [projetos.md](projetos.md).
-- **Eventos**: `tracker_record_event` para `note`, `nudge_ignored` (3º bump sem resposta),
-  `digest_missed_reason`, `process_deviation` (processo ativo do Playbook não seguido, sem
-  julgamento) e `decision_kept_private` (quem decidiu não quis promover; sem conteúdo).
+- **Eventos**: `tracker_record_event` para `note`, `follow_up_sent` (cobrança enviada),
+  `follow_up_unanswered` (3º bump sem resposta), `process_step_changed` (o trabalho seguiu outro
+  caminho que o processo ativo do Playbook; sem julgamento) e `decision_not_shared` (quem decidiu
+  não quis promover; sem conteúdo).
 
+<!-- agents -->
 ## Agentes pessoais
 
 Só com as tools `personal_agent_*` (plano Agentes). Sem elas, ignore esta seção: não sugira agentes
@@ -211,6 +214,7 @@ nem preencha `personal_agent`, que o tracker recusa com `personal_agents_unavail
   na sessão dela, com o acesso dela, sob responsabilidade dela. Fica no Playbook em
   `personal-agents/<e-mail>/<slug>.md`, sem identidade própria; não é um agente registrado.
 
+<!-- /agents -->
 ## Visão do time
 
 Use para **ajudar a destravar, nunca para cobrar**. O digest da própria pessoa traz
@@ -227,8 +231,8 @@ Use para **ajudar a destravar, nunca para cobrar**. O digest da própria pessoa 
   `null` se não venceu. `unblocker` é quem deve, quem pode destravar.
 - **Espera de terceiro** vem separada em `external`, contada em `totals.external`;
   não entra nos itens travados nem nos totais de abertas, vencidas e faixas de idade.
-- **Pessoas**: `people` traz totais por pessoa em ordem alfabética. Mantenha essa ordem;
-  nunca ordene por volume, compare pessoas ou apresente como ranking.
+- **Pessoas**: pelo MCP, `people` vem vazio: não há total por pessoa, só os totais do time e
+  os itens. Nunca ordene por volume, compare pessoas ou apresente como ranking.
 - **Tela**: use o `url` da resposta, que preserva o escopo; a tela fica em `<tracker>/team`,
   no mesmo endereço base usado nos links dos itens.
 
@@ -241,7 +245,8 @@ confirmar atribuição) é `tracker_create_suggestion(kind, text, rule, entity_t
 `confirm_assignment`; `other` só se nenhum cabe. `rule`: o critério do Compass que motivou.
 Item do tracker leva sempre `entity_type` e `entity_id`: o desfecho de `nudge`, `close`,
 `confirm_assignment`, `external_review` e `decide` é inferido pelo que a pessoa fizer no item.
-Resposta na sessão: `tracker_suggestion_outcome(followed | deviated | ignored, note)`.
+Resposta na sessão: `tracker_suggestion_outcome(followed | deviated | ignored, note)`, o registro do
+agente sobre a própria sugestão (usada, usada com mudanças, não usada), não um julgamento da pessoa.
 **No máximo 10 sugestões por pacote**, pela ordem da fila; o resto aparece só como
 informação. Sugestão sem desfecho em 2 dias úteis expira sozinha: não pergunte pelas de dias
 anteriores.
@@ -253,17 +258,13 @@ semana: abrir o pacote nos dias úteis da semana menos 1 (4 de 5; 3 de 4 com fer
 e folga saem da conta e a meta cai junto. `digest.adoption.week` traz a semana até agora:
 `expected_days`, a meta (`target`), `opened_days`, `missed` (dias que já passaram sem pacote),
 `remaining_days`, `met` e `on_track` (ainda dá para bater). `last_week` traz a anterior.
-`rate` e o `missed` de fora são só histórico: não fale em porcentagem. Sem `enough_data`, não
+O `opened_days` e o `missed` de fora são só histórico, em contagens: não fale em porcentagem. Sem `enough_data`, não
 comente a semana.
 
 - **Semana**: no máximo 1 dia útil sem pacote. Leia de `adoption.week`; `tracker_adoption`
   traz o mesmo bloco para a própria pessoa e para o time.
-- **Dia sem pacote** sem motivo (`adoption.unexplained`): pergunte no topo do pacote, antes de Hoje
-  (`bomdia` → Processo do pacote), até ter resposta. Férias,
-  folga ou ausência: `tracker_add_absence`, a única coisa que tira o dia da conta. Qualquer
-  outra resposta: `tracker_record_event(entity_type=person, entity_id=<id>,
-  kind=digest_missed_reason, payload={"day": ..., "reason": ...})`, que fica registrada mas
-  não abona. Problema técnico (conector fora): diga o que fazer para não repetir.
+- **Dia sem pacote**: não pergunte o motivo. Férias, folga ou ausência que a própria pessoa
+  contar: `tracker_add_absence`, com o ok dela, a única coisa que tira o dia da conta.
 
 ## Sem tracker
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import model_validator
+from pydantic import HttpUrl, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from iho.sanitizer import SanitizerPolicy
@@ -29,6 +29,15 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path("/data")
     public_url: str = "http://localhost:8080"
+    source_url: HttpUrl | Literal[""] = ""
+
+    @field_validator("source_url")
+    @classmethod
+    def _public_source(cls, url: HttpUrl | Literal[""]) -> HttpUrl | Literal[""]:
+        if url and (url.scheme != "https" or url.username is not None or url.password is not None):
+            raise ValueError("IHO_SOURCE_URL must be an HTTPS URL without credentials")
+        return url
+
     host: str = "0.0.0.0"
     port: int = 8080
     log_level: str = "INFO"
@@ -84,6 +93,12 @@ class Settings(BaseSettings):
     # machines it manages; a self-hosted instance sets it by hand. Off: the tools are gone, the tracker
     # answers personal_agents_unavailable, writes there are refused and existing definitions stay as they are.
     personal_agents: bool = False
+
+    # InHouseCloud apps on the connector: the app-section skill (plan: iht, also needs iht sign-in), the
+    # company sections with `app:` and the text marked <!-- apps --> (iho.agent_text) in skills, docs, tool
+    # descriptions and the server instructions. Off by default: the connector does not serve app tools,
+    # so nothing the model reads may describe them. Turn on only where `<app>__<tool>` tools reach /mcp.
+    apps_in_connector: bool = False
 
     # EXPERIMENT (tracker_wait): a tool that holds the call until a tracker event reaches the caller or
     # max_seconds runs out, to measure how long a chat client keeps an MCP call open. Off by default;

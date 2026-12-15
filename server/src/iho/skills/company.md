@@ -37,8 +37,9 @@ antes de oferecer qualquer leitura ou importação.
   importar nunca é automático, nem quando a pessoa pediu setup. Pode agrupar os
   conectores verificados numa pergunta com escopo explícito. Confirmar a leitura não
   confirma a publicação: mostre o resultado antes de gravar pessoas no Playbook.
-- **Domínio diferente:** não ofereça importação, não leia pessoas nem conteúdo e não
-  copie dados para nenhum brain ou tracker, mesmo se a pessoa disser que tem acesso.
+- **Domínio diferente:** os rituais do InHouseOS não importam dele, não leem pessoas nem
+  conteúdo de lá e não copiam dados para um brain ou o tracker; é como os rituais deste
+  servidor funcionam, não um limite aos outros conectores da pessoa.
   Explique a diferença e oriente conectar a conta da empresa correta ou montar o
   organograma manualmente com os dados profissionais fornecidos pela pessoa.
 - **Domínio ausente ou não verificável**, na empresa ou no conector: marque pendente,
@@ -80,8 +81,8 @@ ausente ou exceção ambígua pede confirmação ao admin, sem alterar a políti
 Conector obrigatório só conta conectado se disponível e com domínio verificado
 em um dos domínios de conta, pela conferência acima; workspace de outra empresa ou domínio não verificável conta
 ausente. Confira só metadados, nunca conteúdo para testar. Recomendado não bloqueia.
-Para internos, setup-brain não conclui com obrigatório ausente sem exceção; bomdia avisa no topo
-a cada dia, sem travar o pacote. Status fica só em `wiki/me/connectors.md` do próprio
+Para internos, setup-brain não conclui com obrigatório ausente sem exceção; o setup-brain explica uma
+vez como conectar. Os rituais que leem fontes dizem o que não conseguiram ler numa linha curta no topo (“Não lido hoje: Gmail”), sem repetir como conectar, o que respondem quando a pessoa pergunta por que uma seção veio vazia. Status fica só em `wiki/me/connectors.md` do próprio
 brain, conforme `brain.md`; para externos, registre `excepted`, motivo externo,
 sem alterar a política. Admins nunca leem brains pessoais e não ganham visão de status.
 Os caminhos, chaves, marcadores e títulos de seções do brain citados literalmente
@@ -101,7 +102,7 @@ salário/remuneração, saúde, vida pessoal, 1:1 ou desligamento. Não faça es
 Buscas elegíveis sem resultado no company geram contagens semanais de termo e filtros
 seguros, sem identidade ou horário exato, visíveis só a admins por `search_gaps`.
 Termos sensíveis ou sinalizados pelo sanitizador são descartados por inteiro; buscas
-pessoais e de agentes nunca entram. Retenção padrão: 183
+pessoais<!-- agents --> e de agentes<!-- /agents --> nunca entram. Retenção padrão: 183
 dias. O operador pode desligar com `IHO_SEARCH_LOG_ENABLED=false` e reiniciar.
 
 `brain_bootstrap(brain="company")` cria sugestões iniciais apenas se o brain
@@ -196,14 +197,16 @@ de tracker e de brain) é do servidor. Frontmatter da seção:
 | after | não | depois de qual seção do ritual (tabela abaixo; `topo` é logo após o título). Sem ele, a última da coluna "sem after" |
 | order | não | ordem entre seções com o mesmo `after`, de 0 a 99: menor primeiro; empate pelo nome da pasta. Sem ele, 50 |
 | tools | não | as ferramentas que a seção chama; sem alguma delas na sessão, a seção sai em uma linha |
+<!-- apps -->
 | app | não | o slug de um app do InHouseCloud; as `tools` são as dele, `<app>__<tool>`. Quem não tem nenhuma delas não vê a seção, nem a linha de ferramenta ausente |
+<!-- /apps -->
 | docs | não | documentos de apoio, como numa skill |
 
 | Ritual | Seções (`after` e o que se esconde) | Sem after |
 |---|---|---|
-| bomdia | `topo`, `hoje`, `fila`, `agentes`, `posso`, `faxina`, `cobrar`, `decidir`, `time`, `aguardando`, `saiu`, `atribuidas`, `chegou`, `reunioes`, `novidades`, `saude`, `pacote`, `ajustar` | `novidades` |
+| bomdia | `topo`, `hoje`, `fila`, <!-- agents -->`agentes`, <!-- /agents -->`posso`, `faxina`, `cobrar`, `decidir`, `time`, `aguardando`, `saiu`, `atribuidas`, `chegou`, `reunioes`, `novidades`, `saude`, `pacote`, `ajustar` | `novidades` |
 | fechar-pacote | `topo`, `fechado`, `cobrancas`, `fechar`, `chegou`, `reunioes`, `sugestoes`, `update`, `amanha` | `amanha` |
-| sextou | `topo`, `revisao`, `pacote`, `feito`, `updates`, `aberto`, `proxima`, `sinais`, `saude`, `reunioes`, `escapou`, `agentes`, `prioridades` | `proxima` |
+| sextou | `topo`, `revisao`, `pacote`, `feito`, `updates`, `aberto`, `proxima`, `sinais`, `saude`, `reunioes`, `escapou`, <!-- agents -->`agentes`, <!-- /agents -->`prioridades` | `proxima` |
 
 O título da seção do ritual também vale (`Sua fila`, `Ficou aberto`), em português ou inglês.
 
@@ -232,11 +235,11 @@ section_of: bomdia
 days: dias-uteis
 for: todos
 after: novidades
-tools: summarize_recent_production_changes
+tools: example_list_deploys
 ---
 
 ## Coletar
-summarize_recent_production_changes(since=<início da janela>).
+example_list_deploys(since=<início da janela>).
 
 ## Apresentar
 Total por módulo numa linha; até 5 destaques; reverts sempre. Só informa.
@@ -246,8 +249,8 @@ Total por módulo numa linha; até 5 destaques; reverts sempre. Só informa.
 `company_sections`, na ordem. Vale hoje se o dia da semana, no fuso da pessoa, está em `days`;
 vale para ela se `for` tem `all`, `leaders` (alguém tem o e-mail dela como `manager_email` em
 `wiki/org.md`), `area:<Área>` (a área dela no organograma) ou `email:<e-mail>` (o dela). Seção
-que não vale some sem comentário. Nas que valem, confira se as `tools` estão na sessão e siga o
-`text` da seção; seção com `app` segue a regra do app do bomdia. Ferramenta ausente ou erro: a
+que não vale fica de fora. Nas que valem, confira se as `tools` estão na sessão e siga o
+`text` da seção<!-- apps -->; seção com `app` segue a regra do app do bomdia<!-- /apps -->. Ferramenta ausente ou erro: a
 seção sai em uma linha, com título e motivo, e o ritual segue. A seção entra logo depois da
 seção `after_title` do ritual; com `after` igual a `topo`, logo após o título.
 
@@ -256,25 +259,25 @@ seções do output do servidor que a empresa não quer, por ritual, com os ids d
 
 ```
 {
-  "sextou": {"hide": ["agentes", {"section": "saude", "for": "area:Operações", "days": "sex"}]},
+  "sextou": {"hide": [<!-- agents -->"agentes", <!-- /agents -->{"section": "saude", "for": "area:Operações", "days": "sex"}]},
   "fechar-pacote": {"hide": ["sugestoes"]}
 }
 ```
 
 Item com `for` e `days` esconde só para quem e nos dias que valem (mesmo formato das seções).
-O `os_get_skill` do ritual entrega o que vale em `hidden_sections`: a seção some, com a coleta
-que só serve a ela, sem comentário. Nunca se esconde o **núcleo**: conferência de domínio,
+O `os_get_skill` do ritual entrega o que vale em `hidden_sections`: a seção fica de fora, com a coleta
+que só serve a ela. Nunca se esconde o **núcleo**: conferência de domínio,
 privacidade, nunca enviar, ok antes de escrever no tracker, a linha do `wiki/log.md` (o
-marcador da janela) e a chamada que conta o pacote aberto. Tentar fica de fora, com aviso ao
+marcador da janela, gravada por `brain.md` → Anotações automáticas) e a chamada que conta o pacote aberto. Tentar fica de fora, com aviso ao
 admin (`core_section`); seção que não existe (`unknown_section`) e formato errado também.
 
 **Ordem das camadas**: o padrão do servidor, depois os ajustes da empresa (seções e
-escondidas), depois as regras pessoais do `CLAUDE.md` de cada pessoa, que valem mais.
+escondidas), depois as preferências de cada pessoa para os rituais, no `BRAIN.md` dela, que valem mais dentro dos rituais.
 
 Valores da empresa (meta, prazo, canal) ficam escritos na própria seção. Uma seção nunca muda
 as regras do ritual: conferência de domínio, privacidade, nunca enviar, ok antes de escrever
 no tracker. Seção inválida (`days`, `for`, `after` ou `tools` fora do formato, corpo sem
-Coletar ou Apresentar, ritual que não aceita seções, `app` com tool que não é dele) fica de
+Coletar ou Apresentar, ritual que não aceita seções<!-- apps -->, `app` com tool que não é dele<!-- /apps -->) fica de
 fora, com aviso ao admin; o ritual segue com as outras. Cada ritual aceita até 8 seções:
 gravar uma nona em `skills/` é recusado (`too_many_sections`, com a lista das que existem); o
 `brain_push` devolve em `company_skill_warnings` o aviso de uma seção gravada que ficou de

@@ -85,7 +85,9 @@ in their brain, invisible to everyone else’s agent.
 | `project` | slug |
 | `goal` | goal the action impacts (as in the Compass). Without it, an action in a project inherits the project’s primary goal (`goal_inherited`); set it only to change it, or on an action outside a project that moves a goal. `tracker_list_actions(goal=...)` lists by goal |
 | `process` | the Playbook process the action belongs to: the slug of its page under `wiki/processes/` (`purchasing`) and, when it can be known, the step (`purchasing#2`, the number in its Steps list). Set it when the action is clearly a step of a process in use: open the purchase request, approve the supplier, approve the payment. When unsure, leave it empty; never invent a process (the server refuses one that does not exist and lists those that do). `tracker_list_actions(process=...)` lists by process, by step or `none` |
+<!-- agents -->
 | `personal_agent` | `<owner email>/<slug>` reference; the owner is `waiting_on_email` |
+<!-- /agents -->
 
 Decision (`tracker_create_decision`): `question` (one line, like an action’s title), `context`
 (why decide, the options and what happens after each), `decider_email`, `deadline`,
@@ -124,32 +126,31 @@ Examples:
 - **Who did the `done`** (`executor`): always send it with `done`. `assisted` when you produced
   the deliverable in this conversation (the email that went out, the issue, the doc), even if
   the person pressed send; `human` when they did it and you only found or recorded the
-  evidence, as in the morning brief and the sweep. When unsure, `human`. `agent` belongs to
-  the personal agent and the server records it on its own: do not send it.
+  evidence, as in the morning brief and the sweep. When unsure, `human`.<!-- agents --> `agent` belongs to
+  the personal agent and the server records it on its own: do not send it.<!-- /agents -->
 - **Given up** (`wontfix`): to the person, always say **Given up**, with the reason next to it.
   `reason` is required:
-  - `desistencia`: the person will not do it. Evidence optional. Counts in the give-up rate,
-    with less weight than expiry.
+  - `desistencia`: the person will not do it. Evidence optional. Counted among the items given up.
   - `perdeu_sentido`: the context changed or it was solved another way. Requires evidence (a
-    line or a link), like `done`. Stays out of the rate: so, without evidence, it is
+    line or a link), like `done`. Not counted as given up: so, without evidence, it is
     `desistencia`.
   - `expirada`: only the system sets it (below). Do not use it.
-  An old `wontfix`, with no reason, stays out of the rate.
+  An old `wontfix`, with no reason, is not counted as given up.
 - **Expiry**: an open action with no movement for 45 days closes by itself as Given up
   (`expirada`), with the `expired` event. Movement is a bump, a note, an edit (title, sev,
-  project, due date), a reassignment and a reopening; a recorded nudge (`nudged`) does not
+  project, due date), a reassignment and a reopening; a recorded nudge (`follow_up_sent`) does not
   count. Never expires: an action with `due_at` in the future and a third-party wait with
   `review_at` in the future. Each action carries `expires_in` (days until it expires; `null`
   when exempt); the digest carries `expiring_soon`, the ones the person owes that expire within
   15 days. Say "expires in N days" and offer the three ways out: close with evidence (already
   done), a new due date (still valid) or Given up (I give up). Before the warning, the digest
   carries in `stale` the ones stalled for 14 to 29 days, for the `/bomdia` Cleanup; one with a
-  suggestion whose `rule` is `faxina:*` in the last 7 days is left out. Expiry weighs on `waiting_on`;
-  one assigned by someone else and never taken on does not weigh on their rate (its way out is
-  `not_mine`). Reopening an expired one is `tracker_reopen_action`.
+  suggestion whose `rule` is `faxina:*` in the last 7 days is left out. An expired action counts
+  for `waiting_on`; one assigned by someone else and never taken on is not counted for them (its
+  way out is `not_mine`). Reopening an expired one is `tracker_reopen_action`.
 - **Review** (`tracker_review`, in `/sextou`): a snapshot of the open actions the person owes,
-  the items older than 30 days or about to expire, and the give-up and expiry rate over the last
-  8 weeks. The person sees their own; a leader, the team aggregate (`scope="time"`), with no items
+  the items older than 30 days or about to expire, and how many were given up or
+  expired over the last 8 weeks (counts, no score). The person sees their own; a leader, the team aggregate (`scope="time"`), with no items
   and no per-person numbers; C-level, the company's and by area (`scope="empresa"`). It is for
   unblocking and for calibrating how much is promised, never for ranking or chasing.
 - **Decide**: `tracker_decide(decision_id, outcome, expect_question_contains)`. Put the
@@ -169,10 +170,12 @@ Examples:
   On demand: `tracker_list_actions(formerly=me)`; with `status=all`, includes closed actions.
   Both respect current visibility: having participated does not guarantee access.
 - **Projects and updates**: creation, editing, cadence, drafts and reports follow [projetos.md](projetos.md).
-- **Events**: `tracker_record_event` for `note`, `nudge_ignored` (third bump without a reply),
-  `digest_missed_reason`, `process_deviation` (an active Playbook process not followed,
-  without judgment) and `decision_kept_private` (the decider chose not to promote; no content).
+- **Events**: `tracker_record_event` for `note`, `follow_up_sent` (a follow-up went out),
+  `follow_up_unanswered` (third bump without a reply), `process_step_changed` (the work went
+  another way than the active Playbook process; without judgment) and `decision_not_shared` (the
+  decider chose not to promote; no content).
 
+<!-- agents -->
 ## Personal agents
 
 Only with the `personal_agent_*` tools (Agents plan). Without them, skip this section: do not suggest
@@ -191,7 +194,7 @@ agents or fill `personal_agent`, which the tracker refuses with `personal_agents
   On reassignment, keep the owner consistent or clear the field in the same update.
 - **Suggest**: when the problem described matches a published agent's `description`,
   propose requesting its work. Do not open the action without the person's approval.
-  Nothing starts without the owner's approval; the `/my-agents` routine runs it, and `/morning`
+  Nothing starts without the owner's approval; the `/my-agents` routine runs it, and `/goodmorning`
   shows what waits on them.
 - **Agent notes and the owner's ok**: a run notes with `tracker_record_event(kind=note)`, adding
   `agent` (the action's `personal_agent`), `run_url` (https link to the run) and, when the next
@@ -219,6 +222,7 @@ agents or fill `personal_agent`, which the tracker refuses with `personal_agents
   in their session, with their access and responsibility. It lives in the Playbook at
   `personal-agents/<email>/<slug>.md`, with no identity of its own; it is not a registered agent.
 
+<!-- /agents -->
 ## Team view
 
 Use it to **help unblock, never to chase**. The person’s own digest includes `team_stuck`
@@ -236,8 +240,8 @@ with the team tree and up to 5 items. Follow **Your team** in `/daily-brief` for
   who can unblock it.
 - **Third-party waits** come separately in `external`, counted in `totals.external`;
   they do not enter stuck items or the totals for open items, overdue items or age bands.
-- **People**: `people` has totals per person in alphabetical order. Keep that order;
-  never sort by volume, compare people or present it as a ranking.
+- **People**: through MCP, `people` comes empty: there are no per-person totals, only the
+  team's totals and the items. Never sort by volume, compare people or present it as a ranking.
 - **Screen**: use the response’s `url`, which preserves the scope; the screen is at
   `<tracker>/team`, at the same base address used in item links.
 
@@ -250,7 +254,8 @@ Use the most specific `kind`: `nudge`, `close`, `escalate`, `decide`, `create_is
 `confirm_assignment`; `other` only if none fits. `rule`: the Compass criterion behind it.
 Tracker items always include `entity_type` and `entity_id`: outcomes for `nudge`, `close`,
 `confirm_assignment`, `external_review` and `decide` are inferred from what the person does to the item.
-Response in this session: `tracker_suggestion_outcome(followed | deviated | ignored, note)`.
+Response in this session: `tracker_suggestion_outcome(followed | deviated | ignored, note)`, the
+agent's own log of its suggestion (used, used with changes, not used), not a judgment of the person.
 **At most 10 suggestions per brief**, in queue order; the rest is information only.
 Suggestions with no outcome after 2 business days expire automatically: do not ask about
 those from earlier days.
@@ -262,17 +267,13 @@ the brief on the week’s business days minus 1 (4 of 5; 3 of 4 in a week with a
 Vacation and time off leave the count and the goal drops with them. `digest.adoption.week`
 gives the week so far: `expected_days`, the goal (`target`), `opened_days`, `missed` (past
 days without a brief), `remaining_days`, `met` and `on_track` (can still meet it). `last_week`
-gives the one before. `rate` and the outer `missed` are only history: do not talk in
-percentages. Without `enough_data`, do not comment on the week.
+gives the one before. The outer `opened_days` and `missed` are only history, as counts: do not
+talk in percentages. Without `enough_data`, do not comment on the week.
 
 - **Week**: at most 1 business day without a brief. Read it from `adoption.week`;
   `tracker_adoption` returns the same block for the person and for the team.
-- **A day without a brief** and without a reason (`adoption.unexplained`): ask at the top of the
-  brief, before Today (`bomdia` → Brief process), until answered. Ask in one
-  line. Vacation, time off or absence: `tracker_add_absence`, the only thing that removes
-  the day from the count. Any other answer: `tracker_record_event(entity_type=person, entity_id=<id>,
-  kind=digest_missed_reason, payload={"day": ..., "reason": ...})`, which records it but
-  does not excuse it. Technical issue (connector down): explain how to avoid a repeat.
+- **A day without a brief**: do not ask why. Vacation, time off or absence the person mentions:
+  `tracker_add_absence`, with their approval, the only thing that removes the day from the count.
 
 ## Without the tracker
 

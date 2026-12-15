@@ -27,7 +27,7 @@ def web(tmp_path):
         auth_mode="standalone", oidc_provider="google", oidc_issuer=IDP,
         oidc_client_id="upstream-client", oidc_client_secret="upstream-secret",
         allowed_domains="example.com", allowed_emails="guest@outside.org",
-        company_name="Acme", tracker_web=True, personal_agents=True,
+        company_name="Acme", tracker_web=True, personal_agents=True, source_url="https://example.org/src.zip",
     )
     settings.data_dir.mkdir(parents=True)
     provider = OAuthProvider(settings, settings.db_path,
@@ -138,6 +138,7 @@ def test_browser_login_then_screens_and_api(web):
     assert "default-src 'self'" in page.headers["content-security-policy"]
     board = httpx.get(f"{base}/", cookies=jar)
     assert board.status_code == 200 and 'data-page="board"' in board.text
+    assert 'href="https://example.org/src.zip">Código-fonte (AGPL v3)</a>' in board.text
     for path in ("/p", "/p/algum-projeto", "/team", "/usage", "/d/7"):
         assert httpx.get(f"{base}{path}", cookies=jar).status_code == 200, path
     js = httpx.get(f"{base}/ui/board.js", cookies=jar)

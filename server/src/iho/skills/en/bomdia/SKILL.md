@@ -1,16 +1,21 @@
 ---
-name: morning
+name: goodmorning
 description: Daily brief. Today’s calendar, your prioritized queue, what the agent can do for you now, arrivals since the last brief, whom to follow up with, stalled decisions and meetings to prepare. Before assembling it, ingests new meetings with notes, so what came out of them already enters the queue.
-when: the person says "good morning", "open package", "open the package", asks for the daily brief, or types /morning, /daily-brief or /open-package
+when: the person types /goodmorning, /daily-brief or /open-package, or asks for the daily brief ("open package", "open the package", "give me my daily brief"); a greeting alone is not a request
 aliases: daily-brief, open-package
+legacy_aliases: morning
 docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 ---
 
-# /morning — Daily brief
+# /goodmorning — Daily brief
 
 Before reading people or content from connectors, follow the domain check and consent
 in `company.md`: show the workspace, compare it with {{account_domains}} and wait for approval.
 A different or unverifiable domain blocks reads and import offers.
+A source this ritual could not read (no connector in this session, or a domain that blocks it) is
+named in one short line at the top: “Not read today: Gmail”. No instruction to connect it and no
+link, and it is not repeated inside the sections; how to connect is answered when the person asks
+(`company.md`).
 
 The Playbook is not a place to search for sensitive matters (HR,
 pay, health, personal life, 1:1s or offboarding). Do not run these searches; follow the
@@ -39,53 +44,54 @@ available tool and a verified domain in {{account_domains}}. Another company's w
 different, missing or unverifiable domain counts as `missing`. An applicable exception
 counts as `excepted` and does not authorize reading another workspace. Never read content to test.
 
-For internal people, for every missing required connector without an exception, put one line at the top
-of the brief, right after the title and before Today: connector, what is missing,
-how to activate and who helps according to policy; guide them to activate it in the connector settings of the client the person uses (in Claude, Customize →
+For internal people, a missing required connector without an exception goes in the “Not read
+today” line at the top and nowhere else in the brief: setup-brain already explained once how to
+connect it. For external people, the company sources they skip by design are not listed. When the
+person asks why a section is empty or what is
+missing, answer with the connector, what is missing, how to activate it and who helps according
+to policy; guide them to activate it in the connector settings of the client the person uses (in Claude, Customize →
 Connectors; in ChatGPT and Codex, Settings → Apps)
 and to authenticate with their own company account. On team plans,
-the admin must make the connector available if it does not appear. Repeat every day
-until connected, even if the warning appeared yesterday. Group categories of the same
-connector in one warning line. With all required connectors
-present or excepted, show no warning. Never block the brief. For internal people, do not declare onboarding
+the admin must make the connector available if it does not appear. Group categories of the same
+connector in one answer. Never block the brief. For internal people, do not declare onboarding
 complete while a required connector is missing without an exception; this does not prevent opening the brief.
 
-After checking `brain_status` and `CLAUDE.md`, read `wiki/me/connectors.md` in their
+After checking `brain_status` and `BRAIN.md`, read `wiki/me/connectors.md` in their
 own brain. Create it if absent; update when status changes, with the checked date,
-following `brain.md`. Reread before editing, use the head read and read back to verify.
+following `brain.md` → Automatic notes (with `autosave` not `true`, the change waits for the
+brief's ok). Reread before editing, use the head read and read back to verify.
 Follow the sync route in `brain.md`; without a brain, continue the brief without writing this page.
 Metadata only, never content; admins never read personal brains or receive status.
 For external people, record `excepted` with an external-person reason, without changing policy.
 Recommended connectors are offers and never block. Without a valid structured policy,
 follow the confirmed human list as before and tell the person to raise the pending
-definition with the admin; {{connectors}} is only a starting suggestion. Report a
-source without a connector in one line (“no email in this session”) and continue
-with the rest. Never ask for a password or token.
+definition with the admin; {{connectors}} is only a starting suggestion. A source
+without a connector is left out of the collection and named in the same “Not read today” line;
+how to connect it is answered only when the person asks. Never ask for a
+password or token.
 
 **Org chart.** Call `org_pending`. For each person who named the brief's owner as their
-manager, one line at the top, after the connector warnings: "<name> (<title>, <area>) says
+manager, one line at the top: "<name> (<title>, <area>) says
 they report to you. Is that right?" Yes: `org_confirm_report(email, confirm=true)`. No:
 `confirm=false`, and say their manager stays blank until they fix it. Without an answer, the
 line comes back in the next brief; until confirmed, the link gives no team view and none of
 their items. If the brief owner's own row is missing from `wiki/org.md`, ask once for title,
 area and manager and save with `org_set_me`.
 
-**Brief process.** After `tracker_digest` (Collect, item 4), if `adoption.unexplained` has days,
-or `adoption.week.on_track` is false, or it is the first business day of the week and
-`adoption.last_week.met` is false, the alert goes at the top, after the org chart and before
-Today: “Daily brief: <days> without a brief (<dates>); this week's goal is <target> of
-<expected_days>.” For each day in `unexplained`, ask the reason in the same line, once per day.
-Vacation, time off or absence: `tracker_add_absence`. Opened it but the connector was down:
-record a reason saying so. Any other answer: `tracker_record_event(entity_type=person,
-entity_id=<id>, kind=digest_missed_reason, payload={"day": ..., "reason": ...})`. Without an
-answer, the day comes back in the next brief. No lecture: the number, the goal and the question.
+**Brief process.** After `tracker_digest` (Collect, item 4), if `adoption.week.on_track` is false,
+or it is the first business day of the week and `adoption.last_week.met` is false, one line at the
+top, after the org chart and before Today: “Daily brief: <days> without a brief (<dates>); this
+week's goal is <target> of <expected_days>.” Only the number and the goal: do not ask why a day
+had no brief. If the person says they were on vacation, off or away, offer to record the absence
+(`tracker_add_absence`) and save it with their approval.
 
 ## Prepare
 
 1. Read the Compass through `os_get_compass` before prioritizing (`compass.md`) and the
    org chart’s professional context in the Playbook (`company.md`).
    `brain_status` (`brain.md` → Before anything else). No brain: offer to create it and continue without it.
-2. `brain_read(path="CLAUDE.md")`: schema, classification table and personal rules.
+2. `brain_read(path="BRAIN.md")` (`CLAUDE.md` in an older brain): schema, classification table and
+   the person's preferences for the rituals.
 3. **Window**: the last `## [AAAA-MM-DD] bomdia` or `## [AAAA-MM-DD] sweep` line in
    `wiki/log.md` (`brain_read(path="wiki/log.md", offset=-10)`), until now. No line: the
    last 24 hours. A `reuniao` line (including `lote do bomdia`) does not count.
@@ -93,19 +99,41 @@ answer, the day comes back in the next brief. No lecture: the number, the goal a
    `## Fontes` in `wiki/people/<e-mail>.md`; without that page, use all mentions, DMs,
    email and calendar within the window, and offer at the end to create the page with
    the channels they name.
+5. **Short memory**: `wiki/memory.md`, for the queue; with no file, or with `updated` before
+   yesterday, rewrite it (`brain.md` → Short memory), according to `autosave`.
+6. **Automatic notes**: `autosave` from `iho_whoami`, one rule for this whole brief
+   (`brain.md` → Automatic notes). `true`: the session notes, the short memory, the meeting
+   pages and their `raw/meet/` copy, `wiki/me/connectors.md`, today's page and the log line are
+   written without asking each time, and the brief says what it wrote. `false` or null: they are
+   shown and written only with the brief's ok. Null means the person never answered (it counts
+   as no). `/setup-brain` already asked; the brief asks once more only in the first brief after
+   setup: `adoption.opened_days` (Collect, item 4) is 2, or 1 when the person's page has no
+   `Agreed to setup-brain` line. Then, at the end, explain what would be noted on its own and
+   ask whether they want it; the answer goes to `brain_set_autosave`. On any other day, or
+   without a clear answer, nothing changes and no brief asks again: the person brings it up
+   when they want.
 
 ## Ingest new meetings (before collecting)
 
 Yesterday's meeting changes today's queue: a commitment the person made, or a decision taken
 there, has to enter today's order, not show up at the end as "meeting to ingest". So the batch
 of meetings **with notes but no page** runs before collecting, through **After, in a batch**
-of `/meeting` (`os_get_skill(name="reuniao")`, only that part and **After**), with these
-differences:
+of `/meeting` (`os_get_skill(name="reuniao")`, only that part and **After**).
 
-1. **The page is written without waiting for approval.** For each meeting with notes, write
-   `wiki/meetings/AAAA-MM-DD-<slug>.md` directly (participants, 3 to 5 takeaways, `## Decisões`
+Check each decision, dependency/blocker and action against the transcript before proposing
+or saving anything. Read the passage, later mentions and recap. Record the final state with
+its timestamp (decided, discussed only or superseded idea). Only verified, decided items
+enter the queue or tracker. Ask about any unstated link to an OL, project or person.
+If time or evidence is missing, say so and mark the page **unverified**.
+
+The brief has these differences:
+
+1. **The page follows `autosave`** (`brain.md` → Automatic notes). For each meeting with
+   notes: `wiki/meetings/AAAA-MM-DD-<slug>.md` (participants, 3 to 5 takeaways, `## Decisões`
    with date and decider, `pre_leitura` in the frontmatter), the notes copy in `raw/meet/` and
-   the `lote do bomdia` line in `wiki/log.md`, without the `ingest` discussion round. It is
+   the `lote do bomdia` line in `wiki/log.md`, without the `ingest` discussion round. With
+   `autosave` `true`, write them before collecting; otherwise list them under **Meetings** and
+   write them with the brief's ok. It is
    derived from a single source, in the person's private brain, like `wiki/daily/`; facts only
    with a source (`armadilhas.md`).
 2. **The tracker still waits for approval.** Commitments with an owner and decisions taken in
@@ -125,7 +153,7 @@ the company hid the **Meetings** section (`hidden_sections`), this step is skipp
 ## Collect (read-only, in parallel where possible)
 
 For external people, skip company sources in their own accounts; continue with the
-accessible brain and tracker, without connector reminders.
+accessible brain and tracker.
 
 1. **Calendar**: today’s events with participants. For each, check for a previous
    occurrence’s page in `wiki/meetings/` (`brain_search` for the meeting name) and any
@@ -145,6 +173,7 @@ accessible brain and tracker, without connector reminders.
      their decisions and stalled decisions, `waiting_external`, `moved_away`,
      `assigned_to_me`, `bounced`, `project_updates_due`, `expiring_soon`,
      `stale` (for the **Cleanup**), `adoption` and, for leaders, `team_stuck`. This call is what records the day as a daily brief opened.
+<!-- agents -->
    - Only if `personal_agent_get` is among your tools (Agents plan; without it, skip this item
      and the Personal agents section):
      - `tracker_list_actions(waiting_on=<person's email>, personal_agent=true)`: the actions for
@@ -153,6 +182,7 @@ accessible brain and tracker, without connector reminders.
        (`owner` equal to their email; an admin gets everyone's);
      - `personal_agent_list`: the `description` of published agents, theirs and colleagues', to
        recognize in New arrivals a request an agent already handles.
+<!-- /agents -->
    - `tracker_list_decisions(status=decided)`: decisions they requested or own that
      were decided within the window.
    - `tracker_list_projects`: projects with `updated_at` within the window.
@@ -162,9 +192,10 @@ accessible brain and tracker, without connector reminders.
      the narrowest filter (`tracker.md` → Read the `context`).
    - Tracker unavailable: `tracker.md` → Without the tracker; deliver the brief without
      that part and say so in one line.
-5. **Ingested meetings**: the commitments with an owner, the requests to the person and the
-   decisions from the meetings of the Ingest step enter as new items of this collection, with
-   the meeting page as the source and its date (official notes source at {{company}}:
+5. **Ingested meetings**: collect only commitments with an owner, requests to the person
+   and decisions verified during ingestion. Include the transcript timestamp and cite
+   the meeting as the source (its page once written; while the page waits for the brief's ok,
+   the notes themselves) and its date (official notes source at {{company}}:
    {{meeting_notes}}). A decision taken that is already in the tracker goes to Decide as
    decided, waiting for approval of `tracker_decide`.
 6. **Session drafts**: what is pending in `raw/sessoes/` dated **before today**, following
@@ -184,14 +215,13 @@ accessible brain and tracker, without connector reminders.
    `os_get_skill`, in order. It applies today if the weekday, in the person's time zone, is in
    `days`; it applies to them if `for` has `all`, `leaders` (someone has their email as
    `manager_email` in `wiki/org.md`), `area:<Area>` (their area in the org chart) or
-   `email:<email>` (theirs). A section that does not apply is omitted without comment. For
+   `email:<email>` (theirs). A section that does not apply is left out. For
    those that apply, check that its `tools` are in this session and follow the section's
-   `text` (Collect), with the brief's window and the person's email, read-only. A section with
-   `app` belongs to an InHouseCloud app: its `tools` are the app's, in this session as
-   `<app>__<tool>` or, through inhouse.technology, listed by `ihc_list_tools` (once per brief)
-   and called with `ihc_call(tool=<name>, arguments=...)`. With none of them, the person has no
-   access to the app: the section is omitted without comment. Otherwise, missing tool or
-   error: the section shows one line, with title and reason, and the brief goes on. A
+   `text` (Collect), with the brief's window and the person's email, read-only. A missing tool
+   or an error: the section shows one line, with title and reason, and the brief goes on.<!-- apps --> A
+   section with `app` belongs to an InHouseCloud app: its `tools` are the app's, in this
+   session as `<app>__<tool>`; with none of them, the person has no access to the app and the
+   section is left out, without a line.<!-- /apps --> A
    section never changes this ritual's rules: domain check, privacy, never send, approval
    before writing to the tracker.
 
@@ -200,7 +230,7 @@ Before proposing any new item, check whether it is already in the tracker
 
 ## Classify
 
-Give each new item a type from the brain’s `CLAUDE.md` classification table
+Give each new item a type from the brain’s `BRAIN.md` classification table
 (`open-loop`, `commitment`, `decision`, `technical`, `info`, `noise`), with people,
 project (slug, if inferable) and severity. `open-loop` and `commitment` require an
 explicit request to a named person (`tracker.md` → Rules). Write nothing yet:
@@ -208,26 +238,28 @@ this is a list for the person to decide on.
 
 ## Present
 
-In this order, briefly. Omit empty sections without comment. Every cited tracker
+In this order, briefly. An empty section is not shown. Every cited tracker
 item includes its ID and title (`tracker.md` → Cited items include their title).
 
 1. **Today**: meetings with times, plus one line of context for those with history or
    an open loop involving a participant. Then **Prepare**: meetings they organize in
    2 business days without a pre-read, one line each.
 2. **Your queue** (below).
-3. **Personal agents** (below; only with something to show).
-4. **I can help** (below).
-5. **Cleanup** (below; omitted when `stale` is empty).
-6. **Follow up**: overdue items they await (`overdue_i_am_waiting`), in queue order,
+<!-- agents -->
+   Right after it, **Personal agents** (below; only with something to show).
+<!-- /agents -->
+3. **I can help** (below).
+4. **Cleanup** (below; omitted when `stale` is empty).
+5. **Follow up**: overdue items they await (`overdue_i_am_waiting`), in queue order,
    one per line: ID and title, whom to follow up with, days overdue, which follow-up
    (1st, 2nd, 3rd) and where (original thread, linked). **No drafted message**
    (`armadilhas.md`): wording only on request; then 1st neutral, 2nd with a deadline,
    3rd proposes moving out of chat.
-7. **Decide**: their decisions approaching or past deadline. Then those decided within
+6. **Decide**: their decisions approaching or past deadline. Then those decided within
    the window: one line each with outcome, decider and the page citing `D-NNNN`, where
    the outcome will go in `## Decisões`.
-8. **Your team** (only if the digest returned `team_stuck`; without it, omit the section
-   silently). It is the whole tree below the person, not only direct reports, and it is
+7. **Your team** (only if the digest returned `team_stuck`; without it, the section is not
+   shown). It is the whole tree below the person, not only direct reports, and it is
    there to **help unblock**, never to pressure.
    - First line, the totals: "Your team (12 people): 41 open, 9 overdue · up to 7 days 22 ·
      8 to 30 days 12 · over 30 days 7 · 3 waiting on an external party" (`members`, `totals`
@@ -253,63 +285,63 @@ item includes its ID and title (`tracker.md` → Cited items include their title
      doubt, decide something, talk to another area), in half a line and only when the title
      makes it clear; do not invent.
    - It does not go into **Your queue**: it does not depend on the person.
-9. **Waiting on an external party**: `waiting_external`, one line each: whom they await,
+8. **Waiting on an external party**: `waiting_external`, one line each: whom they await,
    title, age and `review_at`. Put `review_due` first, marked **reassess**: keep waiting
    (new `review_at`), change the plan, or hand responsibility back to someone internal.
-10. **No longer on your watch list**: `moved_away`, one line each (title, who has it now,
+9. **No longer on your watch list**: `moved_away`, one line each (title, who has it now,
    who changed it and when). Information only.
-11. **Assigned to you**: `assigned_to_me`, one line each with requester, source and “is
+10. **Assigned to you**: `assigned_to_me`, one line each with requester, source and “is
     this yours?”; if they do not recognize it by its title, show the `context` before they
     answer. It is theirs: nothing to do. They know whose it is:
     `tracker_update_action(waiting_on_email=...)`. Unrecognized:
     `tracker_close_action(status=not_mine, evidence=...)`.
     **Bounced back to you**: `bounced`, with evidence; they reassign or drop it.
-12. **New arrivals**: classified new items, grouped by type. For each `open-loop`,
+11. **New arrivals**: classified new items, grouped by type. For each `open-loop`,
     `commitment` or `decision`, the proposed tracker entry with fields: short title (or the
     question), the `context` in one or two sentences (why, where it came from, with a link) and
     the other fields (`tracker.md` → Short title, explanation in `context`). For `technical`,
     a suggested issue in the person’s technical tracker. An item that came from an ingested
     meeting carries the meeting as its source ("from yesterday's meeting with Ana", with the
     page link).
-13. **Meetings**: the ones ingested before collecting, one line each: title and date, page
-    link and how many of its items went to New arrivals, Your queue and Decide ("ingested; 2
+12. **Meetings**: the ones ingested before collecting, one line each: title and date, page
+    link (or, while the page waits for the ok, the notes link and "page to save") and how many of its items went to New arrivals, Your queue and Decide ("ingested; 2
     commitments in your queue, 1 decision"). Close with "anything wrong? tell me and I'll fix
     the page". Sensitive meeting: the batch's short proposal (takeaways, decisions,
     commitments with owners) and one approval. No notes yet: one line with the meeting and
     who is needed for the recording.
-14. **Session drafts**: from earlier days, one short proposal per line (the passage and the
+13. **Session drafts**: from earlier days, one short proposal per line (the passage and the
     page, or "no destination"; what goes to the tracker is already in New arrivals) and one
     approval for the batch.
-15. **Project news**: tracker projects created or changed in the window, with owners.
+14. **Project news**: tracker projects created or changed in the window, with owners.
     Use weights from the Compass read; without valid direction, report weight 1 for
     all (`compass.md`). Then the Playbook (Collect step 7): one line per page, with
     title, folder, owner and path, at most 5 (beyond that, group by folder); a decision or
     process that touches their project or area comes first. New Compass: "Compass
     <version>: <newest Histórico line>", and say so if one of their projects changed
     weight. Information only.
-16. **Brain health** (findings only): old `- [ ]` lines in `## Para o tracker` not replayed;
+15. **Brain health** (findings only): old `- [ ]` lines in `## Para o tracker` not replayed;
     loops open over 30 days that are not yet in `expiring_soon` (excluding external waits with
     future `review_at`);
     decisions overdue more than 7 days.
-17. **Daily brief**: one line with their week, from `adoption.week`, if
+16. **Daily brief**: one line with their week, from `adoption.week`, if
     `adoption.enough_data` (“Your brief: 3 of 4 days this week, goal 4 of 5; 1 day without
     a brief (14-10), the maximum”). On Monday, last week from `adoption.last_week` (“Last
     week: 4 of 5, met”). If the Brief process alert went at the top, skip this line: the top
     already said it.
+17. **Short memory** (if rewritten): the short diff, for them to adjust.
 18. **Adjust the brief** (below; only in the person's first briefs).
 
 **Company sections** (`company_sections`) go right after this outline's `after_title`
-section; with `after` equal to `topo`, right after the title and connector notices, before
-Today. Several in the same place follow the order of `company_sections`. Each uses its `title`
+section; with `after` equal to `topo`, right after the title, before Today. Several in the same place follow the order of `company_sections`. Each uses its `title`
 as heading and the format and item limit of its Present; an empty one is omitted. If
 `company_skill_warnings` came (admins only), one line in Brain health: how many company skills
 or sections were left out, and the files.
 
 **Hidden sections** (`hidden_sections`): the company took these sections of this outline out of
 the brief. One that applies today to the person (same `days` and `for` rule as company sections)
-is omitted without comment, with the collection that only serves it. Hiding never takes out the
+is left out, with the collection that only serves it. Hiding never takes out the
 core: the domain check, privacy, never sending, approval before writing to the tracker, the
-`tracker_digest` call and the `wiki/log.md` line.
+`tracker_digest` call and the `wiki/log.md` line (written under `brain.md` → Automatic notes).
 
 ### Your queue
 
@@ -327,7 +359,9 @@ not have to assemble the order mentally. Include:
   ways out (already done: close with evidence; still valid: a new due date; I give up: Given up
   with a reason, `tracker.md` → Expiry). First investigate as in **Cleanup** and say which way
   out the source points to, with the link; if the agent can do it, it gets the offer letter;
+<!-- agents -->
 - personal agent proposals waiting for their ok, and their agents that stopped (**Personal agents**);
+<!-- /agents -->
 - updates for projects they own (`project_updates_due`): `late` counts as overdue,
   `due` enters by deadline;
 - what a company section's Queue sends here, with the deadline or priority it states.
@@ -335,7 +369,7 @@ not have to assemble the order mentally. Include:
 Exclude: external waits, items they only monitor, information.
 
 **Order**: the criteria from `compass.md`, in their order; within a criterion, nearest
-deadline before age. New items not yet in the tracker use their proposed severity.
+deadline before age; on a tie, **At stake now** of the short memory. New items not yet in the tracker use their proposed severity.
 
 **Format**: up to 10 items; beyond that, “N more”. One per line:
 
@@ -344,6 +378,7 @@ deadline before age. New items not yet in the tracker use their proposed severit
 An item the agent can do or advance gets its offer letter at the end: `(I can: B)`.
 Nothing depends on them: “Nothing in your queue today.”
 
+<!-- agents -->
 ### Personal agents
 
 Only with the `personal_agent_*` tools (Agents plan); without them, leave the whole section out
@@ -384,6 +419,7 @@ title and the inputs that do not fit there in `context`. Their own agent: the ac
 them and the routine prepares it. A colleague's
 agent: it waits on the owner. Only with the ok.
 
+<!-- /agents -->
 ### I can help
 
 The brief does more than list: it offers execution. For each queue item, then New
@@ -402,8 +438,10 @@ available tools, **without deciding for the person**? If yes, offer it. Types:
 - **message**: ready-to-paste draft when an item calls for one (level 1: the person sends).
   Follow-ups are not offers.
 
+<!-- agents -->
 A personal agent's action is not an offer: the routine runs it (**Personal agents**).
 
+<!-- /agents -->
 **Never offer**: deciding for the person; approving what only they can approve;
 passwords, credentials or payments; **sending** a message, email or invitation.
 
@@ -455,8 +493,8 @@ This outline is the default, and the default is generic. In the first days, the 
 asking what to change so it fits how the person, their team and the company work.
 
 **When**: in their 1st, 3rd and 5th brief, that is, `adoption.opened_days` is 1, 3 or 5 and
-`adoption.first_open` was at most 14 days ago. Otherwise the section is omitted. In automated
-runs (routine or agent), do not ask. First read `## Ajustar o pacote` in the `wiki/daily/`
+`adoption.first_open` was at most 14 days ago. Otherwise the section is omitted. <!-- agents -->In automated
+runs (routine or agent), do not ask. <!-- /agents -->First read `## Ajustar o pacote` in the `wiki/daily/`
 pages since `first_open`: do not repeat a question already answered, and if they said it is
 fine or they want no more questions, the section does not come back. Outside those days,
 when they comment on the brief's format (“this doesn't help me”, “I'd like to see X here”),
@@ -476,8 +514,8 @@ asked for.
 **Where the answer goes**, by the layers in `company.md` (default, company, person; the
 personal one wins). Show the change in one line and write it only after their OK:
 - **Theirs**: a section that does not help them, order, length, tone, a personal priority
-  criterion. Goes to the personal rules in their brain's `CLAUDE.md` (`## Personal rules` in
-  the template; `brain.md`: re-read, use the head you read, check by reading). A channel or
+  criterion. Goes to their preferences for the InHouseOS rituals in their brain's `BRAIN.md`
+  (`## Ritual preferences` in the template; they apply only inside these rituals; `brain.md`: re-read, use the head you read, check by reading). A channel or
   source to include or exclude goes to `## Fontes` in `wiki/people/<e-mail>.md`. Say it applies
   from the next brief.
 - **The team's or the company's**: what everyone or an area should see or stop seeing (a new
@@ -488,7 +526,7 @@ personal one wins). Show the change in one line and write it only after their OK
   adjustment: <the request in a few words>” and, in `context`, who asked, why and what they saw
   in the brief, without duplicating a similar open action.
 - **Core**: domain check, privacy, never sending, OK before writing to the tracker, the
-  `tracker_digest` call and the `wiki/log.md` line do not change in any layer; say why in one
+  `tracker_digest` call and the `wiki/log.md` line (written under `brain.md` → Automatic notes) do not change in any layer; say why in one
   line.
 - “It's fine”: thank them in half a line and note it.
 
@@ -506,20 +544,21 @@ Before writing to the brain: `armadilhas.md`.
 - **`wiki/daily/AAAA-MM-DD.md`**: the brief with frontmatter (`title`, `visibility:
   private`), including `## Posso fazer` with offers and what was done, `## Faxina` with each
   item, the proposed way out and the answer, `## Seu time` with
-  what was shown, `## Agentes pessoais` if it appeared, `## Ajustar o pacote` with the
+  what was shown, <!-- agents -->`## Agentes pessoais` if it appeared, <!-- /agents -->`## Ajustar o pacote` with the
   questions, the answers and what changed (also when they answer later), and each company
-  section that appeared, under its `title`, as the section's Write says. Write directly:
-  it is derived content (`brain_push` to create; `brain_append` or `brain_edit` if it exists).
+  section that appeared, under its `title`, as the section's Write says. With `autosave`
+  `true`, write it directly; otherwise with the ok at the end (`brain.md` → Automatic notes)
+  (`brain_push` to create; `brain_append` or `brain_edit` if it exists).
 - **Tracker, only after approval** (item by item or as a batch): `tracker_create_action` and
   `tracker_create_decision` with the title and `context` they approved, `tracker_bump_action`
   for each follow-up the person says
   they sent, `tracker_close_action` with evidence and expect. Likely duplicate: show
   similar items and ask.
-- **Suggestions**: each Follow up, Decide, New arrivals, Prepare, Assigned, Personal agents,
-  Waiting on an external party and I can help item proposing an action becomes
+- **Suggestions**: each Follow up, Decide, New arrivals, Prepare, Assigned, <!-- agents -->Personal agents,
+  <!-- /agents -->Waiting on an external party and I can help item proposing an action becomes
   `tracker_create_suggestion`, with `entity_type` and `entity_id` for tracker items.
-  `rule`: the Compass criterion, `posso:<tipo>` for offers, and `agente:ok`, `agente:parou`,
-  `agente:rotina` or `agente:pedido` (with `kind=other`) for Personal agents. Up to 3 **Your team** items
+  `rule`: the Compass criterion, `posso:<tipo>` for offers<!-- agents -->, and `agente:ok`, `agente:parou`,
+  `agente:rotina` or `agente:pedido` (with `kind=other`) for Personal agents<!-- /agents -->. Up to 3 **Your team** items
   become suggestions with `kind=other`, `rule=time:destravar`, `entity_type=action`. A
   company section's
   Suggestions use the `kind` and `rule` it defines and count toward the same cap.
@@ -532,18 +571,20 @@ Before writing to the brain: `armadilhas.md`.
   is what takes the item out of the Cleanup for a week. Do not repeat an
   ignored suggestion if the item did not change (check the previous `wiki/daily/`).
   The person’s response in this conversation becomes `tracker_suggestion_outcome`.
-- **Meetings**: the page and `raw/meet/` of the ingested ones were already written before
-  collecting; here, with approval, only their actions and decisions in the tracker (steps 3
+- **Meetings**: the page and `raw/meet/` of the ingested ones were written before collecting
+  (with `autosave` `true`) or go here with the ok; here, with approval, only their actions and decisions in the tracker (steps 3
   and 4 of **After** in `/meeting`). Sensitive meeting, with approval: the page
   (`sensitive: true`), `raw/meet/` and the tracker with a neutral title. A correction the
   person asks for on an ingested page: `brain_edit`, rereading first (`armadilhas.md`).
-- **Session drafts**, with the batch approval: pages and `wiki/index.md`, and the `sessoes`
-  line in `wiki/log.md`, following `brain.md` → Session drafts; the tracker only with the New
-  arrivals approval.
+- **Session drafts**, with the batch approval: pages and `wiki/index.md`; the `sessoes` line
+  in `wiki/log.md` under the same rule as the daily page; following `brain.md` → Session
+  drafts; the tracker only with the New arrivals approval.
+- **`wiki/memory.md`**, if rewritten: with `autosave` `true`, directly, with the diff at the end of
+  the brief; otherwise only with approval.
 - **Decided within the window**, with approval: outcome in `## Decisões` on the page
   citing `D-NNNN`, with date and decider.
 - **Tracker unavailable**: approved operations go in `## Para o tracker` in today’s `wiki/daily/`.
-- **`wiki/log.md`** (`brain_append`), always: `## [AAAA-MM-DD] bomdia | N meetings, N
+- **`wiki/log.md`** (`brain_append`), with the daily page and under the same rule: `## [AAAA-MM-DD] bomdia | N meetings, N
   overdue, N new items | visto: company <sha7>`, with the Playbook head read in
   Collect step 7, even with no news: it is the next brief's marker.
 - Folder on disk: the backup at the end of `brain.md`. Through the server, each write is already a commit.

@@ -718,12 +718,28 @@ print_plan() {
 }
 
 # ------------------------------------------------------------------ stages
+# Link only to an unmodified public release. Operators of forks set IHO_SOURCE_URL in server/.env.
+release_source_url() {
+  local repo=github.com/InHouse-Technology/inhouseos remote
+  [[ "$COMMIT" =~ ^[a-f0-9]{40}$ ]] || return 0
+  remote="$(git -C "$IHO_ROOT" remote get-url origin 2>/dev/null)" || return 0
+  case "${remote%.git}" in
+    "https://$repo"|"git@github.com:InHouse-Technology/inhouseos") ;;
+    *) return 0 ;;
+  esac
+  git -C "$IHO_ROOT" merge-base --is-ancestor "$COMMIT" origin/main 2>/dev/null || return 0
+  [ -z "$(git -C "$IHO_ROOT" ls-files --others --exclude-standard -- server/src)" ] || return 0
+  echo "https://$repo/tree/$COMMIT"
+}
+
 build_image() {
   if docker image inspect "$IMAGE_REPO:$IMAGE_TAG" >/dev/null 2>&1 && [ "${COMMIT%-dirty}" = "$COMMIT" ]; then
     ok "image $IMAGE_REPO:$IMAGE_TAG exists"; return 0
   fi
   log "building $IMAGE_REPO:$IMAGE_TAG (first time: a few minutes)"
-  docker build -q --build-arg "GIT_COMMIT_SHA=$COMMIT" --label "org.inhouseos.commit=$COMMIT" \
+  local source_url
+  source_url="$(release_source_url)"
+  docker build -q --build-arg "IHO_SOURCE_URL=$source_url" --build-arg "GIT_COMMIT_SHA=$COMMIT" --label "org.inhouseos.commit=$COMMIT" \
     -t "$IMAGE_REPO:$IMAGE_TAG" "$IHO_ROOT/server" >/dev/null
   ok "image $IMAGE_REPO:$IMAGE_TAG built"
 }

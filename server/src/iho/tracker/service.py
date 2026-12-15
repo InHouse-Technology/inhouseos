@@ -22,7 +22,7 @@ from iho.tracker.auth import Identity, get_or_create_person
 from iho.tracker.adoption import today_sp
 from iho.tracker.events import record
 from iho.tracker.models import Action, Base, Decision, Event, OrgPerson, Person, Project
-from iho.tracker.tools import CATALOG, ProviderError, _dispatch, _dump
+from iho.tracker.tools import CATALOG, ProviderError, _dispatch, _dump, catalog, mcp_args, mcp_view, project_report_view
 
 # Proposals in a row, approved and applied with no failure, before the usage hints at more autonomy.
 AUTONOMY_STREAK = 20
@@ -57,8 +57,9 @@ class Tracker:
         tracker_db.migrate(self.engine)
         tracker_db.SessionLocal.configure(bind=self.engine)
 
-    def catalog(self) -> list[dict[str, Any]]:
-        return CATALOG
+    def catalog(self, personal_agents: bool = False) -> list[dict[str, Any]]:
+        """The tools as the model reads them; agent text and arguments only with personal agents on."""
+        return catalog(personal_agents)
 
     def run(self, name: str, args: dict[str, Any], actor: Actor) -> dict[str, Any]:
         if name not in NAMES:
@@ -77,9 +78,11 @@ class Tracker:
             org.apply(db, ident)
             ident.person = get_or_create_person(db, actor.email)
             db.commit()
-            result = _dispatch(name, args or {}, db, ident, personal_agent_exists=self.personal_agent_exists,
-                               process_slugs=self.process_slugs)
-            data = _dump(result)
+            result = _dispatch(name, mcp_args(name, args or {}), db, ident,
+                               personal_agent_exists=self.personal_agent_exists, process_slugs=self.process_slugs)
+            data = mcp_view(_dump(result))
+            if name == "tracker_project_report":
+                data = project_report_view(data)
         except ProviderError as exc:
             detail = exc.detail if isinstance(exc.detail, dict) else {"code": "error", "message": str(exc.detail)}
             raise IhoError(exc.status_code, detail.get("code", "error"), detail.get("message", "")) from exc

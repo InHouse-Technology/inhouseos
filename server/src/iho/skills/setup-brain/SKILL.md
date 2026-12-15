@@ -29,13 +29,26 @@ poucas linhas:
   1:1, RH e remuneração ficam marcados como sensíveis e nunca sobem para a empresa.
 - **Quem vê:** ninguém da empresa, nem os admins, pelo serviço. Só ela baixa o brain ou
   promove itens profissionais não sensíveis, um a um.
+- **O que o agente anota sozinho, só se ela deixar:** nas conversas sobre o trabalho, uma
+  linha por resultado (decisão, pedido, promessa, prazo, fato, entrega com link) no rascunho do
+  dia, `raw/sessoes/AAAA-MM-DD.md`, só por acréscimo, dizendo no fim da resposta o que anotou; e,
+  nos rituais, a memória curta `wiki/memory.md` (como ela trabalha, o que está em jogo,
+  projetos, pendências, com quem fala) e as páginas dos rituais (páginas de reunião com a cópia
+  das notas, a página do dia e da semana, a página de status dos conectores dela, as linhas do
+  log), gravadas sem pedir o ok a cada vez.
+  Sem resposta, o agente pode oferecer anotar e só grava com um sim; depois de um não, não
+  oferece a cada conversa e só anota quando ela pedir. Nos dois casos os rituais mostram o que gravariam e
+  só gravam com o ok dela. Ela muda de ideia quando quiser.
 - **Como apagar:** a qualquer momento ela pede ao agente para apagar uma página ou uma
   fonte; o arquivo sai do brain, e o histórico de versões do brain guarda o anterior até
   o brain ser excluído. Quando ela sai da empresa e o acesso é desativado, o brain é
   apagado depois de 30 dias.
 
 Pergunte se ela concorda em seguir assim. Só continue com um sim explícito. Responda às
-dúvidas que aparecerem. Se ela não concordar, pare sem criar o brain nem ler fontes e diga
+dúvidas que aparecerem. Pergunte à parte, na mesma mensagem, se ela quer as anotações
+automáticas: o sim ou o não dela vale; sem resposta, conta como não, e só o primeiro pacote
+depois do setup pergunta mais uma vez (`brain.md` → Anotações automáticas). Grave a resposta com
+`brain_set_autosave` logo que o brain existir (passo 1). Se ela não concordar, pare sem criar o brain nem ler fontes e diga
 que pode rodar /setup-brain quando quiser. Se o brain já existe e a página dela
 (`wiki/people/<e-mail>.md`) já registra a concordância, lembre em uma linha o que
 o InHouseOS guarda e siga sem perguntar de novo.
@@ -43,14 +56,13 @@ o InHouseOS guarda e siga sem perguntar de novo.
 ## Checagens em segundo plano
 
 Confira o usuário autenticado com `iho_whoami` e o conector **{{connector_url}}**.
-Use a identidade autenticada. Se for agente, oriente o fluxo do responsável.
+Use a identidade autenticada.<!-- agents --> Se for agente, oriente o fluxo do responsável.<!-- /agents -->
 Leia `os_get_compass`, `wiki/org.md` e `wiki/policies/connectors.md` do Playbook.
 Se faltar Compass ou política confirmada de conectores, indique que
 um admin precisa concluir /setup-os antes do sweep. Faça estas checagens sem
 perguntas de confirmação, salvo problema de acesso ou conta ambígua.
 
 Siga as exclusões de buscas sensíveis no Playbook em `company.md`.
-
 
 Obrigatórios da empresa: {{required_connectors}}
 Recomendados: {{recommended_connectors}}
@@ -101,12 +113,14 @@ criar ou mexer no brain, e só grave com o ok dela:
 - Com o ok explícito, brain_import_apply com import_id, o head do preview como base_head,
   o mesmo exclude e lang da pessoa. Se o brain mudou, refaça o preview. Nada importado
   sobe para o Playbook nem para o tracker.
-Depois leia o CLAUDE.md, o wiki/index.md e o fim do wiki/log.md importados: as regras
-pessoais dele valem. IDs OL-/D- antigos são de outro tracker; ficam como histórico e
+Depois leia o BRAIN.md do brain importado (CLAUDE.md num brain de antes), o wiki/index.md e o
+fim do wiki/log.md; as preferências dele para os rituais valem dentro dos rituais. IDs OL-/D- antigos são de outro tracker; ficam como histórico e
 não viram ações novas.
 
 brain_status; se não existe, brain_bootstrap sem argumento brain (é o próprio).
-Se já existe, retome: não reinicie nem sobrescreva. Leia CLAUDE.md, wiki/index.md
+Com o brain criado ou importado, grave a resposta sobre as anotações automáticas com
+`brain_set_autosave(agree=...)` (passo 0); sem resposta, não grave nada.
+Se já existe, retome: não reinicie nem sobrescreva. Leia BRAIN.md, wiki/index.md
 e wiki/log.md. O modelo tem raw/, wiki/ e classificação; não cria cópia do tracker.
 
 Use o servidor para todas as leituras e escritas deste onboarding (brain_list,
@@ -122,7 +136,8 @@ baixar nada nem executar comandos para terminar este setup.
 
 Depois de criar ou retomar o brain, registre cada conector conferido em
 `wiki/me/connectors.md`, conforme `brain.md`: conector, status `connected`, `missing`
-ou `excepted`, data da conferência e motivo da exceção quando houver. Para externos,
+ou `excepted`, data da conferência e motivo da exceção quando houver, por `brain.md` →
+Anotações automáticas (sem `autosave` `true`, mostre e grave com um sim). Para externos,
 use `excepted` com motivo externo, sem criar exceção na política. Leia antes,
 grave com head lido e releia para verificar. Só metadados, nunca conteúdo de fontes,
 senhas ou tokens. Essa página fica apenas no próprio brain; admins nunca leem brains
@@ -145,7 +160,8 @@ e-mail com ## Fontes e um link para ela, sem renomear nem copiar o conteúdo.
 Crie/atualize wiki/people/<e-mail>.md com title, visibility: private, seção ## Fontes
 (fontes incluídas, exclusões explícitas, conectores pendentes), área e liderança
 confirmadas. Registre ali a concordância do passo 0, com a data
-(`Concordância com o setup-brain: AAAA-MM-DD`). Leia antes
+(`Concordância com o setup-brain: AAAA-MM-DD`). Mostre o que vai na página e grave com o ok
+dela, como toda página fora do `autosave` (`brain.md` → Anotações automáticas). Leia antes
 de editar e use base_head nas escritas; preserve regras e fontes já existentes.
 Não armazene segredos nem detalhes sensíveis nessa página de identidade.
 Mostre a direção e régua do Compass em três linhas antes de priorizar.
@@ -156,7 +172,8 @@ Chame os_get_skill(name="sweep") e execute a skill recebida com a janela e fonte
 confirmadas. Não apenas recomende /sweep. Siga a classificação, deduplicação e
 confirmação antes de criar ações/decisões ou ingerir fontes. Pedido antigo só entra
 se ainda estiver pendente e explícito; não invente pendências nem evidências.
-Respeite exclusões em ## Fontes. Registre o resultado no log mesmo com zero achados.
+Respeite exclusões em ## Fontes. Registre o resultado no log mesmo com zero achados, por
+`brain.md` → Anotações automáticas.
 Se não houver nenhuma fonte acessível, ofereça uma fonte profissional colada pela
 pessoa; caso contrário registre a varredura impedida e o que falta, sem fingir coleta.
 
@@ -169,28 +186,34 @@ A própria skill chama tracker_digest para registrar a abertura; não o chame an
 só para cadastrar a pessoa. Se o sweep acabou de atualizar o log, use seu resultado
 na seção Chegou e não duplique ações nem faça outra coleta histórica completa.
 
-Confirme que wiki/daily/AAAA-MM-DD.md existe no brain pessoal, que o pacote foi
-apresentado e que tracker_digest respondeu. Anote no wiki/log.md a conclusão de
-setup, cobertura e pendências sem duplicar o registro bomdia; com obrigatório aplicável ausente,
+Depois do pacote, escreva a primeira versão de `wiki/memory.md` (`brain.md` → Memória curta)
+a partir do perfil e das regras do passo 2, do sweep e do pacote: como ela trabalha, o que
+está em jogo, projetos, pendências quentes com id e com quem mais fala. Com brain importado,
+leia antes o `wiki/overview.md` e o `wiki/memory.md` que vieram, se houver. Depois, `brain.md`
+→ Anotações automáticas: com `autosave` `true`, grave e mostre o arquivo inteiro para ela
+ajustar; sem ele, mostre o arquivo inteiro e só grave com um sim.
+
+Confirme que o pacote foi apresentado, que a página wiki/daily/AAAA-MM-DD.md foi gravada ou
+mostrada para o ok (`brain.md` → Anotações automáticas) e que tracker_digest respondeu. Anote no
+wiki/log.md, pela mesma regra, a conclusão de setup, cobertura e pendências sem duplicar o
+registro bomdia; com obrigatório aplicável ausente,
 registre setup pendente. Só declare concluído com brain criado, sweep executado,
 primeiro pacote aberto e, para internos, todos os obrigatórios conectados ou com exceção aplicável.
 Com fonte recomendada ausente,
 qualifique cobertura parcial; com sweep impedido ou tracker indisponível, informe
 etapa pendente e como retomar. Termine com as ofertas do pacote e um bloco curto
 “Seus rituais”, sem mandar a pessoa para um terminal:
-- **bom dia**: abre o pacote do dia (agenda, fila priorizada, o que chegou). Todo dia de manhã.
-- **boa noite**: fecha o dia, registra o que andou e mostra o que vence amanhã.
-- **sextou**: fecha a semana.
-- **reunião**: prepara uma reunião antes e ingere as notas depois.
-Diga como chamar no assistente em que a pessoa está. No ChatGPT, pedir pelo nome junto com
-o InHouseOS, por exemplo “rode o bomdia do InHouseOS”: um “bom dia” solto pode virar só um
-cumprimento. No Claude e no Codex, a mesma frase.
+- **/bomdia**: abre o pacote do dia (agenda, fila priorizada, o que chegou), quando ela pedir.
+- **/fechar-pacote**: fecha o dia, registra o que andou e mostra o que vence amanhã.
+- **/sextou**: fecha a semana.
+- **/reuniao**: prepara uma reunião antes e ingere as notas depois.
+Os rituais só rodam quando ela pede: pelo comando ou pelo nome junto com o InHouseOS, por
+exemplo “rode o bomdia do InHouseOS”. Um cumprimento sozinho (“bom dia”) é só um cumprimento.
 Feche o primeiro pacote com o link do quadro do tracker (seção 6).
 As perguntas de **Ajustar o pacote** do bomdia fecham a mensagem, depois do link: são a
 última coisa que a pessoa lê.
 
-Se for o primeiro pacote do admin vindo do setup-os, proponha nele a OL
-“Convidar o time para o InHouseOS”. Com o aceite, use `tracker_create_action`
+Se o admin pedir para convidar o time (por exemplo depois do setup-os), use `tracker_create_action`
 com `type="commitment"` e `waiting_on_email` do admin autenticado, sem duplicar
 OL existente. No `context`, inclua **{{connector_url}}**
 e a orientação de pedir `/setup-brain`. Envie convites apenas se o admin

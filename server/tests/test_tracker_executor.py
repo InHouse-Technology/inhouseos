@@ -120,14 +120,15 @@ def test_metrics_execution(tracker):
     assert o["ai_share"] == 0.33  # 1 de 3 informadas
     assert o["ai_share_weighted"] == 0.5  # sev 1 pesa 3; os human pesam 2 + 1
     assert o["median_days_ai"] == 0 and o["median_days_human"] == 0
-    assert ex["by_person"]["bia@example.com"]["done"] == 4
+    assert ex["by_person"] == {}  # through MCP there is no per-person breakdown, even for leadership
     assert any("amostra pequena" in r for r in ex["reading"])
 
     # quem nao e lideranca ve o proprio agregado, sem por pessoa
     mine = run(tracker, "tracker_metrics", {}, BIA)["execution"]
     assert mine["overall"]["done"] == 4 and mine["by_person"] == {}
-    # o filtro de pessoa vale para a execucao tambem: ana nao devia nenhuma
-    assert run(tracker, "tracker_metrics", {"person": ANA.email}, DORA)["execution"]["overall"]["done"] == 0
+    # through MCP another person's metrics are refused, even for leadership
+    with pytest.raises(IhoError, match="metricas de outra pessoa"):
+        run(tracker, "tracker_metrics", {"person": ANA.email}, DORA)
 
 
 def test_migration_derives_only_what_it_can(tmp_path):

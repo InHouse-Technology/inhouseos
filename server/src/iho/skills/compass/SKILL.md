@@ -57,5 +57,6 @@ Depois:
 4. Para cada projeto da direção: sem projeto no tracker (`tracker_list_projects`), ofereça o
    `/novo-projeto`; com projeto, espelhe a prioridade (peso 3 → prioridade 1, 2 → 2, 1 → 3) por
    `tracker_update_project(slug, priority)`. Quem pode publicar também pode mudar essa
-   prioridade. Recusado: anote no log que o espelho ficou pendente e com quem.
-5. `wiki/log.md` do brain da pessoa: `## [AAAA-MM-DD] compass | <version>: <o que mudou>`.
+   prioridade. Recusado: a linha do log diz que o espelho ficou pendente e com quem.
+5. `wiki/log.md` do brain da pessoa: `## [AAAA-MM-DD] compass | <version>: <o que mudou>`,
+   por `brain.md` → Anotações automáticas (com `autosave` `true`, grave e diga; sem ele, mostre e grave com um sim).

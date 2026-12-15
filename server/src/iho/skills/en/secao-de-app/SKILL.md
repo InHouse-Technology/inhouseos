@@ -24,8 +24,8 @@ section is part of InHouseOS and stop.
 - **From a deploy**: `ihapp_deploy_status` returned `brief_section` (`name`, `app`, `path`,
   `tools`, `write_tools`, `content`). The `content` is the starting point.
 - **The person asked** (or a `secao-de-app` action in an admin's queue, with the slug in
-  `source_ref`): the app's tools are the `<slug>__<tool>` ones, in this session or in
-  `ihc_list_tools`. Reads (`readOnlyHint: true`) go to Collect; writes, to Suggestions. With no
+  `source_ref`): the app's tools are the `<slug>__<tool>` ones, in this session.
+  Reads (`readOnlyHint: true`) go to Collect; writes, to Suggestions. With no
   read tool, say the app has nothing to show in the brief and stop.
 
 ## 2. Check the brief
@@ -39,7 +39,7 @@ section is part of InHouseOS and stop.
 
 ## 3. Adjust
 
-Read each tool's description (in this session or in `ihc_list_tools`) and complete the draft in
+Read each tool's description (in this session) and complete the draft in
 the company's language (`company.language` from `os_get_skill`):
 
 - **Collect**: which tool to call with which arguments (the person's email, the window since

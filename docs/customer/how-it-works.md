@@ -29,7 +29,7 @@ The service's access rules apply to people using the service. They do not encryp
 
 The ritual's instructions come from your company's server, so every assistant follows the same procedure and nothing has to be installed on your computer. Each read returns only what your account may see. Each write is recorded as you; the procedure has the assistant ask for your confirmation first. The assistant does not send messages on its own: it drafts them, and you send them.
 
-Ask: "Good morning. Before reading anything, tell me which account and sources you will use."
+Ask: "Run my daily brief. Before reading anything, tell me which account and sources you will use."
 
 ## What crosses from private to shared
 

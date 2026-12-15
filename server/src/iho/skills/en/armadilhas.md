@@ -11,7 +11,7 @@ Every skill that writes to the brain or tracker requires reading this page first
 
 The person edits their brain during the session (another agent, another machine, their
 editor). An edit based on the initial read overwrites their changes, or becomes a no-op
-when the passage no longer exists. Before editing `CLAUDE.md`, `wiki/people/<eu>.md` or
+when the passage no longer exists. Before editing `BRAIN.md`, `wiki/people/<eu>.md` or
 any rules page, reread the passage now (`brain_read`), build the edit from that read
 and pass `base_head`. A `brain_edit` that did not find its passage is not success: say so.
 If the person changed the same section, show both versions and ask. Do not choose.
@@ -61,16 +61,19 @@ adoption and resolved 5 items; people following up in their own words resolved 2
 The person knows how to follow up; what helps is knowing whom, how long and where.
 Provide wording only if they ask.
 
-## Team adoption: the tracker returns only direct reports
+## Team adoption: a total, with no names
 
-`tracker_adoption` without `person` returns the caller and, for leaders, their direct
-reports; C-level and admins see everyone active and not exempt. This is not the tree used
-by `team_stuck`. Do not conclude “the whole team is on target” from this response. Compare
-with the org chart, count only those returned and say who has no number. Absence from the
-response does not prove they never opened a brief: they may be unregistered, inactive or
-exempt (`adoption_exempt`).
+`tracker_adoption` without `person` returns the caller's own numbers and, for leaders, a team
+total (`team`: how many people, how many met the week's goal or are on track, expected and
+opened days) with no names. With fewer than 3 other people there is no total, so no one can be
+identified. The MCP refuses another person's adoption:
+do not build or suggest a ranking or score of people. Do not conclude “the whole team is on
+target” from this total alone; it covers direct reports only (C-level and admins: everyone
+active and not exempt).
 
+<!-- agents -->
 
+<!-- /agents -->
 ## 204 is not confirmation
 
 A write to any API can report success without doing what you asked. After writing,

@@ -1,12 +1,14 @@
 # Second Brain — <Name> / <Company>
 
-This repository is the **second brain** of <Name>: an LLM wiki. Raw sources come in, you (the agent) classify them, link them to people, projects and decisions, and keep a view of what needs attention.
+This repository is the **second brain** of <Name>: an LLM wiki. Raw sources come in; the InHouseOS rituals classify them, link them to people, projects and decisions, and keep a view of what needs attention.
 
-You are the maintainer. The person captures, asks and decides. Everything else is yours: summarize, file, cross-reference, update state, draft.
+This file is read by the InHouseOS rituals (through the InHouseOS server); it is not named for any assistant to load on its own. The person captures, asks and decides; the rituals summarize, file, cross-reference, update state and draft.
 
 **Nothing runs on its own.** Every operation is triggered by the person. Git is backup only: no automation, no actions.
 
-**The one exception: the session draft.** Without asking, you may note what a conversation produced (a decision taken or only discussed, saying which; a request, promise or deadline; a new fact about a person, project or client; what was delivered, with the link) in `raw/sessoes/YYYY-MM-DD.md` (today's date), by appending only (`brain_append`): one line per subject, `- [repo or topic] short factual text`, with a link or source when there is one. In the answer where you noted something, say in one line at the end what you noted. Nothing else changes: wiki pages, `wiki/index.md` and `wiki/log.md` change only in the rituals (the rituals organize the draft, `/lint` flags what fell behind); the tracker, chasing someone and promoting to the Playbook still need the person's approval. Never note secrets, credentials or sensitive personal data.
+**The one exception: what the person agreed to.** When `autosave` is `true` in `wiki/settings.json` (the person agreed; `/setup-brain` asks, `brain_set_autosave` records the answer, and they change it whenever they want), what a conversation produced is noted without asking each time (a decision taken or only discussed, saying which; a request, promise or deadline; a new fact about a person, project or client; what was delivered, with the link) in `raw/sessoes/YYYY-MM-DD.md` (today's date), by appending only (`brain_append`): one line per subject, `- [repo or topic] short factual text`, with a link or source when there is one. The answer where something was noted says so in one line at the end. With `autosave` `false` or missing, nothing is noted unless the person says yes, and the rituals' pages and log lines wait for their ok too. Nothing else changes (apart from a stated preference, below): wiki pages, `wiki/index.md` and `wiki/log.md` change only in the rituals (the rituals organize the draft, `/lint` flags what fell behind); the tracker, chasing someone and promoting to the Playbook still need the person's approval. Never note secrets, credentials or sensitive personal data.
+
+**Short memory.** `wiki/memory.md` is the short summary the rituals read first: how they work (notes they agreed to: "prefers X", "does not Y"), what is at stake now (with wiki links), active projects, hot decisions and pending items (with tracker ids), who they talk to most this week. At most 3,500 characters, frontmatter included, in the brain's language; nothing sensitive and no secrets. The rituals rewrite it (`/wrap-up` every day, `/weekly` in depth, `/goodmorning` when the wrap-up did not run the day before): on their own only with `autosave` `true`, otherwise with the person's approval. Outside the rituals, one change only: when the person asks directly ("remember that I prefer X"), edit its first section (how they work) and nothing else, set `updated` to today and say in one line at the end of the answer what changed.
 
 This file is the schema. The agent's behaviour rules (criteria, ranking, delegation ladder, what never to do) come from the skills and the compass; do not copy them here. From the skills, also read the tracker protocol and the pitfalls page.
 
@@ -28,7 +30,7 @@ Official source of meeting notes: <the one the company guarantees for everyone>.
 |---|---|---|---|
 | Raw sources | `raw/<source>/` | you, from connectors; `raw/sessoes/` by appending only | Immutable dumps |
 | Tracker | <tracker URL> via MCP; no local copy | you, by protocol | Everyone's actions and decisions. Shared, and the only source: read and write it through the tracker tools, never a file in this repo. |
-| Wiki | `wiki/` | you | People, projects, meetings, threads, topics, daily and weekly notes. Private. |
+| Wiki | `wiki/` | the rituals | People, projects, meetings, threads, topics, daily and weekly notes. Private. |
 | Playbook | <repo> | you, only via `/promote` | Processes, projects, decisions taken, owners. |
 | Schema | this file | co-evolves | Rules of this repo |
 
@@ -104,9 +106,9 @@ marked `superseded: true`. Successors outside the prefix or query still retire o
 Chains hide earlier versions; missing targets, self-links and cycle members stay visible
 for review. No metadata links means unchanged search. Reads and listings preserve history.
 
-## Personal rules
+## Ritual preferences
 
-_(what this person does and does not do; what counts as noise for them; who may ask them for what. Facts, not preferences the agent should guess.)_
+_(how this person wants the InHouseOS rituals to work for them: what they do and do not do, what counts as noise, who may ask them for what. They apply inside these rituals only. Facts they stated, not guesses.)_
 
 ## Privacy
 
@@ -132,7 +134,7 @@ Names, addresses and free-text health information are not automatically caught.
 - Invent a handle or email. `waiting:?` and ask.
 - Edit `raw/`. The one exception: deleting a file the person asked to remove.
 - Write a token, password or key to a versioned file.
-- Run anything on your own or schedule anything. The one exception is the session draft above.
+- Run anything on your own or schedule anything. The one exception is what the person agreed to above.
 
 ## Log
 

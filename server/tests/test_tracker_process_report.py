@@ -83,8 +83,8 @@ def test_report_per_process_and_step(seeded):
     assert set(steps) == {1, 2}
     s1 = steps[1]
     assert (s1["done"], s1["median_days_to_close"], s1["overdue_now"]) == (2, 6, 1)
-    assert s1["waiting_on_top"][0] == {"email": "bia@example.com", "name": None, "open": 1, "overdue": 1, "done": 2,
-                                            "median_days_to_close": 6}
+    # through MCP the people the step waits on are counted, never named or ordered
+    assert s1["waiting_on"] == {"people": 1, "with_overdue": 1} and "bia@" not in str(r["processes"])
     assert steps[2]["chases_per_done"] == 2
     assert procs["pagamentos"]["gave_up"] == 1 and procs["pagamentos"]["done"] == 0
     assert r["playbook_without_actions"] == ["viagens"]
@@ -111,3 +111,15 @@ def test_report_without_the_playbook_check(tmp_path):
     r = run(t, "tracker_process_report", {})
     assert r["playbook_checked"] is False and r["playbook_without_actions"] == [] and r["processes"] == []
     t.engine.dispose()
+
+
+def test_mcp_process_report_counts_people_without_naming_them():
+    from iho.tracker.tools import _unnamed
+    report = {"processes": [{"slug": "p", "waiting_on_top": [{"email": "bia@example.com", "name": "Bia", "open": 2,
+                                                               "overdue": 1}, {"email": "ciro@example.com", "open": 1,
+                                                                               "overdue": 0}],
+                             "steps": [{"step": "s", "waiting_on_top": []}]}]}
+    out = _unnamed(report)
+    assert out["processes"][0]["waiting_on"] == {"people": 2, "with_overdue": 1}
+    assert out["processes"][0]["steps"][0]["waiting_on"] == {"people": 0, "with_overdue": 0}
+    assert "bia" not in str(out) and "waiting_on_top" not in str(out)

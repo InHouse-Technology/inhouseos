@@ -5,7 +5,6 @@ import asyncio
 import json
 import re
 from collections import Counter
-from pathlib import Path
 
 import httpx
 import pytest
@@ -13,17 +12,12 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from starlette.testclient import TestClient
 
-from conftest import TOKEN, call, skill_docs
+from conftest import MANAGED, TOKEN, call, skill_docs
 from iho.config import Settings
 from iho.errors import IhoError
 from iho.skillbook import COMPANY_SETTINGS_PATH, SKILL_BUDGET, SkillBook, _fill
 from iho.server import create_application
 from iho.offboarding import Deactivations
-
-import iho
-
-# The managed edition keeps its own text between `<!-- private -->` markers; the public export drops those blocks.
-MANAGED = "<!-- private -->" in (Path(iho.__file__).parent / "skills" / "setup-brain" / "SKILL.md").read_text()
 
 
 def _settings(tmp_path, **overrides) -> Settings:
@@ -77,7 +71,8 @@ def test_connector_reads_require_company_domain_and_consent(book, name):
     assert "Mostre à pessoa qual workspace/conta e domínio" in company
     assert "Espere o ok antes da primeira leitura" in company
     assert "importar nunca é automático" in company
-    assert "**Domínio diferente:** não ofereça importação, não leia pessoas nem conteúdo" in company
+    assert "**Domínio diferente:** os rituais do InHouseOS não importam dele" in company
+    assert "não um limite aos outros conectores da pessoa" in company
     assert "**Domínio ausente ou não verificável**" in company
     assert "Repita a conferência e a pergunta em cada ritual" in company
 
@@ -114,8 +109,20 @@ def test_unknown_skill_lists_the_available_ones(book):
 def test_instructions_name_every_trigger(book):
     text = book.instructions()
     assert "os_get_skill" in text
-    for trigger in ('"bom dia"', '"abrir pacote"', '"fechar pacote"', "/sweep"):
+    for trigger in ("bomdia/goodmorning", "fechar-pacote/wrap-up", "sweep"):
         assert trigger in text
+    # only the slash commands: no loose phrase per ritual, in either language
+    for phrase in ('"abre o pacote"', '"qual a direção"', '"end the day"', '"week summary"'):
+        assert phrase not in text
+    assert '"' not in book.triggers()
+    # rituals run only when asked: no greeting or goodbye starts one, and /morning is no longer advertised
+    for greeting in ('"bom dia"', '"boa noite"', '"tchau"', '"good morning"', '"good night"', '"bye"', "/morning"):
+        assert greeting not in text
+    assert "a greeting alone is not a request" in text
+    # every ritual is named, in both editions, and nothing else
+    for identity, skill in book.skills.items():
+        en = book.editions["en"][0][identity].name
+        assert ("/".join(dict.fromkeys((skill.name, en)))) in book.triggers()
 
 
 def test_mcp_serves_skills_and_tells_the_agent_when(server):
@@ -133,7 +140,7 @@ def test_mcp_serves_skills_and_tells_the_agent_when(server):
                     return init.instructions, tools, listed, got, missing
 
     instructions, tools, listed, got, missing = asyncio.run(run())
-    assert "os_get_skill" in instructions and '"bom dia"' in instructions
+    assert "os_get_skill" in instructions and '"bom dia"' not in instructions
     assert tools["os_get_skill"].annotations.readOnlyHint is True
     assert {"bomdia", "fechar-pacote", "sweep", "setup-os", "setup-brain"} <= {s["name"] for s in listed["skills"]}
     assert all(s["when"] for s in listed["skills"])
@@ -173,10 +180,14 @@ def test_prompts_serve_every_skill_with_the_same_rendering_and_auth(tmp_path):
             message = got["messages"][0]
             assert message["role"] == "user" and message["content"]["type"] == "text"
             text = message["content"]["text"]
-            assert text.startswith(f"Siga esta skill do InHouseOS: {skill['name']}.\n")
+            assert text.startswith(f"Ritual do InHouseOS, rodado porque a pessoa pediu: {skill['name']}.\n")
             assert skill["text"] in text and "{{" not in text
             assert all(doc["text"] in text for doc in skill["docs"])
         assert "error" in rpc("prompts/get", {"name": "unknown"}).json()
+        # /morning still works, as the English daily brief, but is never listed
+        assert "morning" not in {p["name"] for p in prompts} and "goodmorning" in {p["name"] for p in prompts}
+        old = rpc("prompts/get", {"name": "morning", "arguments": {"lang": "en"}}).json()["result"]
+        assert old["messages"][0]["content"]["text"].startswith("InHouseOS ritual, run because the person asked for it: goodmorning.")
         who = tool("iho_whoami")
         assert who["via"] == "direct" and "door" not in who
         for method, params in (("prompts/list", {}), ("prompts/get", {"name": "setup-os"})):
@@ -233,8 +244,8 @@ def test_every_edition_has_structural_parity_and_all_referenced_docs(book):
 
 
 @pytest.mark.parametrize("identity,english,names", [
-    ("bomdia", "morning", ["bomdia", "/bomdia", "bom dia", "abrir-pacote", "Abrir pacote",
-                           "morning", "/daily-brief", "daily brief", "open package", "/open-package"]),
+    ("bomdia", "goodmorning", ["bomdia", "/bomdia", "bom dia", "abrir-pacote", "Abrir pacote", "goodmorning",
+                               "/goodmorning", "morning", "/daily-brief", "daily brief", "open package", "/open-package"]),
     ("fechar-pacote", "wrap-up", ["fechar-pacote", "fechar pacote", "boanoite", "boa noite",
                                 "fechar o dia", "wrap-up", "/wrap-up", "close-package", "close package"]),
     ("sweep", "sweep", ["sweep", "varredura"]),
@@ -490,7 +501,7 @@ def test_connector_requirements_ship_in_both_editions(book, lang, identity):
             assert token in source
     if identity == "bomdia":
         assert ("nunca trave o pacote" if lang == "pt" else "never block the brief") in text
-        assert ("repita a cada dia" if lang == "pt" else "repeat every day") in text
+        assert ("repita a cada dia" if lang == "pt" else "repeat every day") not in text
 
 
 @pytest.mark.parametrize("data", [None, b"{}", b'{"language":"fr"}', b'{"language":null}',
@@ -502,19 +513,19 @@ def test_missing_or_invalid_company_language_keeps_portuguese(book, data):
     assert book.list()["lang"] == "pt"
     assert book.get("morning")["name"] == "bomdia"
     assert book.get("morning")["company"]["language_configured"] is False
-    assert book.get("bomdia", lang="en")["name"] == "morning"
+    assert book.get("bomdia", lang="en")["name"] == "goodmorning"
 
 
 def test_company_language_is_live_durable_and_overridable(book):
     _save_company_settings(book, b'{"language":"en", "other":"keep"}')
     assert book.company_language() == ("en", True)
     assert book.list()["lang"] == "en"
-    assert book.get("abrir-pacote")["name"] == "morning"
+    assert book.get("abrir-pacote")["name"] == "goodmorning"
     assert book.get("morning", lang="pt")["name"] == "bomdia"
     assert book.list(lang="pt")["lang"] == "pt"
     assert book.get("bomdia")["company"]["language"] == "en"
-    assert book.prompt("bomdia").startswith("Follow this InHouseOS skill: morning.")
-    assert book.prompt("morning", lang="pt").startswith("Siga esta skill do InHouseOS: bomdia.")
+    assert book.prompt("bomdia").startswith("InHouseOS ritual, run because the person asked for it: goodmorning.")
+    assert book.prompt("morning", lang="pt").startswith("Ritual do InHouseOS, rodado porque a pessoa pediu: bomdia.")
     # A new process sees the same setting; overrides never persist.
     assert SkillBook(book.settings).get("bomdia")["lang"] == "en"
     _save_company_settings(book, b'{"language":"pt"}')
@@ -548,7 +559,8 @@ def test_english_editions_keep_the_connector_boundary(book, name):
     assert "`company.md`" in skill["text"]
     for rule in ("**acme.com**", "`iho_whoami.domain` is the person’s domain",
                  "only account/workspace metadata", "exact equality", "before the first read",
-                 "importing is never automatic", "**Different domain:** do not offer an import",
+                 "importing is never automatic", "**Different domain:** the InHouseOS rituals do not import from it",
+                 "not a limit on the person's other connectors",
                  "**Missing or unverifiable domain**", "Repeat the check and permission question in every ritual"):
         assert rule in company
     if name in {"setup-os", "setup-brain"}:
@@ -581,9 +593,10 @@ def test_company_setup_verifies_access_before_privacy_and_starts_personal_setup(
     assert personal.index("tracker_create_action") < personal.index("/plugins/inhouse-" + lang + ".zip")
     # The install steps travel with the link, so nobody has to find them on another page.
     shortcuts = personal[personal.index("/plugins/inhouse-" + lang + ".zip"):]
-    for step in (("Configurações da organização", "Obrigatório", "Personalização → Plugins")
-                 if lang == "pt" else ("Organization settings", "Required", "Customize → Plugins")):
+    for step in (("Configurações da organização", "opcional", "Personalização → Plugins")
+                 if lang == "pt" else ("Organization settings", "optional", "Customize → Plugins")):
         assert step in shortcuts
+    assert "Obrigatório" not in shortcuts and "Required" not in shortcuts
 
 
 GENERIC_RITUALS = ("sextou", "reuniao", "promover", "compass", "novo-projeto", "atualizar-projeto", "fechar-projeto")
@@ -602,6 +615,45 @@ def test_generic_rituals_ship_in_both_editions_with_their_protocol_docs(book, la
     assert "tracker_digest(" not in text
     # company values come from the instance, never from the origin company's text
     assert "{{" not in text and "Acme" in skill["description"] + text + str(skill["docs"])
+
+
+@pytest.mark.parametrize("lang", ["pt", "en"])
+def test_meeting_transcript_check_precedes_ingest_and_batch_proposal(book, lang):
+    pt = lang == "pt"
+    text = book.get("reuniao", lang=lang)["text"]
+    single, batch = text.split("## Depois, em lote" if pt else "## After, in a batch")
+    after = single.split("## Depois" if pt else "## After")[1]
+    check = "**Conferência na transcrição**" if pt else "**Transcript check**"
+    assert after.index(check) < after.index('os_get_skill(name="ingest")')
+    assert batch.index(check) < batch.index("3. **")
+    # The timestamp must point to the reversal, not the initial dependency.
+    example = "[09:28] ideia superada — esperar o laudo" if pt else "[09:28] superseded idea — wait for the report"
+    assert after.index("09:12") < after.index(example)
+    assert ("transcrição inteira por padrão" if pt else "whole transcript by default") in after
+
+
+@pytest.mark.parametrize("lang", ["pt", "en"])
+@pytest.mark.parametrize("identity", ["reuniao", "bomdia", "fechar-pacote", "sextou"])
+def test_meeting_transcript_rules_reach_every_ritual(book, lang, identity):
+    text = " ".join(book.get(identity, lang=lang)["text"].lower().split())
+    warning = "**não conferida**" if lang == "pt" else "**unverified**"
+    if identity == "reuniao":
+        start = text.index("**conferência na transcrição**" if lang == "pt" else "**transcript check**")
+        text = text[start:text.index('os_get_skill(name="ingest")')]
+    else:
+        call = re.search(r'os_get_skill\(name="(reuniao|meeting)"\)', text)
+        assert call
+        # Look at the batch instructions, not unrelated decisions or questions elsewhere.
+        text = text[call.end():]
+    text = text[:text.index(warning)]
+    rules = (("decisão", "dependência/trava", "ação", "transcrição", "recapitulação", "último estado",
+              "horário", "decidido", "só discutido", "ideia superada", "ol, projeto ou pessoa",
+              "pergunt", "tempo") if lang == "pt" else
+             ("decision", "dependency/blocker", "action", "transcript", "recap", "final state",
+              "timestamp", "decided", "discussed only", "superseded idea", "ol, project or person",
+              "ask", "time"))
+    for rule in rules:
+        assert rule in text
 
 
 @pytest.mark.parametrize("lang", ["pt", "en"])
@@ -625,7 +677,7 @@ def test_a_decision_reaches_the_playbook_only_as_a_rule_in_its_process_or_policy
     assert "tracker_create_decision" in text and "tracker_decide(" in text
     assert "## Regras" in text and "D-NNNN" in text and "wiki/policies/<slug>.md" in text
     assert "compass_editor" in text and "/compass" in text
-    assert "kind=decision_kept_private" in text
+    assert "kind=decision_not_shared" in text
     assert "project=<slug>" in text
 
 
@@ -679,13 +731,14 @@ def test_company_brain_layout_from_its_root_claude_md_prevails(book, lang, ident
     assert "`CLAUDE.md`" in text
 
 
-@pytest.mark.parametrize("lang,never", [("pt", "Nunca peça para abrir o portal"), ("en", "Never ask")])
-def test_setup_brain_checks_inhousecloud_mcp_and_machine_account(book, lang, never):
-    if not MANAGED:
-        pytest.skip("InHouseCloud is part of the managed edition")
-    text = book.get("setup-brain", lang=lang)["text"]
-    assert "`iht_status`" in text and "`ihc_list_tools`" in text and "`instances.ihc.member`" in text
-    assert "`pending`" in text and "`ready`" in text and never in text
+@pytest.mark.parametrize("lang", ["pt", "en"])
+def test_no_skill_calls_the_tools_the_connector_retired(book, lang):
+    # ihc_list_tools, ihc_call and iht_doctor are gone from the inhouse.technology connector: app tools reach a
+    # session as <app>__<tool> or not at all.
+    skills, docs = book.editions[lang]
+    for name, text in [*((k, s.body) for k, s in skills.items()), *docs.items()]:
+        for retired in ("ihc_list_tools", "ihc_call", "iht_doctor"):
+            assert retired not in text, (lang, name, retired)
 
 
 @pytest.mark.parametrize("lang,off", [("pt", "nenhum"), ("en", "none")])
@@ -769,10 +822,11 @@ def test_tracker_items_keep_a_short_title_and_the_why_in_context(tmp_path, lang)
 # The size of a skill: whole docs within SKILL_BUDGET, the rest read one by one -----------------------------
 
 def _every_plan(tmp_path) -> SkillBook:
-    """A book that serves every skill: the Agents plan and the managed sign-in's (secao-de-app)."""
+    """A book that serves every skill: the Agents plan and the managed sign-in's apps (secao-de-app)."""
     return SkillBook(Settings(_env_file=None, data_dir=tmp_path / "all", auth_mode="iht",
                               iht_issuer="https://inhouse.technology", oidc_client_id="c", oidc_client_secret="s",
                               public_url="https://acme-os.inhouse.technology/", personal_agents=True,
+                              apps_in_connector=True,
                               company_name="Acme", company_domain="acme.com"))
 
 
@@ -857,3 +911,32 @@ def test_os_get_skill_doc_over_mcp(server):
     assert len(json.dumps(brief, ensure_ascii=False)) < SKILL_BUDGET + 5_000
     assert doc["doc"] == "tracker.md" and doc["lang"] == "en" and "{{" not in doc["text"]
     assert bad["error"].startswith("doc_not_found")
+
+
+# The short memory: wiki/memory.md, written by the rituals ------------------------------------------------
+
+@pytest.mark.parametrize("lang,limit,ask", [("pt", "3.500", "lembre que eu prefiro X"),
+                                            ("en", "3,500", "remember that I prefer X")])
+def test_rituals_write_the_short_memory_and_lint_checks_it(book, lang, limit, ask):
+    skills, docs = book.editions[lang]
+    brain = " ".join(docs["brain.md"].split())
+    assert "`wiki/memory.md`" in brain and (f"{limit} caracteres" in brain or f"{limit} characters" in brain)
+    assert "`wiki/index.md`" in brain and "`wiki/overview.md`" in brain
+    # the five sections, private, and nothing that should not go into every conversation
+    assert "`updated: AAAA-MM-DD`" in brain and "`visibility: private`" in brain and "`sensitive: true`" in brain
+    assert "`brain_push` com `base_head`" in brain or "`brain_push` with `base_head`" in brain
+    # outside the rituals, only a direct request, and only the preferences section
+    assert ask in brain and "`brain_edit`" in brain
+    for identity in ("bomdia", "fechar-pacote", "sextou", "setup-brain", "lint"):
+        body = " ".join(skills[identity].body.split())
+        assert "`wiki/memory.md`" in body, identity
+        assert "Memória curta" in body or "Short memory" in body, identity
+    wrap_up = " ".join(skills["fechar-pacote"].body.split())
+    assert "`raw/sessoes/`" in wrap_up and "`wiki/overview.md`" in wrap_up and "diff" in wrap_up
+    # the morning brief reads it every day and rewrites it only when the wrap-up did not run
+    morning = " ".join(skills["bomdia"].body.split())
+    assert "`updated` anterior a ontem" in morning or "`updated` before yesterday" in morning
+    assert "Em jogo agora" in morning or "At stake now" in morning
+    assert "raw/sessoes/` de ontem e de hoje" in brain or "yesterday's and today's `raw/sessoes/`" in brain
+    lint = " ".join(skills["lint"].body.split())
+    assert limit in lint and "7" in lint and "`updated`" in lint and "`[[link]]`" in lint

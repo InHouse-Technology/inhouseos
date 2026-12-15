@@ -45,9 +45,9 @@ project on it.
 
 - **Slow step**: a step's `median_days_to_close` over the page's deadline, or a high
   `overdue_now` against `open_now`.
-- **Items piling up on one person**: in `waiting_on_top`, one person with half or more of the
-  step's open or overdue items. It is capacity or a single point of failure, not blame: write it
-  to unblock, never as a ranking.
+- **Items concentrated on few people**: in `waiting_on`, few people (`people`) for many of the
+  step's open items, or several with overdue ones (`with_overdue`). It is capacity or a single
+  point of failure, not blame: the report names no one, and neither does the finding.
 - **Too much chasing**: `chases_per_done` of 2 or more. The step moves only when chased; the
   page almost always leaves the step's trigger or owner unclear.
 - **Giving up**: a relevant `gave_up` against `done`.

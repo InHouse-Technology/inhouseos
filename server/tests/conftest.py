@@ -4,6 +4,7 @@ import json
 import socket
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -14,6 +15,9 @@ from mcp.client.streamable_http import streamable_http_client
 
 from iho.config import Settings
 from iho.server import create_application
+
+# Use the checkout layout so leaked private text cannot make public tests assume the managed edition.
+MANAGED = (Path(__file__).resolve().parents[2] / "scripts" / "public_export.py").is_file()
 
 TOKEN = "dev-token-for-tests-0123456789"
 USER = "Ana@Example.com"

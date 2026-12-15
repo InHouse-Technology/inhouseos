@@ -9,7 +9,7 @@ from starlette.testclient import TestClient
 from conftest import TOKEN, skill_docs
 from iho.config import Settings
 from iho.errors import IhoError
-from iho.server import create_application
+from iho.server import COMPANY_RITUAL, create_application
 from iho.skillbook import COMPANY_SETTINGS_PATH, SKILL_BUDGET, SkillBook
 
 
@@ -178,10 +178,12 @@ def test_mcp_lists_company_skills_as_tools_and_prompts(tmp_path):
         prompts = {p["name"]: p for p in rpc("prompts/list").json()["result"]["prompts"]}
         assert set(prompts) == before | {"relatorio", "report"}
         assert [a["name"] for a in prompts["report"]["arguments"]] == ["lang"]
-        assert prompts["relatorio"]["description"] == "Consulta dados da Acme."
+        assert prompts["relatorio"]["description"] == COMPANY_RITUAL + "Consulta dados da Acme."
+        assert prompts["relatorio"]["description"].startswith("Written by the company's admins; runs when the person asks")
         got = rpc("prompts/get", {"name": "report"}).json()["result"]
         text = got["messages"][0]["content"]["text"]
-        assert text.startswith("Siga esta skill do InHouseOS: relatorio.\n")
+        assert got["description"] == prompts["relatorio"]["description"]
+        assert text.startswith("Ritual do InHouseOS escrito pelos admins da empresa, rodado porque a pessoa pediu: relatorio.\n")
         assert "Passo a passo da Acme." in text
         assert tool("os_get_skill", {"name": "report"})["source"] == "company"
         assert "Passo a passo" not in rpc("prompts/get", {"name": "bomdia"}).json()["result"]["messages"][0][
@@ -193,7 +195,7 @@ def test_mcp_lists_company_skills_as_tools_and_prompts(tmp_path):
 def _section(name, *, ritual="bomdia", extra="", body=None):
     head = f"---\nname: {name}\ndescription: Mostra {name} da {{{{company}}}}.\nsection_of: {ritual}\n{extra}---\n\n"
     body = body if body is not None else (
-        "## Coletar\nsummarize_recent_production_changes(since=<início da janela>).\n\n"
+        "## Coletar\nexample_list_deploys(since=<início da janela>).\n\n"
         "## Apresentar\nAté 5 itens na {{company}}.\n")
     return (head + body).encode()
 
@@ -210,7 +212,7 @@ def test_company_sections_count_toward_the_budget_and_their_docs_are_fetched(boo
     _write(book, {
         "skills/longa/SKILL.md": _section("longa", extra="docs: manual.md, tracker.md, curto.md\n",
                                           body="## Coletar\nlonga_tool().\n\n## Apresentar\n"
-                                               + "Item da {{company}}. " * (slack // 20 + 50) + "\n"),
+                                               + "Item da {{company}}. " * (slack // 10 + 50) + "\n"),  # 14 chars filled
         "skills/manual.md": ("# Manual\n\n" + "Regra da {{company}}. " * 2000).encode(),
         "skills/curto.md": b"# Curto\n\nNota da {{company}}.\n",
     })
@@ -246,7 +248,7 @@ def test_company_sections_come_with_bomdia_in_brief_order(book):
     _write(book, {
         "skills/em-producao/SKILL.md": _section(
             "em-producao", extra="title: Em produção\ndays: dias-uteis\nfor: todos\n"
-                                 "tools: summarize_recent_production_changes\ndocs: producao.md\n"),
+                                 "tools: example_list_deploys\ndocs: producao.md\n"),
         "skills/avisos/SKILL.md": _section("avisos", extra="after: Topo\nfor: Liderança, area:Tecnologia, "
                                                             "Ana@Acme.com\ndays: Terça, sex\n"),
         "skills/radar/SKILL.md": _section("radar", ritual="abrir-pacote", extra="after: queue\n",
@@ -267,8 +269,8 @@ def test_company_sections_come_with_bomdia_in_brief_order(book):
     assert producao == {
         "name": "em-producao", "title": "Em produção", "description": "Mostra em-producao da Acme.",
         "after": "novidades", "after_title": "Novidades", "days": ["mon", "tue", "wed", "thu", "fri"],
-        "for": ["all"], "tools": ["summarize_recent_production_changes"],
-        "text": "## Coletar\nsummarize_recent_production_changes(since=<início da janela>).\n\n"
+        "for": ["all"], "tools": ["example_list_deploys"],
+        "text": "## Coletar\nexample_list_deploys(since=<início da janela>).\n\n"
                 "## Apresentar\nAté 5 itens na Acme.\n",
         "path": "skills/em-producao/SKILL.md",
     }
@@ -295,7 +297,7 @@ def test_company_sections_come_with_bomdia_in_brief_order(book):
     assert prompt.index("# company_sections") < prompt.index("## avisos (avisos)") < prompt.index(
         "## Em produção (em-producao)") < prompt.index("# producao.md")
     assert "depois de: Novidades · dias: mon, tue, wed, thu, fri · para: all · tools: " \
-           "summarize_recent_production_changes" in prompt
+           "example_list_deploys" in prompt
 
 
 def test_order_places_sections_after_the_same_anchor(book):
@@ -415,6 +417,12 @@ def test_bomdia_shows_company_brain_news_from_the_seen_marker(book, lang):
 
 
 # Sections of an InHouseCloud app (app) and the cap checked before writing ------------------------
+# App sections are served only where the connector serves app tools (IHO_APPS_IN_CONNECTOR).
+
+@pytest.fixture
+def apps_book(tmp_path):
+    return SkillBook(_settings(tmp_path, apps_in_connector=True))
+
 
 def _app_section(name, app="compras", tools=None, extra=""):
     tools = tools if tools is not None else f"{app}__list_my_pending_approvals"
@@ -422,7 +430,8 @@ def _app_section(name, app="compras", tools=None, extra=""):
                     body=f"## Collect\n{tools}(approver=<the person's email>).\n\n## Present\nUp to 5.\n")
 
 
-def test_an_app_section_names_its_app_and_calls_only_its_tools(book):
+def test_an_app_section_names_its_app_and_calls_only_its_tools(apps_book):
+    book = apps_book
     _write(book, {
         "skills/compras/SKILL.md": _app_section("compras", tools="compras__list_my_pending_approvals, "
                                                                  "compras__get_request"),
@@ -442,7 +451,8 @@ def test_an_app_section_names_its_app_and_calls_only_its_tools(book):
     assert "app: compras" in book.prompt("bomdia")
 
 
-def test_a_change_is_checked_against_the_cap_before_it_is_written(book):
+def test_a_change_is_checked_against_the_cap_before_it_is_written(apps_book):
+    book = apps_book
     from iho.skillbook import MAX_SECTIONS
     full = {f"skills/s{i:02d}/SKILL.md": _section(f"s{i:02d}") for i in range(MAX_SECTIONS)}
     _write(book, full)
@@ -468,7 +478,7 @@ def test_a_change_is_checked_against_the_cap_before_it_is_written(book):
 
 def test_mcp_brain_push_refuses_a_ninth_section_and_names_the_others(tmp_path):
     from iho.skillbook import MAX_SECTIONS
-    settings = _settings(tmp_path, admin_emails="ana@example.com")
+    settings = _settings(tmp_path, admin_emails="ana@example.com", apps_in_connector=True)
     book = SkillBook(settings)
     _write(book, {f"skills/s{i:02d}/SKILL.md": _section(f"s{i:02d}", extra=f"title: Seção {i}\n")
                   for i in range(MAX_SECTIONS)})
@@ -501,14 +511,17 @@ def test_mcp_brain_push_refuses_a_ninth_section_and_names_the_others(tmp_path):
         assert call("iho_whoami")["admins"] == ["ana@example.com"]
 
 
-def test_the_app_section_skill_is_served_only_with_iht_sign_in(tmp_path):
-    # InHouseCloud apps reach an instance only through InHouse's managed sign-in (plan: iht)
-    alone = SkillBook(_settings(tmp_path / "alone"))
+def test_the_app_section_skill_is_served_only_with_iht_sign_in_and_apps_on_the_connector(tmp_path):
+    # InHouseCloud apps reach an instance only through InHouse's managed sign-in (plan: iht), and only
+    # where the connector serves their tools (IHO_APPS_IN_CONNECTOR)
+    alone = SkillBook(_settings(tmp_path / "alone", apps_in_connector=True))
     assert "secao-de-app" not in [s["name"] for s in alone.list()["skills"]]
     with pytest.raises(IhoError):
         alone.get("secao-de-app")
-    managed = SkillBook(Settings(_env_file=None, data_dir=tmp_path / "iht", auth_mode="iht",
-                                 iht_issuer="https://iht.test", company_name="Acme", company_domain="acme.com"))
+    managed = Settings(_env_file=None, data_dir=tmp_path / "iht", auth_mode="iht",
+                       iht_issuer="https://iht.test", company_name="Acme", company_domain="acme.com")
+    assert "secao-de-app" not in SkillBook(managed).skills
+    managed = SkillBook(managed.model_copy(update={"apps_in_connector": True}))
     assert "secao-de-app" in [s["name"] for s in managed.list()["skills"]]
     _app_section_in_both_editions(managed)
 

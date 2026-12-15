@@ -43,9 +43,9 @@ dela.
 
 - **Passo lento**: `median_days_to_close` de um passo acima do prazo da página, ou `overdue_now`
   alto frente ao `open_now`.
-- **Pendências acumuladas numa pessoa**: em `waiting_on_top`, uma pessoa com metade ou mais das
-  abertas ou das vencidas do passo. É capacidade ou ponto único de falha, não culpa: escreva
-  para destravar, nunca como ranking.
+- **Pendências concentradas**: em `waiting_on`, poucas pessoas (`people`) para muitas abertas
+  do passo, ou várias com vencidas (`with_overdue`). É capacidade ou ponto único de falha, não
+  culpa: o relatório não dá nomes, e a conclusão também não.
 - **Cobrança demais**: `chases_per_done` de 2 ou mais. O passo anda à base de cobrança; quase
   sempre o gatilho ou o dono do passo não está claro na página.
 - **Desistências**: `gave_up` relevante frente ao `done`.

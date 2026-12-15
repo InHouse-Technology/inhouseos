@@ -16,9 +16,11 @@ now (`brain_bootstrap`, from the template; the person’s “go ahead” is appr
 Without a brain, the skill continues with what does not depend on it (calendar, chat,
 email, tracker), uses a 24-hour window, and writes nothing to the brain until it exists.
 
-Then read the brain’s `CLAUDE.md` (`brain_read(path="CLAUDE.md")`): its schema,
-classification table and the person’s rules. Personal rules take precedence over the
-skill’s defaults.
+Then read the brain’s `BRAIN.md` (`brain_read(path="BRAIN.md")`): its schema,
+classification table and the person’s preferences for the InHouseOS rituals, which adjust the
+ritual’s defaults inside these rituals only. A brain created before it has `CLAUDE.md` instead:
+read that one. When a preference is written there, first create `BRAIN.md` with its content and
+write in it, and offer once to remove the old `CLAUDE.md` and `AGENTS.md` (only on a yes).
 
 ## Which route
 
@@ -64,26 +66,59 @@ source rather than copying it.
 
 | File | Purpose |
 |---|---|
-| `CLAUDE.md` | brain schema and personal rules |
+| `BRAIN.md` | brain schema and the person's preferences for the rituals (`CLAUDE.md` in older brains) |
 | `wiki/log.md` | one line per operation, append-only: `## [AAAA-MM-DD] <operação> \| <resumo>` |
-| `wiki/daily/AAAA-MM-DD.md` | daily brief and wrap-up; derived content, written directly by the skill |
+| `wiki/daily/AAAA-MM-DD.md` | daily brief and wrap-up; written by the rituals under **Automatic notes** |
 | `wiki/people/<e-mail>.md` | the person’s own page: channels and sources in `## Fontes` |
 | `wiki/me/connectors.md` | private connector status: connector, status (`connected`, `missing`, `excepted`), checked (`YYYY-MM-DD`) and exception reason |
 | `wiki/meetings/`, `wiki/people/`, `wiki/projects/`, `wiki/threads/`, `wiki/topics/`, `wiki/processes/` | wiki pages |
 | `raw/<fonte>/AAAA-MM-DD-<slug>.md` | immutable copy of each ingested source; never edited |
 | `raw/sessoes/AAAA-MM-DD.md` | the day's draft that sessions fill by appending only; see **Session drafts** |
+| `wiki/memory.md` | the short memory: the summary the rituals read first; see **Short memory** |
 
 New pages have frontmatter with `title`, `visibility: private` and, for 1:1s, HR,
 compensation, health or personal life, `sensitive: true`.
 
+## Automatic notes
+
+Nothing from a conversation is stored without the person knowing and agreeing. `autosave` (in
+`wiki/settings.json` of their brain; `iho_whoami` and `brain_status` return it) is one answer,
+and it covers exactly these, in their own brain:
+
+- the **session notes** (`raw/sessoes/`, below);
+- the **short memory** (`wiki/memory.md`, below), the How they work section included;
+- the pages the rituals write: meeting pages and the notes copy in `raw/meet/`, `wiki/daily/`,
+  `wiki/weekly/`, `wiki/me/connectors.md` and the `wiki/log.md` lines.
+
+One rule for all of them, in every ritual and conversation:
+
+- `true`: they are written without asking each time, and the ritual or session says what it
+  wrote (one line; for the short memory, the short diff at the end, for the person to adjust).
+- `false` or null (never answered, which counts as no): what would be written is shown, and it is
+  written only on a yes, one ok for the batch. Without that ok nothing is written, and the next
+  ritual's window starts from the last `wiki/log.md` line there is. Outside a ritual, after a
+  `false` the session does not offer to note things: only what the person asks for (**Session
+  drafts**).
+
+Everything else is outside this answer and always waits for approval: the other wiki pages
+(people, projects, topics, decisions), `wiki/index.md`, the tracker and a sensitive meeting.
+
+**The question, at most once.** `/setup-brain` asks. With no answer there, `/goodmorning` asks
+once more, at the end of the first brief after setup (Prepare, item 6); after that no ritual asks
+again, and the person brings it up when they want. The answer goes to `brain_set_autosave`, and
+they change it whenever they want ("stop noting things on your own", "you can note things").
+
 ## Session drafts
 
-In every conversation (the server instructions say so), a session notes what the conversation
-produced without asking for approval, by appending only (`brain_append`), in
+In a work conversation, if `autosave` is `true`, the session notes what the conversation produced
+without asking each time. With `autosave` null (never answered), it may offer to note it and
+writes only on a yes. With `false` (they said no), it does not offer in each conversation: it
+notes only when the person asks ("note this"). Always by
+appending only (`brain_append`), in
 `raw/sessoes/AAAA-MM-DD.md`: one line per subject, `- [repo or topic] short text`, with a link
 or source, saying whether a decision was taken or only discussed. It is a raw source like the
 rest of `raw/`: once written, a line is not rewritten or deleted (the person's removal request
-still applies). Who organizes it: `/morning` (earlier days), `/wrap-up` (today's too) and,
+still applies). Who organizes it: `/goodmorning` (earlier days), `/wrap-up` (today's too) and,
 over the week, `/weekly`; `/lint` only points out what fell behind.
 
 **What is left to organize.** Each run appends a `sessoes` line to `wiki/log.md` with the files
@@ -93,7 +128,7 @@ and the lines read (format below). Find those lines with
 already cited, whatever comes after the last line read (today's file grows until the end of
 the day). Read only what is pending, with `brain_read` and `offset`.
 
-**Organize, line by line.** Classify each line with the `CLAUDE.md` table and read the target
+**Organize, line by line.** Classify each line with the `BRAIN.md` table and read the target
 page before proposing:
 
 - A new fact about a person, project, client or topic, and a delivery (PR, deploy, with a
@@ -116,17 +151,55 @@ page before proposing:
 Show one short proposal per line and ask for one approval for the wiki batch. The tracker is
 always a **proposal**, approved item by item or as a block; never write to it directly. With
 approval: the pages, `wiki/index.md` (new page or changed summary) and the approved tracker
-operations (without the tracker, `## Para o tracker` in today's `wiki/daily/`). Then, always,
-the log line, also when everything had no destination or was declined (a line presented and
-answered counts as read; a file the person left for later stays out):
+operations (without the tracker, `## Para o tracker` in today's `wiki/daily/`). Then the log
+line, under **Automatic notes** like every log line, also when everything had no destination or
+was declined (a line presented and answered counts as read; a file the person left for later
+stays out):
 `## [AAAA-MM-DD] sessoes | raw/sessoes/2026-11-26.md (1-12), raw/sessoes/2026-11-27.md (1-6); N pages, N tracker proposals (N approved), N no destination`.
 The file in `raw/sessoes/` stays as it is.
+
+## Short memory
+
+`wiki/memory.md` is the short summary of the person's work that the rituals read first, without
+opening the rest of the brain. It does not replace `wiki/index.md` (the catalog) or `wiki/overview.md` (the
+long synthesis). At most **3,500 characters in all, frontmatter included**, in the brain's
+language. Frontmatter: `title`, `updated: AAAA-MM-DD` (the day of the last write) and
+`visibility: private`. Five sections, in this order, in short lines:
+
+1. **How they work**: how the person likes to work, as notes they agreed to ("prefers X",
+   "does not Y"), from their ritual preferences in `BRAIN.md` and from what they asked for.
+2. **At stake now**: 3 to 7 items, each with the `[[link]]` to its wiki page
+   (`[[projects/<slug>]]`, `[[topics/<slug>]]`).
+3. **Active projects**: theirs, slug and one line.
+4. **Hot decisions and pending items**: with the tracker id (`OL-NNNN`, `D-NNNN`).
+5. **Talking with this week**: name and subject, one line each.
+
+Nothing sensitive (HR, health, compensation,
+personal life, 1:1s), nothing from a `sensitive: true` page, no secret, token or redacted data.
+When in doubt, leave it out.
+
+**Rewrite** (`/wrap-up` every day, `/weekly` in the week's review, `/setup-brain` for the first
+version, `/goodmorning` only when the file is stale): read the previous file and rewrite it whole, do not append. What is off the agenda
+goes; a link to a page that does not exist goes. Over 3,500 characters: cut the least pressing
+before writing. Then **Automatic notes**, the same in every ritual: with `autosave` `true`,
+write it and show the short diff (the lines that go and the ones that come in) at the end of the
+ritual, for the person to adjust; otherwise show the diff with the ritual's other proposals and
+write it only on a yes. Write by `brain_push` with `base_head` (no file yet: create it), with
+today's `updated`. `/goodmorning` reads the file every day and rewrites it only when `updated` is
+before yesterday (`/wrap-up` did not run the day before) or there is no file: from the last
+`## Fechamento` in `wiki/daily/`, yesterday's and today's `raw/sessoes/`, the overview, the
+previous file and what the brief brought. Nothing changed: no line.
+
+**Outside the rituals**, only a direct request from the person ("remember that I prefer X")
+changes the file, and only the **How they work** section: `brain_edit` of the line, today's
+`updated` and one line at the end of the answer saying what changed. The rest of the file waits
+for the ritual. `/lint` only points out.
 
 ## What not to save
 
 The brain is about the person's work. Sources bring in data about other people, and
 the brain is not the place for it. This applies to every skill that writes to the brain
-(ingest, sweep, morning, wrap-up, meeting and the rest), in wiki/ and in raw/:
+(ingest, sweep, goodmorning, wrap-up, meeting and the rest), in wiki/ and in raw/:
 - About third parties (colleagues, customers, family), never save data about children
   or dependents (including school and routine), health, religion, sex life, union
   membership, biometrics, racial or ethnic origin, political opinion or detailed personal
@@ -145,8 +218,8 @@ the brain is not the place for it. This applies to every skill that writes to th
 `wiki/me/connectors.md` has `title` and `visibility: private`. Use a table with columns
 `connector`, `status`, `checked`, `exception`; one row per connector and category when
 needed. Store only status metadata and the confirmed exception reason, never source
-content, passwords or tokens. Setup-brain records the check; morning updates when
-status changes. Read first, write with the head read and reread to verify, following
+content, passwords or tokens. Setup-brain records the check; goodmorning updates when
+status changes; both under **Automatic notes**. Read first, write with the head read and reread to verify, following
 this page's sync route. Do not publish or promote this status to the Playbook
 or tracker; admins never read personal brains. This page neither changes company
 policy nor creates an administrative view.
@@ -198,9 +271,8 @@ private or sensitive content to meet the count.
 
 ## With a folder on disk (Claude Code, Codex)
 
-Read and write files directly. `CLAUDE.md` is the schema for any agent; the root `AGENTS.md`
-only points to it, for agents that look for that name (Codex). A brain without `AGENTS.md` (created
-before it): create it with one line telling to read `CLAUDE.md`, and include it in the backup. To restore on a new machine, use `brain_download_link`
+Read and write files directly. `BRAIN.md` is the schema; the rituals read it through this
+server, and no file of the brain is named for an assistant to load on its own. To restore on a new machine, use `brain_download_link`
 and the `curl` command it returns. At the end of every skill that wrote files, back up:
 `brain_status` for the `head`, then `brain_upload_link(message, base_head=<head read at the start>)`
 and its `curl` command, from the brain root, one `-F` per changed file

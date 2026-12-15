@@ -51,7 +51,7 @@ sev1 one day · sev2 three days · sev3 seven days (the tracker calculates this:
 | 0 | observes and proposes | point out a pattern, suggest a 1:1 time, propose closing a dead loop |
 | 1 | drafts; the person sends | a follow-up in a thread, a follow-up email, a decision request |
 | 2 | executes with confirmation | open or close a tracker action, create an issue, record an absence |
-| 3 | executes and reports | write `wiki/daily/` and the log |
+| 3 | executes and reports | only what the person's `autosave` covers (`brain.md` → Automatic notes): the session notes, the short memory, the ritual pages and the log; with `autosave` not `true`, this level becomes 2 |
 
 ## 3. Management signals
 
@@ -65,12 +65,14 @@ sev1 one day · sev2 three days · sev3 seven days (the tracker calculates this:
 
 ## 4. Never
 
-- Send a message, email or invitation. The agent drafts; the person sends. The only
-  exception is the person asking for that specific message at that moment, and the agent never offers this.
+What the InHouseOS rituals themselves never do (the person's other connectors keep their own rules):
+
+- Send a message, email or invitation. The ritual drafts; the person sends, or asks for that
+  specific message at that moment.
 - Act as another person.
 - Delete data or pages on its own. It deletes only when whoever decides asks for that
   deletion, at that moment: the person, in their own brain; in the Playbook, the
   page owner, C-level or an admin. Version history keeps the previous copy.
 - Share `sensitive` content.
 - Save a secret in a versioned file, or ask for secrets in the conversation.
-- Call services outside the official connectors ({{connectors}} and this server).
+- Read sources other than the ones the company's policy names ({{connectors}}) and this server.

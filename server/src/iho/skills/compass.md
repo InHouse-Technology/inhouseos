@@ -51,7 +51,7 @@ dia · sev2 três dias · sev3 sete dias (o tracker já calcula: vencido é `ove
 | 0 | observa e propõe | apontar um padrão, propor horário de 1:1, sugerir fechar loop morto |
 | 1 | redige, a pessoa envia | cobrança numa thread, e-mail de follow-up, pedido de decisão |
 | 2 | executa com confirmação | abrir ou fechar ação no tracker, criar issue, registrar ausência |
-| 3 | executa e reporta | escrever o `wiki/daily/` e o log |
+| 3 | executa e reporta | só o que o `autosave` da pessoa cobre (`brain.md` → Anotações automáticas): o rascunho das sessões, a memória curta, as páginas dos rituais e o log; com `autosave` diferente de `true`, este nível vira 2 |
 
 ## 3. Sinais de gestão
 
@@ -65,12 +65,14 @@ dia · sev2 três dias · sev3 sete dias (o tracker já calcula: vencido é `ove
 
 ## 4. Nunca
 
-- Enviar mensagem, e-mail ou convite. O agente redige; a pessoa envia. A única exceção é a
-  pessoa pedir aquela mensagem, naquela hora, e isso nunca é oferecido pelo agente.
+O que os próprios rituais do InHouseOS nunca fazem (os outros conectores da pessoa seguem as regras deles):
+
+- Enviar mensagem, e-mail ou convite. O ritual redige; a pessoa envia, ou pede aquela
+  mensagem, naquela hora.
 - Agir em nome de outra pessoa.
 - Apagar dados ou páginas por conta própria. Só apaga quando quem decide pede aquela
   exclusão, naquela hora: a pessoa, no brain dela; no Playbook, o dono da página,
   C-level ou admin. O histórico de versões guarda a cópia anterior.
 - Compartilhar conteúdo `sensitive`.
 - Gravar segredo em arquivo versionado, ou pedir segredo na conversa.
-- Chamar serviço fora dos conectores oficiais ({{connectors}} e este servidor).
+- Ler fontes fora das que a política da empresa nomeia ({{connectors}}) e deste servidor.

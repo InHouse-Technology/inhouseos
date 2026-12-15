@@ -12,6 +12,7 @@ brain_list, brain_read and brain_search over an in-memory copy of the repo (iho.
 from __future__ import annotations
 
 import base64
+import json
 import logging
 import re
 from importlib.resources import files as package_files
@@ -38,6 +39,12 @@ COMPASS = "wiki/compass.md"
 ORG = org_chart.ORG
 COMPANY_SKILLS = "skills/"
 PROCESSES = "wiki/processes/"
+# The person's own choices about their brain, in their brain (so they travel with an export and they can edit them).
+# autosave: whether session notes (raw/sessoes/), the short memory (wiki/memory.md) and the pages the rituals write
+# (meeting pages and their raw/meet/ copy, wiki/daily/, wiki/weekly/, wiki/me/connectors.md, wiki/log.md lines) are
+# written without asking each time (skills/brain.md → Automatic notes). Missing or not a boolean: never answered,
+# which counts as no.
+PERSON_SETTINGS = "wiki/settings.json"
 _EMAIL = re.compile(r"^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$")
 
 
@@ -294,7 +301,39 @@ class Brains:
             if brain is not None:
                 raise IhoError(404, "brain_unavailable", "Brain unavailable.")
             return {"repo": None, "next": "brain_bootstrap"}
-        return {"repo": repo, "head": self.git.head(repo), "next": "brain_download_link"}
+        out = {"repo": repo, "head": self.git.head(repo), "next": "brain_download_link"}
+        if repo == brain_repo(actor.email):
+            out["autosave"] = self.autosave(actor.email)
+        return out
+
+    def autosave(self, email: str) -> bool | None:
+        """The person's answer about automatic notes (PERSON_SETTINGS), None when never answered."""
+        repo = brain_repo(email)
+        head = self.git.head(repo) if self.git.exists(repo) else None
+        data = self.git.read_file(repo, head, PERSON_SETTINGS) if head else None
+        try:
+            value = json.loads(data).get("autosave") if data else None
+        except (ValueError, UnicodeDecodeError, AttributeError):
+            return None
+        return value if isinstance(value, bool) else None
+
+    def set_autosave(self, actor: Actor, agree: bool, day: str) -> dict[str, Any]:
+        """Record the person's answer in their own brain, keeping any other setting in the file."""
+        repo = self._existing(actor, None, write=True)
+        head = self.git.head(repo)
+        data = self.git.read_file(repo, head, PERSON_SETTINGS) if head else None
+        try:
+            settings = json.loads(data) if data else {}
+        except (ValueError, UnicodeDecodeError):
+            settings = {}
+        if not isinstance(settings, dict):
+            settings = {}
+        settings.update(autosave=agree, autosave_answered=day)
+        body = (json.dumps(settings, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        result = self.commit(actor, message=f"settings: autosave {'on' if agree else 'off'}", base_head=None,
+                             items=[(PERSON_SETTINGS, body)])
+        return self._audit("brain_set_autosave", actor, {"autosave": agree, "path": PERSON_SETTINGS,
+                                                         "head": result.get("head")})
 
     def bootstrap(self, actor: Actor, brain: str | None = None) -> dict[str, Any]:
         repo = self._resolve(actor, brain, write=True)

@@ -9,7 +9,7 @@ docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 # /lint
 
 Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`), prepare as in `brain.md`
-and read the brain’s `CLAUDE.md`. Perform a read-only review: do not automatically
+and read the brain’s `BRAIN.md`. Perform a read-only review: do not automatically
 correct pages, open actions or promote content.
 
 Before checking external sources through a connector, follow the domain check and
@@ -93,9 +93,14 @@ Every check only reports and proposes. Apply nothing without the person’s appr
 - Session drafts older than 2 days that were not organized yet (`brain.md` → Session drafts):
   a `raw/sessoes/AAAA-MM-DD.md` file dated before the day before yesterday that no `sessoes`
   line in `wiki/log.md` cites, or with lines after the last one read. List the file, the date
-  and how many lines are left, and propose organizing it in the next `/morning` (or in
+  and how many lines are left, and propose organizing it in the next `/goodmorning` (or in
   `/wrap-up`). Lint does not organize
   it.
+- Short memory (`brain.md` → Short memory): `wiki/memory.md` over 3,500 characters in all
+  (frontmatter included; say how many), with `updated` more than 7 days old or without a date,
+  or with a `[[link]]` to a page that does not exist (look from `wiki/` and from the root).
+  Propose the cut or removing the link; rewriting the whole file is left to `/wrap-up`. No
+  file: propose creating it in the next `/wrap-up`.
 - Page in `wiki/` with no incoming `[[link]]` from another page: list it as orphaned.
 - Page without frontmatter `visibility`: propose filling it in following `brain.md`.
 - 1:1 page without `sensitive: true`: propose adding the marker.
@@ -103,7 +108,7 @@ Every check only reports and proposes. Apply nothing without the person’s appr
 ### Promotion
 
 Check decisions made more than 7 days ago in `## Decisões`. Without a destination marker
-(`_destino: …_` or the older `promoted:`), a `decision_kept_private` record or the "não
+(`_destino: …_` or the older `promoted:`), a `decision_not_shared` record or the "não
 promovida" marker, propose `/promote`, one at a time: it asks whether the decision changes a
 rule (it goes to the process or policy), sets direction (a suggestion for the Compass) or stays
 in the tracker. A line marked "não promovida" already received the person’s answer and is not proposed again.
@@ -112,7 +117,7 @@ and respect the decider’s consent.
 
 When the person says the decision stays in their brain, mark the line with
 `_não promovida: fica no second brain, decisão de @quem em DATA_`, as an approved response.
-If there is a tracker decision, record `decision_kept_private` without content, following
+If there is a tracker decision, record `decision_not_shared` without content, following
 `tracker.md`. Without the tracker, save the approved operation in `## Para o tracker`.
 
 ### Consistency

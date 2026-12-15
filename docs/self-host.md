@@ -1,12 +1,18 @@
 # Self-host InHouseOS
 
-Run one InHouseOS instance for your company on a Linux server you administer. It includes the tracker, the shared Playbook, each person's private brain, company Compass, skills and an MCP endpoint. The source is available under FSL-1.1-ALv2.
+Run one InHouseOS instance for your company on a Linux server you administer. It includes the tracker, the shared Playbook, each person's private brain, company Compass, skills and an MCP endpoint. This open source release uses the [GNU AGPL v3 only](../LICENSE).
 
 A managed option is available at https://inhouse.technology, where InHouse runs and updates it.
 
 With self-hosting, your company operates the server, sign-in, HTTPS, updates and backups.
 
 An AI assistant can carry out this guide with you. Point it at [AGENTS.md](../AGENTS.md) at the root of the repository: the same process as a runbook, with the questions to ask, the steps only a person can do and the checks that prove each step.
+
+## Source code
+
+For an unmodified checkout from the official public repository, the installer links to the exact commit on GitHub. Find the link on the server home page or ask your assistant for the `source_url` returned by `iho_whoami`.
+
+If you modify the server, offer its corresponding source free of charge to every remote user, including the scripts needed to build and install it. Set `IHO_SOURCE_URL` in `server/.env` to an HTTPS link to that specific source tree or archive and run `./install.sh --apply`. Update it with each build. For a fork, archive or manual installation, supply the link yourself. Keep credentials, company data and backups out of the archive. Verify the link as a regular user and make it prominent in any custom interface. See section 13 of the license.
 
 ## What you need
 

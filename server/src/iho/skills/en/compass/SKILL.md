@@ -58,5 +58,6 @@ Then:
 4. For each project in the direction: no project in the tracker (`tracker_list_projects`),
    offer `/new-project`; with a project, mirror the priority (weight 3 → priority 1, 2 → 2,
    1 → 3) with `tracker_update_project(slug, priority)`. Whoever can publish can also change
-   this priority. Refused: note in the log that the mirror is pending and with whom.
-5. `wiki/log.md` of the person’s brain: `## [AAAA-MM-DD] compass | <version>: <what changed>`.
+   this priority. Refused: the log line says the mirror is pending and with whom.
+5. `wiki/log.md` of the person’s brain: `## [AAAA-MM-DD] compass | <version>: <what changed>`,
+   under `brain.md` → Automatic notes (with `autosave` `true`, write it and say so; otherwise show it and write it on a yes).

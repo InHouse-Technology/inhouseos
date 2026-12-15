@@ -27,6 +27,28 @@ SECRET="GOCSPX-s3cr3t-Value_42~xyz.Q"
 TUNNEL_TOK="$(printf '{"a":"acct0123","t":"6ff42ae2-765d-4adf-8112-31c55c1551ef","s":"c2VjcmV0LXNlY3JldC1zZWNyZXQ="}' | base64 | tr -d '\n')"
 printf '%s\n' "$SECRET" > "$WORK/secret"
 
+# Only official, clean releases link to the upstream source.
+sha=0123456789abcdef0123456789abcdef01234567
+official=https://github.com/InHouse-Technology/inhouseos
+source_check() {
+  ( IHO_INSTALL_SOURCE_ONLY=1; . "$ROOT/install.sh"
+    COMMIT="$1"; remote_url="$2"; available="$3"; extra="$4"
+    git() {
+      case "$3" in
+        remote) echo "$remote_url" ;;
+        merge-base) return "$available" ;;
+        ls-files) echo "$extra" ;;
+        *) return 1 ;;
+      esac
+    }
+    release_source_url )
+}
+expect "source: official commit" test "$(source_check "$sha" "$official.git" 0 "")" = "$official/tree/$sha"
+expect "source: local edits" test -z "$(source_check "$sha-dirty" "$official" 0 "")"
+expect "source: private origin" test -z "$(source_check "$sha" https://example.org/repo 0 "")"
+expect "source: local commit" test -z "$(source_check "$sha" "$official" 1 "")"
+expect "source: new files" test -z "$(source_check "$sha" "$official" 0 new.py)"
+
 # a run of install.sh's functions in a subshell, with its own state dir and server env
 fresh() { # fresh NAME: per-test dirs, exported for the subshell
   T="$WORK/$1"; mkdir -p "$T"

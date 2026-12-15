@@ -86,14 +86,15 @@ def test_company_language_and_overrides_through_tools_and_prompts(api):
     assert saved["committed"] is True
     catalog = call("member", "os_list_skills")
     assert catalog["lang"] == "en"
-    assert {"morning", "wrap-up"} <= {s["name"] for s in catalog["skills"]}
+    assert {"goodmorning", "wrap-up"} <= {s["name"] for s in catalog["skills"]}
     assert call("member", "os_list_skills", lang="pt")["lang"] == "pt"
-    assert call("member", "os_get_skill", name="bomdia")["name"] == "morning"
+    assert call("member", "os_get_skill", name="bomdia")["name"] == "goodmorning"
     assert call("member", "os_get_skill", name="morning", lang="pt")["name"] == "bomdia"
     prompts = request("member", "prompts/list", {})["prompts"]
-    assert {"bomdia", "abrir-pacote", "morning", "daily-brief", "open-package",
+    assert {"bomdia", "abrir-pacote", "goodmorning", "daily-brief", "open-package",
             "fechar-pacote", "wrap-up", "close-package"} <= {p["name"] for p in prompts}
-    for name in ("morning", "bomdia", "abrir-pacote", "wrap-up", "fechar-pacote"):
+    assert "morning" not in {p["name"] for p in prompts}  # still works, never advertised
+    for name in ("goodmorning", "bomdia", "abrir-pacote", "wrap-up", "fechar-pacote"):
         listed = next(p for p in prompts if p["name"] == name)
         assert listed["description"] == call("member", "os_get_skill", name=name)["description"]
         for lang in (None, "pt", "en"):
@@ -150,7 +151,7 @@ def test_empty_company_and_person_can_be_created_with_only_mcp(api):
         assert "error" not in call("admin", tool)
     personal = call("member", "brain_bootstrap")
     assert personal["created"] is True
-    assert "privacy" in call("member", "brain_read", path="CLAUDE.md", limit=400)["content"].lower()
+    assert "privacy" in call("member", "brain_read", path="BRAIN.md", limit=400)["content"].lower()
     # Simulate the empty-source sweep and first package's MCP writes, without claiming LLM execution.
     assert "error" not in call("member", "tracker_digest")
     saved = call("member", "brain_push", message="first package", base_head=personal["head"], files=[
@@ -160,7 +161,7 @@ def test_empty_company_and_person_can_be_created_with_only_mcp(api):
     assert "error" not in call("member", "brain_append", path="wiki/log.md", message="record setup",
                               text="## [2026-11-02] sweep | 0 fontes\n## [2026-11-02] bomdia | aberto")
     assert "error" not in call("member", "brain_read", path="wiki/daily/2026-11-02.md")
-    assert "error" in call("admin", "brain_read", brain="people/member@example.com", path="CLAUDE.md")
+    assert "error" in call("admin", "brain_read", brain="people/member@example.com", path="BRAIN.md")
 
 
 def test_compass_permissions_validation_conflict_and_full_read(api):

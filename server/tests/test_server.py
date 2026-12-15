@@ -78,6 +78,21 @@ def test_home_without_company_name(tmp_path):
     assert "<h1>InHouseOS</h1>" in html
 
 
+@pytest.mark.parametrize("url", ["http://example.org", "https://user:x@example.org", "javascript:alert(1)"])
+def test_refuse_unsafe_source(tmp_path, url):
+    with pytest.raises(ValidationError, match="source_url|IHO_SOURCE_URL"):
+        Settings(_env_file=None, data_dir=tmp_path, dev_token=TOKEN, dev_user="ana@example.com", source_url=url)
+
+
+@pytest.mark.parametrize("lang,label", [("pt", "Código-fonte desta versão"), ("en", "Source code for this version")])
+def test_source_link(tmp_path, monkeypatch, lang, label):
+    monkeypatch.setenv("IHO_SOURCE_URL", "https://example.org/build?v=1&format=zip")
+    settings = Settings(_env_file=None, data_dir=tmp_path, dev_token=TOKEN, dev_user="ana@example.com")
+    with TestClient(create_application(settings)) as client:
+        html = client.get("/", headers={"Accept-Language": lang}).text
+    assert f'href="https://example.org/build?v=1&amp;format=zip">{label} (AGPL v3)</a>' in html
+
+
 def test_health_and_data_dir(server):
     base, settings = server
     r = httpx.get(f"{base}/health")
@@ -87,7 +102,8 @@ def test_health_and_data_dir(server):
 
 
 def test_mcp_lists_tools_and_knows_the_caller(server):
-    base, _ = server
+    base, settings = server
+    settings.source_url = "https://example.org/release.zip"
 
     async def run(session: ClientSession):
         tools = await session.list_tools()
@@ -100,6 +116,8 @@ def test_mcp_lists_tools_and_knows_the_caller(server):
     assert payload["email"] == "ana@example.com"
     assert payload["domain"] == "example.com"
     assert payload["auth_mode"] == "dev"
+    assert payload["source_url"] == "https://example.org/release.zip"
+    assert payload["license"] == "AGPL-3.0-only"
 
 
 def test_mcp_refuses_missing_or_wrong_token(server):

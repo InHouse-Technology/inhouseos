@@ -29,7 +29,7 @@ suggested period following `compass.md` and `<assistant>` with the name of the p
 person is talking to you in (Claude, ChatGPT, Codex, Cursor...); if you do not know which,
 use "your AI assistant". If a step is already done (Compass published,
 row in `wiki/org.md`, connector policy confirmed), mark it ✓ in the plan and ask the
-question of the first pending step. Leave out technical status, tool names and expected errors.
+question of the first pending step. Leave out technical status and expected errors.
 
 After each finished step, open the next reply with one progress line, before the
 question, with the number and name of the outline's steps. Example: “✓ Step 1 of 4
@@ -152,4 +152,4 @@ Show only pending items. Do not sweep or call `tracker_digest` before personal s
 
 Once the company is ready, call `os_get_skill(name="setup-brain")` and continue in
 this conversation with a short transition. Carry the context that this is the
-admin’s first brief so setup-brain can offer the action to invite the team.
+admin’s first brief.

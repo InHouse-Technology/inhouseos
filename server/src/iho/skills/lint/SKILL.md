@@ -9,7 +9,7 @@ docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 # /lint
 
 Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`), prepare como em `brain.md` e
-leia o `CLAUDE.md` do brain. Faça uma revisão de leitura: não corrija páginas, abra ações
+leia o `BRAIN.md` do brain. Faça uma revisão de leitura: não corrija páginas, abra ações
 ou promova conteúdo automaticamente.
 
 Antes de conferir fontes externas por conector, siga a conferência de domínio e o
@@ -96,6 +96,11 @@ Todas as checagens só reportam e propõem. Nada é aplicado sem o ok da pessoa.
   a data e quantas linhas faltam, e proponha organizá-lo no próximo `/bomdia` (ou no
   `/fechar-pacote`). O lint não
   organiza.
+- Memória curta (`brain.md` → Memória curta): `wiki/memory.md` com mais de 3.500 caracteres
+  no total (frontmatter incluído; diga quantos), com `updated` de mais de 7 dias ou sem data, ou
+  com `[[link]]` para página que não existe (procure a partir de `wiki/` e da raiz). Proponha o
+  corte ou tirar o link; reescrever o arquivo inteiro fica com o `/fechar-pacote`. Sem o
+  arquivo: proponha criá-lo no próximo `/fechar-pacote`.
 - Página em `wiki/` sem nenhum `[[link]]` de entrada de outra página: liste como órfã.
 - Página sem `visibility` no frontmatter: proponha preencher conforme `brain.md`.
 - Página de 1:1 sem `sensitive: true`: proponha a marca.
@@ -103,7 +108,7 @@ Todas as checagens só reportam e propõem. Nada é aplicado sem o ok da pessoa.
 ### Promoção
 
 Confira decisões tomadas há mais de 7 dias em `## Decisões`. Sem destino marcado
-(`_destino: …_` ou o `promoted:` de antes), sem registro de `decision_kept_private` e sem a
+(`_destino: …_` ou o `promoted:` de antes), sem registro de `decision_not_shared` e sem a
 marca "não promovida", proponha `/promover`, uma de cada vez: ele pergunta se a decisão muda
 uma regra (vai para o processo ou a política), dá a direção (sugestão ao Compass) ou fica no
 tracker. Linha marcada "não promovida" já teve resposta da pessoa e não volta a ser proposta.
@@ -112,7 +117,7 @@ e respeite o consentimento de quem decidiu.
 
 Quando a pessoa disser que a decisão fica no brain dela, marque a linha com
 `_não promovida: fica no second brain, decisão de @quem em DATA_`, como resposta aprovada.
-Se houver decisão no tracker, registre `decision_kept_private` sem conteúdo, conforme
+Se houver decisão no tracker, registre `decision_not_shared` sem conteúdo, conforme
 `tracker.md`. Sem tracker, guarde a operação aprovada em `## Para o tracker`.
 
 ### Coerência

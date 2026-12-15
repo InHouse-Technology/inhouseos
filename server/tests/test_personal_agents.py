@@ -305,7 +305,7 @@ def test_tools_and_instructions_follow_the_plan(tmp_path):
         served = {tool.name for tool in asyncio.run(app.state.mcp.list_tools())}
         assert (NAMES <= served) if on else not (NAMES & served)
         assert ("personal_agent_list" in app.state.mcp.instructions) is on
-        assert "tracker_team_stuck" in app.state.mcp.instructions
+        assert "os_get_compass" in app.state.mcp.instructions
         # the personal agents rituals (plan: agents) are served only on the plan
         listed = {x["name"] for x in app.state.mcp.skillbook.list()["skills"]}
         assert ({"meus-agentes", "novo-agente"} <= listed) if on else not ({"meus-agentes", "novo-agente"} & listed)

@@ -30,6 +30,7 @@ import threading
 import time
 from collections.abc import Callable
 from functools import lru_cache
+from html import escape
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote, urlencode, urlsplit
@@ -182,6 +183,9 @@ class TrackerWeb:
         self.words = {"Tracker {{empresa}}": f"Tracker {company}".strip(),
                       "alguém da {{empresa}}": f"alguém da {company}" if company else "alguém da empresa",
                       "{{empresa}}": company or "Empresa"}
+        if settings.source_url:
+            link = f'<a href="{escape(str(settings.source_url))}">Código-fonte (AGPL v3)</a>'
+            self.words["</nav>"] = link + "</nav>"
         if settings.radar_plans_url:
             # Radar plan links only where the company has a Radar (config.py allows no quote in the URL)
             self.words['const RADAR_PLANS = "";'] = f'const RADAR_PLANS = "{settings.radar_plans_url}";'
@@ -418,7 +422,6 @@ def _asset(name: str) -> str:
 
 
 def _escape(text: str) -> str:
-    from html import escape
     return escape(text)
 
 

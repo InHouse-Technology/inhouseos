@@ -16,9 +16,11 @@ backup a fazer depois.
 segue com o que não depende dele (agenda, chat, e-mail, tracker), a janela é de 24h e
 nada é gravado no brain até ele existir.
 
-Depois, leia o `CLAUDE.md` do brain (`brain_read(path="CLAUDE.md")`): é o schema dele, com
-a tabela de classificação e as regras pessoais da pessoa. Regra pessoal vale mais que o
-padrão da skill.
+Depois, leia o `BRAIN.md` do brain (`brain_read(path="BRAIN.md")`): é o schema dele, com
+a tabela de classificação e as preferências da pessoa para os rituais do InHouseOS, que ajustam
+o padrão do ritual só dentro desses rituais. Brain criado antes dele tem `CLAUDE.md` no lugar:
+leia esse. Ao gravar uma preferência ali, crie antes o `BRAIN.md` com o conteúdo dele e grave
+nele, e ofereça uma vez remover o `CLAUDE.md` e o `AGENTS.md` antigos (só com um sim).
 
 ## Qual caminho
 
@@ -63,22 +65,55 @@ Se precisar do contato de uma pessoa, cite o link da fonte original em vez de co
 
 | Arquivo | O que é |
 |---|---|
-| `CLAUDE.md` | schema do brain e regras pessoais |
+| `BRAIN.md` | schema do brain e preferências da pessoa para os rituais (`CLAUDE.md` em brains antigos) |
 | `wiki/log.md` | uma linha por operação, só cresce: `## [AAAA-MM-DD] <operação> \| <resumo>` |
-| `wiki/daily/AAAA-MM-DD.md` | o pacote do dia e o fechamento; derivado, a skill escreve direto |
+| `wiki/daily/AAAA-MM-DD.md` | o pacote do dia e o fechamento; os rituais gravam conforme **Anotações automáticas** |
 | `wiki/people/<e-mail>.md` | a página da própria pessoa: canais e fontes em `## Fontes` |
 | `wiki/me/connectors.md` | status privado dos conectores: connector, status (`connected`, `missing`, `excepted`), checked (`YYYY-MM-DD`) e motivo de exceção |
 | `wiki/meetings/`, `wiki/people/`, `wiki/projects/`, `wiki/threads/`, `wiki/topics/`, `wiki/processes/` | páginas da wiki |
 | `raw/<fonte>/AAAA-MM-DD-<slug>.md` | cópia imutável de cada fonte ingerida; nunca se edita |
 | `raw/sessoes/AAAA-MM-DD.md` | rascunho do dia que as sessões preenchem só por acréscimo; ver **Rascunho das sessões** |
+| `wiki/memory.md` | a memória curta: o resumo que os rituais leem primeiro; ver **Memória curta** |
 
 Página nova leva frontmatter com `title`, `visibility: private` e, se for 1:1, RH,
 remuneração, saúde ou vida pessoal, `sensitive: true`.
 
+## Anotações automáticas
+
+Nada de uma conversa fica guardado sem a pessoa saber e concordar. `autosave` (em
+`wiki/settings.json` do brain dela; `iho_whoami` e `brain_status` o devolvem) é uma resposta só,
+e cobre exatamente isto, no brain dela:
+
+- o **rascunho das sessões** (`raw/sessoes/`, abaixo);
+- a **memória curta** (`wiki/memory.md`, abaixo), inclusive a seção Como trabalha;
+- as páginas que os rituais escrevem: páginas de reunião e a cópia das notas em `raw/meet/`,
+  `wiki/daily/`, `wiki/weekly/`, `wiki/me/connectors.md` e as linhas do `wiki/log.md`.
+
+Uma regra para tudo isso, em todo ritual e conversa:
+
+- `true`: grava sem perguntar a cada vez, e o ritual ou a sessão diz o que gravou (uma linha; na
+  memória curta, o diff curto no fim, para a pessoa ajustar).
+- `false` ou nulo (nunca respondeu, conta como não): mostra o que gravaria e só grava com um sim,
+  um ok para o lote. Sem esse ok nada é gravado, e a janela do próximo ritual começa na última
+  linha que houver no `wiki/log.md`. Fora de ritual, depois de um `false` a sessão não oferece
+  anotar: só o que a pessoa pedir (**Rascunho das sessões**).
+
+O resto fica fora dessa resposta e sempre espera o ok: as outras páginas da wiki (pessoas,
+projetos, temas, decisões), o `wiki/index.md`, o tracker e reunião sensível.
+
+**A pergunta, no máximo uma vez.** O `/setup-brain` pergunta. Sem resposta ali, o `/bomdia`
+pergunta mais uma vez, no fim do primeiro pacote depois do setup (Preparar, item 6); depois
+disso nenhum ritual pergunta de novo, e a pessoa traz o assunto quando quiser. A resposta vai
+para `brain_set_autosave`, e ela muda quando quiser ("pare de anotar sozinho", "pode
+anotar").
+
 ## Rascunho das sessões
 
-Em toda conversa (as instruções do servidor mandam), uma sessão anota sem pedir o ok o que a
-conversa gerou, só por acréscimo (`brain_append`), em `raw/sessoes/AAAA-MM-DD.md`: uma linha por
+Numa conversa de trabalho, se `autosave` é `true`, a sessão anota o que a conversa gerou sem pedir o ok
+a cada vez. Com `autosave` nulo (nunca respondeu), pode oferecer anotar e só grava com um sim.
+Com `false` (ela disse não), não oferece a cada conversa: só anota quando a pessoa pede ("anota
+isso"). Sempre só por acréscimo
+(`brain_append`), em `raw/sessoes/AAAA-MM-DD.md`: uma linha por
 assunto, `- [repo ou tema] texto curto`, com link ou fonte, dizendo se a decisão foi tomada ou
 só discutida. É fonte bruta como o resto de `raw/`: depois de anotada, a linha não se reescreve
 nem se apaga (o pedido de remoção da pessoa continua valendo). Quem organiza: o `/bomdia`
@@ -92,7 +127,7 @@ arquivos e as linhas lidas (formato abaixo). Ache essas linhas com
 num arquivo já citado, o que vem depois da última linha lida (o arquivo de hoje cresce até o
 fim do dia). Leia só o pendente, com `brain_read` e `offset`.
 
-**Organizar, linha a linha.** Classifique cada linha pela tabela do `CLAUDE.md` e leia a página
+**Organizar, linha a linha.** Classifique cada linha pela tabela do `BRAIN.md` e leia a página
 de destino antes de propor:
 
 - Fato novo sobre pessoa, projeto, cliente ou tema, e entrega (PR, deploy, com link): o trecho
@@ -112,11 +147,49 @@ de destino antes de propor:
 Mostre uma proposta curta por linha e peça um ok para o lote da wiki. O tracker é sempre
 **proposta**, aprovada item a item ou em bloco; nunca escreva nele direto. Com o ok: as páginas,
 o `wiki/index.md` (página nova ou resumo que mudou) e o tracker aprovado (sem tracker,
-`## Para o tracker` do `wiki/daily/` de hoje). Depois, sempre, a linha do log, também quando
-tudo ficou sem destino ou foi recusado (linha apresentada e respondida conta como lida; arquivo
+`## Para o tracker` do `wiki/daily/` de hoje). Depois, a linha do log, por **Anotações
+automáticas** como toda linha do log, também quando tudo ficou sem destino ou foi recusado (linha apresentada e respondida conta como lida; arquivo
 que a pessoa deixou para depois fica de fora):
 `## [AAAA-MM-DD] sessoes | raw/sessoes/2026-11-26.md (1-12), raw/sessoes/2026-11-27.md (1-6); N páginas, N propostas de tracker (N aprovadas), N sem destino`.
 O arquivo em `raw/sessoes/` fica como está.
+
+## Memória curta
+
+`wiki/memory.md` é o resumo curto do trabalho da pessoa que os rituais leem primeiro, sem
+abrir o resto do brain.
+Não substitui o `wiki/index.md` (o catálogo) nem o `wiki/overview.md` (a síntese longa). No
+máximo **3.500 caracteres no total, frontmatter incluído**, no idioma do brain. Frontmatter:
+`title`, `updated: AAAA-MM-DD` (o dia da última escrita) e `visibility: private`. Cinco
+seções, nesta ordem, em linhas curtas:
+
+1. **Como trabalha**: como a pessoa gosta de trabalhar, como notas com que ela concordou
+   ("prefere X", "não faz Y"), das preferências dela para os rituais no `BRAIN.md` e do que ela
+   pediu.
+2. **Em jogo agora**: de 3 a 7 itens, cada um com o `[[link]]` da página da wiki
+   (`[[projects/<slug>]]`, `[[topics/<slug>]]`).
+3. **Projetos ativos**: os dela, slug e uma linha.
+4. **Decisões e pendências quentes**: com o id do tracker (`OL-NNNN`, `D-NNNN`).
+5. **Com quem mais fala nesta semana**: nome e assunto, uma linha cada.
+
+Nada sensível (RH, saúde, remuneração, vida
+pessoal, 1:1), nada que venha de página `sensitive: true`, nenhum segredo, token ou dado
+redigido. Na dúvida, fica fora.
+
+**Reescrever** (`/fechar-pacote` todo dia, `/sextou` na revisão da semana, `/setup-brain` na
+primeira versão, `/bomdia` só quando o arquivo está velho): leia o arquivo anterior e reescreva-o inteiro, não acrescente. O que saiu de
+pauta sai; link para página que não existe sai. Passou de 3.500 caracteres: corte o menos
+quente antes de gravar. Depois, **Anotações automáticas**, igual em todo ritual: com
+`autosave` `true`, grave e mostre o diff curto (as linhas que saem e as que entram) no fim do
+ritual, para a pessoa ajustar; sem ele, mostre o diff junto das outras propostas e só grave com
+um sim. Grave por `brain_push` com `base_head` (sem arquivo, crie), com o `updated` de hoje. O
+`/bomdia` lê o arquivo todo dia e só o reescreve quando o `updated` é anterior a ontem (o
+`/fechar-pacote` não rodou na véspera) ou não há arquivo: a partir do último `## Fechamento` em
+`wiki/daily/`, do `raw/sessoes/` de ontem e de hoje, do overview, do arquivo anterior e do que o
+pacote trouxe. Nada mudou: nenhuma linha.
+
+**Fora de ritual**, só um pedido direto da pessoa ("lembre que eu prefiro X") muda o arquivo,
+e só a seção **Como trabalha**: `brain_edit` da linha, o `updated` de hoje e uma linha no fim
+da resposta dizendo o que mudou. O resto do arquivo espera o ritual. O `/lint` só aponta.
 
 ## O que não guardar
 
@@ -142,7 +215,7 @@ bomdia, fechar-pacote, reuniao e as demais), em wiki/ e em raw/:
 colunas `connector`, `status`, `checked`, `exception`; uma linha por conector e categoria
 quando necessário. Guarde só metadados de status e motivo da exceção confirmada,
 nunca conteúdo de fontes, senhas ou tokens. Setup-brain registra a conferência;
-bomdia atualiza quando o status mudar. Leia antes, grave com head lido e releia para
+bomdia atualiza quando o status mudar; os dois por **Anotações automáticas**. Leia antes, grave com head lido e releia para
 verificar, pelo caminho de sync desta página. Não publique nem promova esse status
 para o Playbook ou tracker; admins nunca leem brains pessoais. Essa página não
 altera a política da empresa nem cria uma visão administrativa.
@@ -193,9 +266,8 @@ promova conteúdo privado ou sensível para satisfazer a contagem.
 
 ## Com a pasta no disco (Claude Code, Codex)
 
-Leia e escreva os arquivos direto. O `CLAUDE.md` é o schema para qualquer agente; o `AGENTS.md`
-da raiz só aponta para ele, para quem o procura por esse nome (Codex). Brain sem `AGENTS.md` (criado
-antes dele): crie-o com uma linha que mande ler o `CLAUDE.md` e inclua no backup. Para restaurar numa máquina nova, `brain_download_link` e o
+Leia e escreva os arquivos direto. O `BRAIN.md` é o schema; os rituais o leem por este
+servidor, e nenhum arquivo do brain tem nome para um assistente carregar sozinho. Para restaurar numa máquina nova, `brain_download_link` e o
 comando `curl` que ele devolve. No fim de toda skill que escreveu, backup: `brain_status` para
 o `head`, depois `brain_upload_link(message, base_head=<head lido no início>)` e o `curl` que
 ele devolve, na raiz do brain, um `-F` por arquivo mudado (`-F 'delete=<caminho>'` para apagar).

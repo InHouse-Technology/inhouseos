@@ -324,9 +324,23 @@ def test_tracker_team_comes_from_the_company_org_chart_not_the_token(provider, k
             added = await call("tracker_add_absence", absence, "bia@example.com")
             assert added.status_code == 200, added.text
             seen = await call("tracker_adoption", {}, "bia@example.com")
-            assert {p["person"]["email"] for p in seen.json()["result"]["items"]} == {"bia@example.com", "ciro@example.com"}
+            # a leader gets their own numbers plus a team total with no names; one report is too few for a total
+            body = seen.json()["result"]
+            assert [p["person"]["email"] for p in body["items"]] == ["bia@example.com"]
+            assert body["team"]["people"] == 1 and "met" not in body["team"] and "ciro" not in json.dumps(body["team"])
+            refused = await call("tracker_adoption", {"person": "ciro@example.com"}, "bia@example.com")
+            assert refused.status_code == 403 and refused.json()["error"]["code"] == "named_person_not_exposed"
+            assert (await call("tracker_metrics", {"person": "ciro@example.com"}, "bia@example.com")).status_code == 403
+            weeks = (await call("tracker_adoption_weeks", {}, "bia@example.com")).json()["result"]
+            assert "people" not in weeks and "ciro" not in json.dumps(weeks)
             team = (await call("tracker_team_stuck", {}, "bia@example.com")).json()["result"]
-            assert "ciro@example.com" in json.dumps(team) and team["org"]["source"] == "brain"
+            # ciro is in bia's tree (members counts him) but no per-person totals come through MCP
+            assert team["members"] == 1 and team["people"] == [] and team["org"]["source"] == "brain"
+            # neither the review's weighted rate nor the process report's named people come through MCP
+            mine = (await call("tracker_review", {}, "bia@example.com")).json()["result"]
+            assert "rate" not in json.dumps(mine) and "desistencia_weight" not in mine and "closed" in mine["total"]
+            report = json.dumps((await call("tracker_process_report", {}, "bia@example.com")).json()["result"])
+            assert "waiting_on_top" not in report
             # a manager with no name in the tracker gets the org chart's
             await call("org_set_me", {"title": "Head", "area": "Vendas", "name": "Bia Lima",
                                       "manager_email": "eva@example.com"}, "bia@example.com")
@@ -634,11 +648,15 @@ def test_the_daily_brief_note_reaches_the_model_but_not_the_result(provider, key
         async with app.router.lifespan_context(app), client_for(app) as client:
             # the note waits for the person's brain (setup-brain opens the first brief itself)
             await client.post(f"{PREFIX}/tools/brain_bootstrap/execute", json={"arguments": {}}, headers=bearer(keys[0]))
-            body = (await client.post(f"{PREFIX}/tools/iho_whoami/execute", json={"arguments": {}},
+            who = (await client.post(f"{PREFIX}/tools/iho_whoami/execute", json={"arguments": {}},
+                                     headers=bearer(keys[0]))).json()
+            # only another ritual's steps carry it, never a plain tool
+            assert who["structuredContent"] is None and len(who["content"]) == 1
+            body = (await client.post(f"{PREFIX}/tools/os_get_skill/execute", json={"arguments": {"name": "sextou"}},
                                       headers=bearer(keys[0]))).json()
-            # whoami has no structured content: `result` is still its JSON, the note is the last content block
-            assert body["structuredContent"] is None and body["result"]["email"] == "ana@example.com"
-            assert len(body["content"]) == 2 and body["content"][-1]["_meta"] == {"iho/notice": "daily_brief"}
+            # `result` is still the skill's JSON; the note is the last content block
+            assert body["result"]["name"] == "sextou" and "iho/notice" not in json.dumps(body["result"])
+            assert body["content"][-1]["_meta"] == {"iho/notice": "daily_brief"}
             listed = (await client.post(f"{PREFIX}/tools/tracker_list_actions/execute", json={"arguments": {}},
                                         headers=bearer(keys[0]))).json()
             assert listed["result"] == listed["structuredContent"] and "items" in listed["result"]

@@ -135,7 +135,8 @@ def test_bundle_import_preserves_history_and_adapts(server, tmp_path):
     assert p["skipped"]["by_reason"] == {"secret": 1, "tool_file": 1}
     assert p["sensitive_pages"]["paths"] == ["wiki/topics/saude.md"]
     assert p["frontmatter"]["added"] == 1 and p["frontmatter"]["visibility_added"] == 1
-    assert p["index_entries_added"]["sample"] == ["wiki/people/ciro.md", "wiki/topics/saude.md"]
+    # the template's short memory comes along and goes into the index too
+    assert p["index_entries_added"]["sample"] == ["wiki/memory.md", "wiki/people/ciro.md", "wiki/topics/saude.md"]
     assert p["redactions_in_final_files"]["telefone"] == 1
     assert p["outside_structure"] == ["tracker/"]
 
@@ -149,6 +150,8 @@ def test_bundle_import_preserves_history_and_adapts(server, tmp_path):
     # History: same messages, authors and dates; raw/ and messages redacted in every commit; nothing excluded.
     log = brain_git(settings, "log", "--format=%s|%ae|%aI", "main").splitlines()
     assert log[0].startswith("import: second brain existente (bundle, 3 commits)|ana@example.com|")
+    # Git versions spell the UTC offset either +00:00 or Z in %aI.
+    log = [line.removesuffix("+00:00") + "Z" if line.endswith("+00:00") else line for line in log]
     assert log[1:] == ["log|ana@example.com|2026-09-11T10:00:00Z",
                        "sweep: pessoas|ana@example.com|2026-09-10T10:00:00Z",
                        "setup: brain (contato [telefone])|ana@example.com|2026-09-01T10:00:00Z"]
@@ -234,7 +237,7 @@ def test_import_into_existing_brain_merges_and_keeps_current_files(server, tmp_p
     assert done["committed"] and done["history_commits"] == 0
     assert brain_git(settings, "log", "-1", "--format=%P", "main").split() == [head]
     tree = brain_git(settings, "ls-tree", "-r", "--name-only", "main").split()
-    assert {"wiki/Projetos/crm.md", "wiki/Hoje.md", "CLAUDE.md", "wiki/index.md"} <= set(tree)
+    assert {"wiki/Projetos/crm.md", "wiki/Hoje.md", "BRAIN.md", "wiki/index.md"} <= set(tree)
     assert brain_git(settings, "show", "main:wiki/me/connectors.md") == "| connector | status |\n"
     log = brain_git(settings, "show", "main:wiki/log.md")
     assert "## [2026-11-06] setup | conectores" in log and "import | zip:" in log

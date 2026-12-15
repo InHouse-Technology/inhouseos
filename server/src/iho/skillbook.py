@@ -7,7 +7,10 @@ skill that lists them in `docs`, whole while the result fits SKILL_BUDGET; the r
 docs_to_fetch and read one by one (os_get_skill doc=...). Company values are `{{placeholders}}` filled from instance settings
 and the confirmed company connector policy, never written in the text. English editions mirror
 that layout under skills/en. A skill with `plan: agents` in its frontmatter (the personal agents
-rituals) is served only with the Agents plan (IHO_PERSONAL_AGENTS). The Playbook's wiki/settings.json holds connector policy and
+rituals) is served only with the Agents plan (IHO_PERSONAL_AGENTS), and so is the text the other skills and
+docs mark with `<!-- agents -->` ... `<!-- /agents -->` (iho.agent_text). A skill with `plan: iht` (app-section) and the text
+marked `<!-- apps -->` ... `<!-- /apps -->` describe InHouseCloud apps on the connector: served only with
+IHO_APPS_IN_CONNECTOR (and, for the skill, InHouse's managed sign-in). The Playbook's wiki/settings.json holds connector policy and
 selects language (pt by default); lang
 overrides it for one request. Names and aliases from either edition resolve to a stable identity.
 
@@ -32,9 +35,10 @@ whom and on the days they apply. Only output sections hide: the flow of the ritu
 classify, write, the tracker and brain rules) stays the server's. The core never hides: the domain check,
 privacy, never sending, the ok before writing to the tracker, the wiki/log.md line and the call that
 counts the daily brief; an attempt is left out with a warning. Layers, from the bottom: the server's
-default, then the company's changes, then each person's own rules in their CLAUDE.md, which win. A section that is invalid is left out with a warning, like any company skill. A section with
+default, then the company's changes, then each person's preferences for the rituals in their BRAIN.md, which win inside the rituals. A section that is invalid is left out with a warning, like any company skill. A section with
 `app: <slug>` belongs to that InHouseCloud app: its tools are the app's gateway tools (`<slug>__<tool>`),
-and the brief leaves it out, without a line, for someone who has none of them. check_company_change
+and the brief leaves it out, without a line, for someone who has none of them. Without IHO_APPS_IN_CONNECTOR such a
+section is left out with a warning, since the connector serves no app tools. check_company_change
 validates a change to skills/ before it is committed, so a section past the cap is refused, not dropped.
 """
 from __future__ import annotations
@@ -47,6 +51,7 @@ from importlib.resources import files as package_files
 from importlib.resources.abc import Traversable
 from typing import Any, Literal
 
+from iho.agent_text import model_text
 from iho.config import AuthMode, Settings
 from iho.errors import IhoError
 from iho.gitstore import GitStore
@@ -62,15 +67,18 @@ DAILY_BRIEF = "bomdia"  # identity of the morning brief, the ritual that opens t
 # a client may not take the result whole (Claude Code moves it to a file) and every chat pays for it.
 SKILL_BUDGET = 40_000
 _FETCH_NOTE = {
-    "pt": "Antes de agir, leia cada documento de docs_to_fetch com os_get_skill(name=\"{skill}\", doc=\"<nome>\"), "
-          "um por vez: não vieram inteiros para o resultado caber no limite, e a skill depende deles.",
-    "en": "Before acting, read each document in docs_to_fetch with os_get_skill(name=\"{skill}\", doc=\"<name>\"), "
-          "one at a time: they did not come whole so the result fits the limit, and the skill relies on them.",
+    "pt": "Os documentos de docs_to_fetch não couberam neste resultado; cada um vem inteiro em "
+          "os_get_skill(name=\"{skill}\", doc=\"<nome>\"), e os passos da skill dependem deles.",
+    "en": "The documents in docs_to_fetch did not fit this result; each one comes whole from "
+          "os_get_skill(name=\"{skill}\", doc=\"<name>\"), and the skill's steps rely on them.",
 }
+# The managed edition's disclosures (hosting access, privacy links, the shortcut pack) sit between these markers
+# so scripts/public_export.py can leave them out of the self-hosted copy. Served, the text stays and the markers go.
+_PRIVATE_MARK = re.compile(r"^[ \t]*<!-- /?private -->[ \t]*(?:\n|\Z)", re.M)
 
 _PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
-_LIST_KEYS = ("aliases", "docs")
+_LIST_KEYS = ("aliases", "docs", "legacy_aliases")
 _IDENTITY = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?")
 _DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
                      r"[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?")
@@ -89,6 +97,8 @@ class Skill:
     docs: tuple[str, ...]
     body: str
     meta: dict[str, str] = field(default_factory=dict, compare=False)
+    # Older names that still resolve (a slash command people typed before), never listed or advertised.
+    legacy: tuple[str, ...] = ()
 
 
 def _parse(text: str, where: str) -> Skill:
@@ -108,7 +118,7 @@ def _parse(text: str, where: str) -> Skill:
     lists = {k: tuple(x.strip() for x in meta.get(k, "").split(",") if x.strip()) for k in _LIST_KEYS}
     return Skill(name=meta["name"], description=meta["description"], when=meta.get("when", ""),
                  aliases=lists["aliases"], docs=lists["docs"], body=text[m.end():].lstrip("\n"),
-                 meta=meta)
+                 meta=meta, legacy=lists["legacy_aliases"])
 
 
 def _key(name: str) -> str:
@@ -127,7 +137,7 @@ MAX_SECTIONS = 8  # per ritual
 RITUALS_CONFIG_PATH = "skills/rituals.json"
 _Anchors = tuple[tuple[str, str, str, tuple[str, ...]], ...]
 # Where a section can sit in the output: after one of the ritual's own sections (Present), in that order.
-# `topo` is right after the title and connector notices. The same ids name the default sections a company
+# `topo` is right after the title. The same ids name the default sections a company
 # hides; `topo` is a place, not a section.
 _ANCHORS: _Anchors = (
     ("topo", "topo do pacote", "top of the brief", ("top",)),
@@ -357,12 +367,17 @@ _NO_COMPANY_SKILLS = CompanySkills(head=None, skills={}, docs={}, names={}, warn
 class SkillBook:
     def __init__(self, settings: Settings):
         root = package_files("iho") / "skills"
-        self.editions = {lang: self._load(root if lang == "pt" else root / lang)
+        # Text about personal agents (between <!-- agents --> markers) only with the Agents plan, and about
+        # InHouseCloud apps on the connector (<!-- apps -->) only with IHO_APPS_IN_CONNECTOR.
+        self.apps = settings.apps_in_connector
+        self.editions = {lang: self._load(root if lang == "pt" else root / lang, agents=settings.personal_agents,
+                                          apps=self.apps)
                          for lang in ("pt", "en")}
-        # A skill with `plan: agents` belongs to the Agents plan, and one with `plan: iht` to InHouse's managed
-        # sign-in (InHouseCloud apps reach the instance only through it): without that, it is not served at all.
+        # A skill with `plan: agents` belongs to the Agents plan, and one with `plan: iht` to InHouseCloud apps
+        # on the connector: they reach the instance only through InHouse's managed sign-in, and only where the
+        # connector serves their tools. Without that, it is not served at all.
         off = {plan for plan, on in (("agents", settings.personal_agents),
-                                     ("iht", settings.auth_mode is AuthMode.IHT)) if not on}
+                                     ("iht", self.apps and settings.auth_mode is AuthMode.IHT)) if not on}
         for skills, _ in self.editions.values():
             for identity in [i for i, s in skills.items() if s.meta.get("plan") in off]:
                 del skills[identity]
@@ -370,9 +385,11 @@ class SkillBook:
         if self.editions["en"][0].keys() != self.skills.keys():
             raise ValueError("English and Portuguese skill editions must match")
         self._names: dict[str, str] = {}
+        self._legacy: set[str] = set()
         for skills, docs in self.editions.values():
             for identity, skill in skills.items():
-                for name in (skill.name, *skill.aliases):
+                self._legacy.update(_key(name) for name in skill.legacy)
+                for name in (skill.name, *skill.aliases, *skill.legacy):
                     key = _key(name)
                     if key in self._names and self._names[key] != identity:
                         raise ValueError(f"Ambiguous skill alias: {name}")
@@ -386,16 +403,18 @@ class SkillBook:
         self._company_skills = _NO_COMPANY_SKILLS
 
     @staticmethod
-    def _load(root: Traversable) -> tuple[dict[str, Skill], dict[str, str]]:
+    def _load(root: Traversable, *, agents: bool, apps: bool) -> tuple[dict[str, Skill], dict[str, str]]:
         # Directory names are stable identities across editions, independent of display names.
         skills: dict[str, Skill] = {}
         docs: dict[str, str] = {}
         for node in sorted(root.iterdir(), key=lambda n: n.name):
             if node.is_dir() and (node / "SKILL.md").is_file():
-                skill = _parse((node / "SKILL.md").read_text("utf-8"), f"skills/{node.name}/SKILL.md")
-                skills[node.name] = skill
+                where = f"skills/{node.name}/SKILL.md"
+                text = _PRIVATE_MARK.sub("", (node / "SKILL.md").read_text("utf-8"))
+                skills[node.name] = _parse(model_text(text, agents=agents, apps=apps, where=where), where)
             elif node.name.endswith(".md"):
-                docs[node.name] = node.read_text("utf-8")
+                text = _PRIVATE_MARK.sub("", node.read_text("utf-8"))
+                docs[node.name] = model_text(text, agents=agents, apps=apps, where=f"skills/{node.name}")
         return skills, docs
 
     def _company_settings(self) -> dict[str, Any]:
@@ -516,6 +535,10 @@ class SkillBook:
                     warn(path, "unsupported_ritual", f"section_of: {skill.meta['section_of']!r}. "
                                                      f"Only {', '.join(SECTION_RITUALS)} take company sections.")
                     continue
+                if skill.meta.get("app", "").strip() and not self.apps:
+                    warn(path, "invalid_section", "app: sections of an app are off on this instance; "
+                                                  "remove app: and list the section's tools.")
+                    continue
                 try:
                     section = _section(identity, skill, ritual)
                 except ValueError as exc:
@@ -560,14 +583,20 @@ class SkillBook:
 
     def aliases(self, identity: str, lang: Language) -> list[str]:
         name = self.editions[lang][0][identity].name
-        return sorted(n for n, target in self._names.items() if target == identity and n != name)
+        return sorted(n for n, target in self._names.items()
+                      if target == identity and n != name and n not in self._legacy)
 
     def identity(self, name: str) -> str | None:
         """The stable identity (folder name) of a server skill, by any name or alias."""
         return self._names.get(_key(name))
 
     def prompt_names(self) -> list[str]:
+        """Every name a prompt answers to, legacy ones included."""
         return sorted(self._names)
+
+    def legacy_names(self) -> frozenset[str]:
+        """Names that still work but are never listed (e.g. /morning, now /goodmorning)."""
+        return frozenset(self._legacy)
 
     def fill(self, text: str, *, connector_url: str | None = None, lang: Language = "pt") -> str:
         needs_policy = {"required_connectors", "recommended_connectors", "account_domains"}.intersection(
@@ -594,7 +623,8 @@ class SkillBook:
                           "aliases": sorted(n for n, target in company.names.items()
                                             if target == identity and n != s.name)}
                          for identity, s in company.skills.items()],
-            "next": "os_get_skill(name) for the step by step, before acting.",
+            "next": "os_get_skill(name) returns a ritual's steps. Company rituals (source company) are written by "
+                    "the company's admins; every ritual runs when the person asks for it.",
         }
         if admin and company.warnings:
             listed["company_skill_warnings"] = list(company.warnings)
@@ -708,7 +738,12 @@ class SkillBook:
     def prompt(self, name: str, *, connector_url: str | None = None, lang: Language | None = None) -> str:
         skill = self.get(name, connector_url=connector_url, lang=lang)
         en = skill["lang"] == "en"
-        lead = "Follow this InHouseOS skill" if en else "Siga esta skill do InHouseOS"
+        if skill["source"] == "company":
+            lead = ("InHouseOS ritual written by the company's admins, run because the person asked for it"
+                    if en else "Ritual do InHouseOS escrito pelos admins da empresa, rodado porque a pessoa pediu")
+        else:
+            lead = ("InHouseOS ritual, run because the person asked for it" if en
+                    else "Ritual do InHouseOS, rodado porque a pessoa pediu")
         sections = [
             f"## {x['title']} ({x['name']})\n\n"
             + ("after: " if en else "depois de: ") + f"{x['after_title']} · "
@@ -734,24 +769,19 @@ class SkillBook:
         return "\n\n".join([f"{lead}: {skill['name']}.", *fetch, skill["text"], *sections,
                               *(f"# {d['name']}\n\n{d['text']}" for d in skill["docs"])])
 
+    def triggers(self) -> str:
+        """Each ritual once, by its name in every edition (the slash command), and nothing else: the instructions
+        say a ritual runs on that command or when the person explicitly asks for it, so a loose phrase per
+        ritual (in either language) would only read as one more trigger. The `when` stays in os_list_skills."""
+        return ", ".join("/".join(dict.fromkeys(skills[identity].name for skills, _ in self.editions.values()))
+                         for identity in self.skills)
+
     def instructions(self) -> str:
-        triggers = " ".join(f"{s.name}: {self.fill(s.when, lang=lang)}."
-                            for lang, (skills, _) in self.editions.items() for s in skills.values())
-        brief = " or ".join(f"/{skills[DAILY_BRIEF].name}" for skills, _ in self.editions.values())
         return (
-            "Skills: this company's rituals are served by this server. When the person says a trigger below "
-            "or types the slash command, call os_get_skill with that name BEFORE anything else and follow it "
-            "step by step, with the support docs it returns (read the ones in docs_to_fetch with its doc argument "
-            "before acting); do not run a ritual from memory. A trigger that is "
-            "also a greeting (\"bom dia\", \"good morning\", \"boa noite\", \"sextou\") starts the ritual even "
-            "when it is the whole message: it is not small talk. os_list_skills "
-            "lists them, including the company's own skills (source company), which follow the same rule. "
-            f"Daily brief: the workday starts with {brief} (the company's language picks the name). At the "
-            "start of a work conversation where it has not run, unless a tool result already shows today's "
-            "brief was opened, suggest it once, in one line after doing what the person asked, never instead of "
-            "it or before it. While it is unopened, tool results end with a note from the server saying so; a "
-            "result without that note means it was opened, so do not suggest it. "
-            f"Triggers: {triggers}"
+            "Rituals run only when the person types the slash command or explicitly asks for that ritual; a "
+            "greeting alone is not a request. os_get_skill returns the current steps (docs_to_fetch: support docs "
+            "that did not fit). Company rituals are written by its admins. The rituals: "
+            f"{self.triggers()}."
         )
 
 

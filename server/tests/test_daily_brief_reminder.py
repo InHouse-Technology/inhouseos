@@ -1,4 +1,5 @@
-"""The server reminds the person of today's daily brief (/bomdia) while it is unopened: a note after the result."""
+"""While today's daily brief (/bomdia) is unopened, the steps of another ritual the person asked for (the wrap-up,
+the week, a meeting, a sweep) end with a note about it; no other tool result carries one."""
 from __future__ import annotations
 
 import asyncio
@@ -136,38 +137,50 @@ def run(base, *steps, token=TOKEN):
 def test_no_note_before_the_person_has_a_brain(workday, server):
     # setup-os and setup-brain come first; setup-brain opens the first brief itself
     base, _ = server
-    whoami, skill, created, later = run(base, ("iho_whoami", {}), ("os_get_skill", {"name": "setup-os"}),
-                                        ("brain_bootstrap", {}), ("iho_whoami", {}))
-    assert notes(whoami) == [] and notes(skill) == []
+    skill, created, later = run(base, ("os_get_skill", {"name": "fechar-pacote"}), ("brain_bootstrap", {}),
+                                ("os_get_skill", {"name": "fechar-pacote"}))
+    assert notes(skill) == []
     assert notes(later)  # with the brain, the brief waits to be opened
 
 
-def test_tool_results_carry_the_note_until_the_brief_is_opened(workday, server):
+def test_only_another_ritual_carries_the_note_until_the_brief_is_opened(workday, server):
     base, _ = server
-    _, whoami, created, skill, digest, after = run(
+    _, whoami, created, listed, doc, brief, wrap_up, week, digest, after = run(
         base, ("brain_bootstrap", {}), ("iho_whoami", {}),
         ("tracker_create_action", {"waiting_on_email": "bia@example.com", "title": "Revisar contrato"}),
-        ("os_get_skill", {"name": "abrir pacote"}),
-        ("tracker_digest", {}), ("brain_list", {}))
-    for result in (whoami, created):
-        assert not result.isError
+        ("os_list_skills", {}), ("os_get_skill", {"name": "fechar-pacote", "doc": "tracker.md"}),
+        ("os_get_skill", {"name": "abrir pacote"}), ("os_get_skill", {"name": "wrap-up"}),
+        ("os_get_skill", {"name": "sextou"}), ("tracker_digest", {}), ("os_get_skill", {"name": "reuniao"}))
+    # no other tool result carries anything: not the brief, not a support doc, not a plain tool
+    for result in (whoami, created, listed, doc, brief):
+        assert not result.isError and notes(result) == []
+    for result in (wrap_up, week):
         [note] = notes(result)
-        assert "/bomdia" in note and "ana@example.com" in note
-        # the answer itself is untouched: the same JSON first (and structured content, when the tool has it),
-        # the note as one more block at the end
+        assert "/bomdia" in note and "ana@example.com" in note and "the person decides" in note
+        # the answer itself is untouched: the same JSON first, the note as one more block at the end
         assert len(result.content) == 2 and result.content[-1].text == note
         answer = json.loads(result.content[0].text)
         assert result.structuredContent in (None, answer)
-    assert json.loads(whoami.content[0].text)["email"] == "ana@example.com"
-    assert created.structuredContent["title"] == "Revisar contrato"
-    # the brief itself carries no reminder, and once it is opened none of the others do
-    assert notes(skill) == [] and notes(digest) == [] and notes(after) == []
+    # once the brief is opened, no ritual carries it
+    assert notes(digest) == [] and notes(after) == []
+
+
+def test_the_note_rides_on_another_ritual_prompt_too(workday, server):
+    base, _ = server
+
+    async def flow(s):
+        await s.call_tool("brain_bootstrap", {})
+        return (await s.get_prompt("sextou"), await s.get_prompt("bomdia"), await s.get_prompt("compass"))
+
+    week, brief, compass = asyncio.run(mcp_session(base, flow))
+    assert len(week.messages) == 2 and "has not opened today's daily brief" in week.messages[-1].content.text
+    assert len(brief.messages) == 1 and len(compass.messages) == 1
 
 
 def test_no_note_on_a_holiday(holiday, server):
     base, _ = server
-    [whoami] = run(base, ("iho_whoami", {}))
-    assert notes(whoami) == []
+    _, skill = run(base, ("brain_bootstrap", {}), ("os_get_skill", {"name": "sextou"}))
+    assert notes(skill) == []
 
 
 @pytest.mark.parametrize("row", [{"adoption_exempt": True}, {"active": False}])
@@ -177,8 +190,9 @@ def test_no_note_for_an_exempt_or_inactive_person(workday, server, row):
     db.add(Person(email="ana@example.com", **row))
     db.commit()
     db.close()
-    whoami, listed = run(base, ("iho_whoami", {}), ("tracker_list_actions", {}))
-    assert notes(whoami) == [] and notes(listed) == []
+    _, skill, listed = run(base, ("brain_bootstrap", {}), ("os_get_skill", {"name": "sextou"}),
+                           ("tracker_list_actions", {}))
+    assert notes(skill) == [] and notes(listed) == []
     assert listed.structuredContent is not None
 
 
@@ -187,22 +201,22 @@ def test_no_note_for_an_agent(workday, server):
 
     async def register(s):
         await s.call_tool("brain_bootstrap", {})
-        return await s.call_tool("agent_register", {"agent_id": "suporte-tech", "name": "Suporte Tech",
-                                                    "owner_email": "ana@example.com", "description": "Bugs"})
+        reg = await s.call_tool("agent_register", {"agent_id": "suporte-tech", "name": "Suporte Tech",
+                                                   "owner_email": "ana@example.com", "description": "Bugs"})
+        return reg, await s.call_tool("os_get_skill", {"name": "sextou"})
 
-    reg = asyncio.run(mcp_session(base, register))
+    reg, owner = asyncio.run(mcp_session(base, register))
     token = httpx.get(json.loads(reg.content[0].text)["token_link"]).text.strip()
-    whoami, listed = run(base, ("iho_whoami", {}), ("tracker_list_actions", {}), token=token)
-    assert notes(whoami) == [] and notes(listed) == []
-    assert notes(reg)  # the owner herself still has her brief to open
+    skill, listed = run(base, ("os_get_skill", {"name": "sextou"}), ("tracker_list_actions", {}), token=token)
+    assert notes(skill) == [] and notes(listed) == [] and notes(reg) == []
+    assert notes(owner)  # the owner herself still has her brief to open
 
 
-def test_instructions_suggest_the_brief_once_without_blocking(tmp_path):
+def test_instructions_never_push_the_brief(tmp_path):
     settings = Settings(_env_file=None, data_dir=tmp_path, auth_mode="dev", dev_token=TOKEN, dev_user="ana@example.com")
     text = server_module.server_instructions(settings, SkillBook(settings))
-    assert "/bomdia or /morning" in text
-    assert "suggest it once" in text and "never instead of it" in text
-    assert "tool results end with a note" in text
+    assert "suggest /bomdia" not in text and "once per work conversation" not in text
+    assert "results end with a note" not in text
 
 
 def test_with_notice_keeps_every_result_shape():

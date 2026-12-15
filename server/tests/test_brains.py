@@ -52,13 +52,34 @@ def test_bootstrap_is_idempotent_and_starts_from_the_template(server):
 
 def test_template_is_the_published_schema():
     schema = Path(__file__).resolve().parents[2] / "templates" / "second-brain-schema.md"
-    assert template_files()["CLAUDE.md"] == schema.read_bytes()
+    assert template_files()["BRAIN.md"] == schema.read_bytes()
 
 
-def test_agents_md_points_every_agent_to_the_schema():
-    # Codex and other agents look for AGENTS.md in a folder; the schema stays in CLAUDE.md
-    text = template_files()["AGENTS.md"].decode()
-    assert "[CLAUDE.md](CLAUDE.md)" in text and "Codex" in text
+def test_template_starts_the_short_memory_with_its_five_sections():
+    # wiki/memory.md goes into every conversation: short, private, linked from the index
+    files = template_files()
+    memory = files["wiki/memory.md"].decode()
+    assert len(memory) <= 3_500
+    assert memory.startswith("---\n") and "updated: " in memory and "visibility: private" in memory
+    sections = ["## How I work", "## At stake now", "## Active projects",
+                "## Hot decisions and pending items", "## Talking with this week"]
+    assert [memory.index(s) for s in sections] == sorted(memory.index(s) for s in sections)
+    assert "[[memory]]" in files["wiki/index.md"].decode()
+    # outside the rituals, a stated preference changes only its first section
+    schema = " ".join(files["BRAIN.md"].decode().split())
+    assert "`wiki/memory.md`" in schema and "3,500 characters" in schema
+    assert "remember that I prefer X" in schema and "edit its first section (how they work) and nothing else" in schema
+
+
+def test_no_brain_file_is_named_for_an_assistant_to_load_on_its_own():
+    # CLAUDE.md and AGENTS.md are loaded by Claude Code and Codex in a folder, changing them across sessions:
+    # the schema and the ritual preferences live in BRAIN.md, read by the rituals through the server.
+    files = template_files()
+    assert "BRAIN.md" in files and not {"CLAUDE.md", "AGENTS.md"} & files.keys()
+    schema = " ".join(files["BRAIN.md"].decode().split())
+    assert "## Ritual preferences" in schema and "They apply inside these rituals only" in schema
+    assert "directives" not in schema and "every conversation" not in schema
+    assert "every conversation" not in files["wiki/memory.md"].decode() + files["wiki/index.md"].decode()
 
 
 def test_read_search_append_and_edit(server):
@@ -104,7 +125,7 @@ def test_pull_pages_and_hints(server):
         return await call(s, "brain_pull", {"prefix": "wiki/"})
 
     pulled = run(base, go)
-    assert {f["path"] for f in pulled["files"]} == {"wiki/index.md", "wiki/log.md"}
+    assert {f["path"] for f in pulled["files"]} == {"wiki/index.md", "wiki/log.md", "wiki/memory.md"}
     assert pulled["next_cursor"] is None and "hint" in pulled
 
 

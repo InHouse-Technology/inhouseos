@@ -24,8 +24,8 @@ pacote é do InHouseOS e pare.
 - **Veio de um deploy**: `ihapp_deploy_status` trouxe `brief_section` (`name`, `app`, `path`,
   `tools`, `write_tools`, `content`). O `content` é o ponto de partida.
 - **A pessoa pediu** (ou uma ação `secao-de-app` na fila de um admin, com o slug em
-  `source_ref`): as ferramentas do app são as `<slug>__<tool>`, nesta sessão ou em
-  `ihc_list_tools`. Leitura (`readOnlyHint: true`) vai para Coletar; gravação, para Sugestões.
+  `source_ref`): as ferramentas do app são as `<slug>__<tool>`, nesta sessão.
+  Leitura (`readOnlyHint: true`) vai para Coletar; gravação, para Sugestões.
   Sem nenhuma de leitura, diga que o app não tem o que mostrar no pacote e pare.
 
 ## 2. Conferir o pacote
@@ -39,7 +39,7 @@ pacote é do InHouseOS e pare.
 
 ## 3. Ajustar
 
-Leia a descrição de cada ferramenta (nesta sessão ou em `ihc_list_tools`) e complete o
+Leia a descrição de cada ferramenta (nesta sessão) e complete o
 rascunho no idioma da empresa (`company.language` do `os_get_skill`):
 
 - **Coletar**: que ferramenta chamar e com quais argumentos (o e-mail da pessoa, a janela desde

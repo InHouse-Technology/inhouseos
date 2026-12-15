@@ -1,13 +1,13 @@
-# Good morning and other rituals
+# The daily brief and other rituals
 
 Rituals are guided requests you make to your assistant. They help you review sources, organize work and save useful context. The shipped rituals run when you ask; they do not start on a schedule.
 
-Ask for a ritual by name, for example "good morning" or "wrap up today".
+Type a ritual's command or ask for it by name, for example `/goodmorning`, "run my daily brief" or "wrap up today". A greeting alone does not start a ritual.
 
 
 ## Open the day
 
-Ask: "Good morning. Open my daily brief."
+Type `/goodmorning` or ask: "Open my daily brief."
 
 The assistant uses your approved sources, the [tracker](tracker.md) and the [Compass](compass.md). Your brief can include meetings, a ranked queue, useful offers, follow-ups, decisions, team blockers and project news. Empty sections are left out. Missing connections are shown as limits to coverage.
 
@@ -15,12 +15,11 @@ The queue shows up to ten items before grouping the rest. The assistant offers u
 
 Follow-ups show whom you are waiting on, how long and the original source. Ask for wording when you need it. The assistant drafts; you send. It records a follow-up after you confirm sending it.
 
-
 ## Close the day or week
 
 Ask: "Wrap up today. Show what can close and what needs attention tomorrow."
 
-The assistant reviews new evidence, proposes closing completed actions, asks about the morning offers and saves a daily wrap-up. A weekly review covers completed work, project updates, loose ends and next week.
+The assistant reviews new evidence, proposes closing completed actions, asks about the offers from the daily brief and saves a daily wrap-up. A weekly review covers completed work, project updates, loose ends and next week.
 
 ## Run a project
 

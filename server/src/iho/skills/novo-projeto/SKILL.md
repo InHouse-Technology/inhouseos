@@ -11,6 +11,9 @@ docs: brain.md, company.md, tracker.md, compass.md, projetos.md, armadilhas.md
 Antes de ler pessoas ou conteúdo de conectores, siga a conferência de domínio e o
 consentimento de `company.md`: mostre o workspace, compare com {{account_domains}} e espere
 o ok. Domínio diferente ou não verificável bloqueia leitura e oferta de importação.
+Fonte que este ritual não conseguiu ler (sem conector nesta sessão, ou domínio que bloqueia) é
+dita numa linha curta no topo: “Não lido hoje: Gmail”. Sem instrução para conectar nem link, e sem
+repetir dentro das seções; como conectar se responde quando a pessoa pergunta (`company.md`).
 
 O Playbook não é lugar para buscar assuntos sensíveis (RH,
 salário, saúde, vida pessoal, 1:1 ou desligamento). Não faça essas buscas; siga a
@@ -66,8 +69,9 @@ Fato só com fonte: número sem fonte vira pergunta ou fica `(inferido)`. Nada s
 
 ## 3. Mostrar e esperar o ok
 
-Mostre o kickoff inteiro e os campos do tracker (dono, membros, datas, cadência,
-prioridade). Espere o ok.
+Mostre o kickoff inteiro, os campos do tracker (dono, membros, datas, cadência,
+prioridade) e a página privada `wiki/projects/<slug>.md` do passo 6 como vai ser gravada.
+Espere o ok: o mesmo ok cria o projeto no tracker e grava essa página.
 
 O kickoff é markdown, nesta ordem (se o Playbook tem um processo de kickoff em
 `wiki/processes/`, siga-o também e diga qual):
@@ -147,8 +151,9 @@ dezenas de ações do tema já abertas, sem projeto, espalhadas entre áreas.
 
 - `wiki/projects/<slug>.md` (privado): o projeto no tracker (slug e link), o papel da pessoa e
   as notas e o contexto pessoal dela, que não vão para o tracker. `sources` com a origem.
+  Mostrada no passo 3 com o kickoff e gravada com o ok dele: página fora do `autosave`, então espera o ok da pessoa (`brain.md` → Anotações automáticas).
 - `wiki/log.md`: `## [AAAA-MM-DD] novo-projeto | <slug>: kickoff no tracker, update
-  <frequência> até <dia> <hora>, N ações e N decisões ligadas`.
+  <frequência> até <dia> <hora>, N ações e N decisões ligadas`, por `brain.md` → Anotações automáticas (com `autosave` `true`, grave e diga; sem ele, mostre e grave com um sim).
 - Responda em 3 linhas: o projeto no tracker (o `url`, se vier completo), o primeiro prazo de
   update e o que foi ligado no passo 5.
 - Pasta no disco: o backup do fim de `brain.md`.

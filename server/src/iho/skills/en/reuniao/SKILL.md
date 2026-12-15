@@ -11,12 +11,16 @@ docs: brain.md, company.md, tracker.md, compass.md, projetos.md, armadilhas.md
 Before reading people or content from connectors, follow the domain check and consent
 in `company.md`: show the workspace, compare it with {{account_domains}} and wait for approval.
 A different or unverifiable domain blocks reads and import offers.
+A source this ritual could not read (no connector in this session, or a domain that blocks it) is
+named in one short line at the top: “Not read today: Gmail”. No instruction to connect it and no
+link, and it is not repeated inside the sections; how to connect is answered when the person asks
+(`company.md`).
 
 The Playbook is not a place to search for sensitive matters (HR,
 pay, health, personal life, 1:1s or offboarding). Do not run these searches; follow the
 logging transparency and exclusions described in `company.md`.
 
-Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`), the brain’s `CLAUDE.md` and the
+Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`), the brain’s `BRAIN.md` and the
 Compass (`compass.md`). Actions and decisions follow `tracker.md`: the tracker is the single
 source, with no copy in the brain. Find out which meeting: the one the person named or the next
 one on the calendar. Ask whether it is **before** or **after** when the time does not make it
@@ -52,8 +56,8 @@ Deliver: **suggested agenda**, **what to follow up**, **what to decide** and **w
 promised**. Tracker lists come without `context`. Once you have picked the items that go on the
 agenda (usually few), pass `include_context=true` with the same filter only for them and use the
 why and, for decisions, the options; the rest goes in by title (`tracker.md` → Read the
-`context`). Write nothing to the brain besides `wiki/log.md` unless the person asks to save the
-brief.
+`context`). Write nothing to the brain unless the person asks to save the brief; the
+`wiki/log.md` line follows `brain.md` → Automatic notes.
 
 ### Pre-read
 
@@ -84,6 +88,27 @@ Before editing a brain file: `armadilhas.md`.
    Only the other source: use it, mark it and note on the page that official notes do not
    exist. No notes: say so and offer to try later. Never ask anyone to install or pay for a
    notes tool.
+
+   **Transcript check** (also in batches, before proposing anything or using `autosave`):
+
+   - Start with the summary. For each decision, dependency/blocker or action, search the
+     transcript for the topic. Read the passage, what follows, later mentions and the final
+     recap. Avoid reading the whole transcript by default.
+   - Use the last explicit state. Look for “actually”, “we can simplify” and “to recap”.
+     Give the recap more weight than the first mention.
+   - Label each item in the proposal and on the page with the timestamp of the statement
+     supporting its final state. Only **decided** items (a decision made, a current blocker,
+     a confirmed request or commitment) may enter the queue or tracker, subject to approval.
+     Keep the timestamp in the action’s `context` or the decision’s `outcome`.
+     Keep **discussed only** and **superseded idea** as context outside `## Decisões`.
+     For example, at 09:12 “we need to wait for the report”, at 09:28 “we will proceed
+     without it”. Write `[09:28] superseded idea — wait for the report` and open no action.
+   - Link the topic to an OL, project or person only if the meeting made that connection
+     explicit. If the tracker suggests a possible link, ask a question and leave it unset.
+   - If time, transcript, timestamps or evidence are missing for any item, say what is
+     missing and mark the page **unverified**. Exclude unchecked items from decisions,
+     blockers and actions even if the batch is approved.
+
 2. Follow this server’s `ingest` (`os_get_skill(name="ingest")`) with that source: discuss,
    then write `wiki/meetings/AAAA-MM-DD-<slug>.md`.
 3. Decisions made in the meeting: `tracker_decide(decision_id, outcome,
@@ -99,13 +124,14 @@ Before editing a brain file: `armadilhas.md`.
    the frontmatter; in the tracker, a neutral title and a `context` without what was said.
 6. Note on the page whether there was a pre-read (`pre_leitura: sim | não` in the
    frontmatter). If the Playbook has a pre-read process marked active and the person
-   organized the meeting without one: `tracker_record_event(kind=process_deviation)`, without
+   organized the meeting without one: `tracker_record_event(kind=process_step_changed)`, without
    judgment.
-7. `wiki/log.md`: `## [AAAA-MM-DD] reuniao | <title> | N decisions, N actions`.
+7. `wiki/log.md`: `## [AAAA-MM-DD] reuniao | <title> | N decisions, N actions`, under
+   `brain.md` → Automatic notes (with `autosave` `true`, write it and say so; otherwise show it and write it on a yes).
 
 ## After, in a batch
 
-`/weekly`, `/morning` and `/wrap-up` ingest meetings **with notes but no page** without the
+`/weekly`, `/goodmorning` and `/wrap-up` ingest meetings **with notes but no page** without the
 person having to remember to run `/meeting`. When the person asks for the batch here, or one of
 those skills sends them here, follow these steps.
 
@@ -120,9 +146,10 @@ criterion were only "meetings in the window", a late note would never be seen ag
    Remove what already has a page in `wiki/meetings/` with the same date and title (check the
    frontmatter, not only the file name) and what has a `sem notas` or `sem ingest` line in
    `wiki/log.md`.
-2. **Source**: step 1 of **After**. No notes yet: write nothing; list it under "no notes yet"
-   and the next skill tries again while the meeting is within 7 days. Three attempts without
-   notes: ask once whether it was recorded and, if not, note `sem notas` in the log. A meeting
+2. **Source**: follow step 1 of **After**, including the **Transcript check**.
+   No notes yet: write nothing. List it under "no notes yet". The next skill tries
+   again while the meeting is within 7 days. After three attempts without notes, ask once
+   whether it was recorded. If it was not, add `sem notas` to the log. A meeting
    the person does not want ingested: `## [AAAA-MM-DD] reuniao | <title> | sem ingest (a
    pedido)`.
 3. **Proposal, one per meeting, short**: 3 to 5 takeaways, decisions made (with who decided),
@@ -133,12 +160,14 @@ criterion were only "meetings in the window", a late note would never be seen ag
 4. **One approval for the batch**: the person approves everything, per meeting, or cuts items.
    Only then write, following steps 2 to 6 of **After**.
 5. One line in `wiki/log.md` per ingested meeting: `## [AAAA-MM-DD] reuniao | <title> (lote
-   do <bomdia|fechamento|sextou>) | ...`. The backup is left to the end of the calling skill.
+   do <bomdia|fechamento|sextou>) | ...`. Every log line of this batch (`sem notas`, `sem
+   ingest` included) follows `brain.md` → Automatic notes (with `autosave` `true`, write it and say so; otherwise show it and write it on a yes). The backup is left to the end of the calling skill.
 
-**In `/morning` the batch comes first, without the page approval.** The brief runs the batch
+**In `/goodmorning` the batch comes first.** The brief runs the batch
 before collecting, so what came out of the meetings already enters the day's queue. There the
 proposal (step 3) and the batch approval (step 4) apply only to the tracker: the page,
 `raw/meet/` and the frontmatter (steps 2 and 6 of **After**, without the `ingest` discussion)
-are written directly, and the commitments and decisions (steps 3 and 4 of **After**) enter the
+are written directly only with `autosave` `true` (otherwise they wait for the brief's ok,
+`brain.md` → Automatic notes), and the commitments and decisions (steps 3 and 4 of **After**) enter the
 brief as new items, waiting for approval there. A sensitive meeting follows this whole batch,
 with a proposal and approval before anything is written.

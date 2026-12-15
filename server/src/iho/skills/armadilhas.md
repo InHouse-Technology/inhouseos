@@ -11,7 +11,7 @@ no brain ou no tracker manda ler esta página antes de escrever.
 
 A pessoa edita o brain durante a sessão (outro agente, outra máquina, o editor dela). Edição
 montada sobre a leitura do começo da sessão sobrescreve o que ela mudou, ou vira um no-op
-quando o trecho já não existe. Antes de editar `CLAUDE.md`, `wiki/people/<eu>.md` ou
+quando o trecho já não existe. Antes de editar `BRAIN.md`, `wiki/people/<eu>.md` ou
 qualquer página de regra: releia o trecho agora (`brain_read`), monte a edição sobre essa
 leitura e passe o `base_head`. `brain_edit` que não achou o trecho não é sucesso: diga.
 Se a pessoa mudou a mesma seção, mostre as duas versões e pergunte. Não escolha.
@@ -59,15 +59,19 @@ Medido numa empresa que usa o InHouseOS: em uma semana, a cobrança com texto pr
 adesão e resolveu 5 itens; quem cobrou do próprio jeito resolveu 28. A pessoa sabe cobrar; o
 que ajuda é saber quem, há quanto tempo e onde. O texto só vem se ela pedir.
 
-## Adoção do time: o tracker devolve só os diretos
+## Adoção do time: só total, sem nome
 
-`tracker_adoption` sem `person` traz a própria pessoa e os reportes diretos de quem lidera;
-C-level e admin veem todo mundo ativo e não isento. Não é a árvore usada por `team_stuck`.
-Não conclua "o time todo está na meta" com essa resposta. Compare com o organograma,
-conte só quem veio e diga quem ficou sem número. Ausência da resposta não prova que nunca
-abriu: pode não ter cadastro, estar inativa ou isenta (`adoption_exempt`).
+`tracker_adoption` sem `person` traz os números da própria pessoa e, para quem lidera,
+um total do time (`team`: quantas pessoas, quantas bateram a meta da semana ou estão no
+caminho, dias esperados e dias abertos), sem nomes. Com menos de 3 pessoas além de quem chama,
+não há total, para ninguém ser identificado. O MCP recusa a
+adoção de outra pessoa: não monte nem sugira ranking ou nota de pessoas. Não conclua "o time
+todo está na meta" só com esse total; ele cobre apenas os reportes diretos (C-level e admin:
+todo mundo ativo e não isento).
 
+<!-- agents -->
 
+<!-- /agents -->
 ## 204 não é confirmação
 
 Escrita em qualquer API pode responder sucesso sem ter feito o que você pediu. Depois de

@@ -91,14 +91,18 @@ def test_snapshot_items_to_review_and_the_rate(tracker):
 
     assert len(r["weeks"]) == 8 and r["weeks"][-1]["week_start"] <= date.today().isoformat()
     this_week, last_week = r["weeks"][-1], r["weeks"][-2]
-    assert (last_week["closed"], last_week["done"], last_week["rate"]) == (1, 1, 0.0)
+    assert (last_week["closed"], last_week["done"]) == (1, 1)
     assert {k: this_week[k] for k in ("closed", "done", "desistencia", "expirada", "perdeu_sentido",
                                       "expirada_nao_assumida", "fora")} == {
         "closed": 6, "done": 1, "desistencia": 1, "expirada": 1, "perdeu_sentido": 1,
         "expirada_nao_assumida": 1, "fora": 1}
+    # through MCP the counts come without the weighted rate; the web page still computes it:
     # (1 expirada + 0.5 * 1 desistencia) / (6 - perdeu_sentido - nao_assumida - duplicate) = 1.5 / 3
-    assert this_week["rate"] == 0.5 and r["desistencia_weight"] == 0.5
-    assert r["total"]["closed"] == 7 and r["total"]["rate"] == round(1.5 / 4, 3)
+    assert "rate" not in str(r) and "desistencia_weight" not in r and r["total"]["closed"] == 7
+    from iho.tracker.routers.review import _rate
+    from iho.tracker.schemas import ReviewRateOut
+    fields = {k: this_week[k] for k in ReviewRateOut.model_fields if k in this_week}
+    assert _rate(ReviewRateOut(**fields)).rate == 0.5
 
 
 def test_who_sees_what(tracker):

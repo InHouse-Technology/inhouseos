@@ -47,7 +47,7 @@ ação no tracker para lembrar de update**:
 | `ok` | update do ciclo feito | nada |
 | `pending` | falta, mas ainda não é hora | nada |
 | `due` | falta, e estamos na janela de lembrete (P1: 2 dias úteis antes do prazo, P2: 1, P3: no dia) | entra na fila e vira oferta de rascunho |
-| `late` | o prazo passou sem update (`cycles_missed` conta quantos) | topo da fila, como item vencido |
+| `late` | o prazo passou sem update | topo da fila, como item vencido |
 | `off` | sem cadência, ou projeto que não está `active` | nada |
 
 Só o **dono** é cobrado. Membro pode postar o update, mas o lembrete não chega a ele.
@@ -80,7 +80,8 @@ aconteceu desde o último update, e o dono só confirma ou ajusta.
      Vazio se nada.
    - **Foco até o próximo** (`next_focus`): 1 ou 2 linhas.
    - **Término previsto** (`target_end_at`): só se mudou.
-4. **Mostre e espere o ok.** Sem fonte para algum campo, pergunte em vez de inventar.
+4. **Mostre e espere o ok.** Sem fonte para algum campo, pergunte em vez de inventar. Mostre
+   junto a linha que o ritual grava no brain da pessoa, se houver, para o mesmo ok valer para as duas.
 5. **Postar**: `tracker_post_project_update(slug, farol, summary, help_needed?, next_focus?,
    target_end_at?, source="agent")`; se a pessoa escreveu o texto do zero, `source="manual"`.
    Para corrigir depois, poste outro: o histórico não se edita.
@@ -98,10 +99,12 @@ rule="projeto:update", entity_type="project", entity_id=<id>)`. Se postou, `foll
 Para quem conduz a reunião de projetos ou qualquer líder que quer a foto:
 `tracker_project_report(max_priority?, since?)`. Ele traz cada projeto ativo com estado do
 ciclo, último update, mudança de farol (`farol_changed`, `previous_farol`), término que mudou
-(`end_moved`), quem não mandou (`missing`, `late`) e quem pede ajuda (`help_needed`).
+(`end_moved`), os projetos com update faltando ou atrasado (`missing`, `late`) e os que pedem
+ajuda (`help_needed`). Pelo conector o report não nomeia ninguém: sem dono, autor do update nem
+ciclos perdidos.
 
 Apresente nesta ordem: (1) pedidos de ajuda e decisões para a liderança; (2) faróis vermelhos
-e amarelos, com o que mudou; (3) término que escorregou; (4) quem não mandou, com
-`cycles_missed`; (5) o resto em uma linha cada. Não reescreva os updates: cite e dê o link do
-projeto (o `url` do projeto, quando for um endereço completo). Quem não mandou: redija a
-mensagem para o dono, que a pessoa envia.
+e amarelos, com o que mudou; (3) término que escorregou; (4) os projetos com update
+faltando ou atrasado; (5) o resto em uma linha cada. Não reescreva os updates: cite e dê o link do
+projeto (o `url` do projeto, quando for um endereço completo). Se a pessoa pedir, redija a
+mensagem para o dono do projeto, que ela envia.

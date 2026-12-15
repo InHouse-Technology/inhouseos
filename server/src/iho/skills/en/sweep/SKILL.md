@@ -11,6 +11,10 @@ docs: brain.md, company.md, tracker.md, compass.md, armadilhas.md
 Before reading people or content from connectors, follow the domain check and consent
 in `company.md`: show the workspace, compare it with {{account_domains}} and wait for approval.
 A different or unverifiable domain blocks reads and import offers.
+A source this ritual could not read (no connector in this session, or a domain that blocks it) is
+named in one short line at the top: “Not read today: Gmail”. No instruction to connect it and no
+link, and it is not repeated inside the sections; how to connect is answered when the person asks
+(`company.md`).
 For external people, skip collecting company sources through their own accounts and
 continue with the accessible brain and tracker; do not demand required connectors.
 
@@ -20,7 +24,7 @@ logging transparency and exclusions described in `company.md`.
 
 Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`). Before collecting, follow
 `company.md` for company connectors/policies and `compass.md` for the current Compass.
-Prepare as in `/morning` (`brain_status`, `CLAUDE.md`, login email). Read `os_get_compass`
+Prepare as in `/goodmorning` (`brain_status`, `BRAIN.md`, login email). Read `os_get_compass`
 before prioritizing findings (`compass.md`), and the org chart and confirmed connector
 list in the Playbook (`company.md`). {{connectors}} is only a fallback when no list
 exists; report a source with no connector in one line.
@@ -48,7 +52,7 @@ to include. Never expand scope without confirmation and a workspace check.
 
 ## 2. Classify
 
-Use the classification table in the brain’s `CLAUDE.md`. For each item: type, people,
+Use the classification table in the brain’s `BRAIN.md`. For each item: type, people,
 project (slug, if possible), severity or priority, and a one-line description.
 
 `open-loop` and `commitment` require an explicit request to a named person (or a promise

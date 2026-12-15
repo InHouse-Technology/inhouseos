@@ -13,7 +13,7 @@ pay, health, personal life, 1:1s or offboarding). Do not run these searches; fol
 logging transparency and exclusions described in `company.md`.
 
 What goes up stops being the person’s and becomes {{company}}’s: every active member reads the
-Playbook. Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`) and the `CLAUDE.md`
+Playbook. Respond in the person’s language. Read this skill’s `docs` and those in `docs_to_fetch` (one by one, `os_get_skill` with `doc`) and the `BRAIN.md`
 of the person’s brain. Nothing goes up without their approval; what goes up does not come down.
 
 **Company layout:** the Playbook paths cited here are the default. If the Playbook
@@ -73,7 +73,8 @@ Never create a decision page.
    `wiki/policies/<slug>.md`.
 
 If the decider says **no**: `tracker_record_event(entity_type=decision, entity_id=<id>,
-kind=decision_kept_private)` without content, note it in `wiki/log.md` and stop. If the decision
+kind=decision_not_shared)` without content, and stop; a `wiki/log.md` line about it follows
+`brain.md` → Automatic notes (with `autosave` `true`, write it and say so; otherwise show it and write it on a yes). If the decision
 came from an agent suggestion, record `tracker_suggestion_outcome(ignored)`.
 
 ## 2. What already exists
@@ -138,5 +139,5 @@ Reread the page you will update right before saving (`armadilhas.md`).
    destination, so `/lint` does not propose it again: `_destino: regra em company/<path>_`,
    `_destino: Compass, sugerida a <email> em DATE_` or `_destino: tracker, D-NNNN_`.
 2. If it came from an agent suggestion: `tracker_suggestion_outcome(followed)`.
-3. `wiki/log.md`: `## [AAAA-MM-DD] promover | <slug> → company/<path>`.
+3. `wiki/log.md`: `## [AAAA-MM-DD] promover | <slug> → company/<path>`, under `brain.md` → Automatic notes (with `autosave` `true`, write it and say so; otherwise show it and write it on a yes).
 4. Folder on disk: the backup at the end of `brain.md`.

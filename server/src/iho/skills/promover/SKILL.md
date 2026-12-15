@@ -14,7 +14,7 @@ transparência e as exclusões do log descritas em `company.md`.
 
 O que sobe deixa de ser da pessoa e passa a ser de {{company}}: todo membro ativo lê o Playbook.
 Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch` (um por um, `os_get_skill` com `doc`) e o
-`CLAUDE.md` do brain da pessoa. Nada sobe sem o ok dela; o que sobe não desce.
+`BRAIN.md` do brain da pessoa. Nada sobe sem o ok dela; o que sobe não desce.
 
 **Layout da empresa:** os caminhos do Playbook citados aqui são o padrão. Se o Playbook
 tem `CLAUDE.md` na raiz, as pastas, modelos, índice, log e tipos de página de lá
@@ -72,7 +72,8 @@ desde quando. Nunca crie página de decisão.
    que a regra pertence; nenhuma serve: proponha uma política nova em `wiki/policies/<slug>.md`.
 
 Se quem decidiu disser **não**: `tracker_record_event(entity_type=decision, entity_id=<id>,
-kind=decision_kept_private)` sem conteúdo, anote no `wiki/log.md` e pare. Se a decisão veio de
+kind=decision_not_shared)` sem conteúdo, e pare; uma linha sobre isso no `wiki/log.md` segue
+`brain.md` → Anotações automáticas (com `autosave` `true`, grave e diga; sem ele, mostre e grave com um sim). Se a decisão veio de
 uma sugestão do agente, registre `tracker_suggestion_outcome(ignored)`.
 
 ## 2. O que já existe
@@ -137,5 +138,5 @@ Releia a página que vai atualizar logo antes de gravar (`armadilhas.md`).
    `/lint` não propor de novo: `_destino: regra em company/<caminho>_`, `_destino: Compass,
    sugerida a <e-mail> em DATA_` ou `_destino: tracker, D-NNNN_`.
 2. Se veio de sugestão do agente: `tracker_suggestion_outcome(followed)`.
-3. `wiki/log.md`: `## [AAAA-MM-DD] promover | <slug> → company/<caminho>`.
+3. `wiki/log.md`: `## [AAAA-MM-DD] promover | <slug> → company/<caminho>`, por `brain.md` → Anotações automáticas (com `autosave` `true`, grave e diga; sem ele, mostre e grave com um sim).
 4. Pasta no disco: o backup do fim de `brain.md`.

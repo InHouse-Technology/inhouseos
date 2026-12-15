@@ -1,5 +1,7 @@
 # InHouseOS
 
+[Open source under AGPL v3](LICENSE) · [Self-hosting guide](docs/self-host.md) · [Managed hosting](https://inhouse.technology/pricing)
+
 InHouseOS is a management layer for a team, inside the AI assistant each person already uses: Claude or ChatGPT. Each person gets a private second brain. The team shares a tracker of actions, commitments and decisions, a Compass with the company's priorities, and a Playbook with how the company works. Daily rituals ("good morning", wrap-up, weekly review) run in the chat and follow the same procedure for everyone.
 
 <p align="center">
@@ -17,7 +19,7 @@ It is one server: a single container with one MCP endpoint, git repositories for
 - **Managed:** InHouse runs and updates a dedicated machine for your company at [inhouse.technology](https://inhouse.technology). People connect from Claude, or from ChatGPT and Codex through the InHouse Technology plugin.
 - **Self-hosted:** you install this repository on your own server. People connect from Claude (claude.ai, Cowork, Claude Code) with a custom connector pointing at your server; the [self-host guide](docs/self-host.md) lists the assistants this release supports. Start with that guide. An AI assistant helping with the installation should start with [AGENTS.md](AGENTS.md).
 
-Both run the same code. To see where the data lives and the path a request takes, read [How InHouseOS works](docs/customer/how-it-works.md).
+Both use the InHouseOS core. To see where the data lives and the path a request takes, read [How InHouseOS works](docs/customer/how-it-works.md).
 
 ## Documentation
 
@@ -33,13 +35,11 @@ Each release is one commit on `main` with a tag such as `2026.12.0`, so `main` a
 
 ## License
 
-InHouseOS is source available under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE) (FSL-1.1-ALv2):
+The InHouseOS core in this repository is open source under the [GNU Affero General Public License v3 only](LICENSE) (AGPL-3.0-only). You can use, modify, redistribute and host it commercially under that license.
 
-- you may use, modify and self-host it, including for your company's internal use;
-- you may not offer it, or a substantially similar product, to others as a commercial product or service;
-- each release becomes available under the Apache License 2.0 two years after it is published.
+If you modify InHouseOS and people interact with it over a network, prominently offer every such user free access to the corresponding source of your version. See [how to provide source](docs/self-host.md#source-code) and section 13 of the license.
 
-See [NOTICE](NOTICE) for earlier versions.
+InHouse operates a paid managed service. The hosting platform and InHouseCloud are separate from this release. The license grants no rights to the InHouse trademarks. See [NOTICE](NOTICE) for earlier releases and their licenses.
 
 ## Contributions
 

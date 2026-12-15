@@ -29,8 +29,8 @@ sugestão de período conforme `compass.md` e `<assistente>` pelo nome do produt
 pessoa está falando com você (Claude, ChatGPT, Codex, Cursor...); se não souber qual é,
 use "seu assistente de IA". Se alguma etapa já estiver feita (Compass
 publicado, linha em `wiki/org.md`, política de conectores confirmada), marque-a com ✓
-no roteiro e faça a pergunta da primeira etapa pendente. Não inclua status técnico,
-nomes de ferramentas nem erros esperados.
+no roteiro e faça a pergunta da primeira etapa pendente. Não inclua status técnico
+nem erros esperados.
 
 A cada etapa concluída, abra a resposta seguinte com uma linha de progresso, antes da
 pergunta, com o número e o nome das etapas do roteiro. Exemplo: “✓ Etapa 1 de 4
@@ -154,4 +154,4 @@ só pendências. Não rode sweep ou `tracker_digest` antes do setup pessoal.
 
 Com a empresa pronta, chame `os_get_skill(name="setup-brain")` e siga na mesma
 conversa com uma frase de transição. Passe o contexto de que é o primeiro
-pacote do admin, para o setup-brain oferecer a OL de convidar o time.
+pacote do admin.
