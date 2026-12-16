@@ -31,7 +31,7 @@ Both use the InHouseOS core. To see where the data lives and the path a request 
 
 ## Releases
 
-Each release is one commit on `main` with a tag such as `2026.12.0`, so `main` always holds the latest release and `./install.sh --apply` updates to it. To stay on a specific release, check out its tag and use `./install.sh --apply --no-pull`.
+Each release is one commit on `main` with a tag such as `2026.12.0`. Documentation may change between releases. `./install.sh --apply` updates to the latest commit on `main`. To stay on a specific release, check out its tag and use `./install.sh --apply --no-pull`.
 
 ## License
 
@@ -40,6 +40,8 @@ The InHouseOS core in this repository is open source under the [GNU Affero Gener
 If you modify InHouseOS and people interact with it over a network, prominently offer every such user free access to the corresponding source of your version. See [how to provide source](docs/self-host.md#source-code) and section 13 of the license.
 
 InHouse operates a paid managed service. The hosting platform and InHouseCloud are separate from this release. The license grants no rights to the InHouse trademarks. See [NOTICE](NOTICE) for earlier releases and their licenses.
+
+[Trademark use / Uso das marcas](TRADEMARKS.md)
 
 ## Contributions
 
