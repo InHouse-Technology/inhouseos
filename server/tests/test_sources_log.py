@@ -65,7 +65,7 @@ def test_every_ritual_log_line_cites_the_rule(tmp_path, lang):
 
 def test_the_instructions_do_not_keep_offering_after_a_no(tmp_path):
     settings = _settings(tmp_path)
-    assert "with false, only when they ask" in server_instructions(settings, SkillBook(settings))
+    assert "autosave false (then on request)" in server_instructions(settings, SkillBook(settings))
 
 
 def test_adoption_through_mcp_is_counts():

@@ -219,7 +219,9 @@ def queue_view(tracker_run, actor) -> dict[str, Any]:
         return {"id": a["id"], "title": a["title"], "sev": a["sev"], "type": a["type"],
                 "requester": a["requester"]["email"], "waiting_on": a["waiting_on"]["email"],
                 "age_days": a["age_days"], "overdue_by": a["overdue_by"], "due_at": a.get("due_at"),
-                "waiting_external": a.get("waiting_external"), "source_ref": a.get("source_ref")}
+                "waiting_external": a.get("waiting_external"), "source_ref": a.get("source_ref"),
+                "done_definition": a["done_definition"], "context_links": a["context_links"],
+                "suggested_plan": a.get("suggested_plan")}
 
     return {"view": "queue", "me": actor.email, "generated_at": _now(),
             "on_you": [row(a) for a in mine], "you_wait": [row(a) for a in waiting]}

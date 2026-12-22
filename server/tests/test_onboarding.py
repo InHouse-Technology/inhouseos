@@ -84,6 +84,9 @@ def test_company_language_and_overrides_through_tools_and_prompts(api):
     saved = call("admin", "brain_push", brain="company", files=files,
                  message="choose language", base_head=boot["head"])
     assert saved["committed"] is True
+    init = request("member", "initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                            "clientInfo": {"name": "test", "version": "1"}})
+    assert "goodmorning" in init["instructions"] and "bomdia" not in init["instructions"]
     catalog = call("member", "os_list_skills")
     assert catalog["lang"] == "en"
     assert {"goodmorning", "wrap-up"} <= {s["name"] for s in catalog["skills"]}

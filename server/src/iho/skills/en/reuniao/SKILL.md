@@ -25,6 +25,7 @@ Compass (`compass.md`). Actions and decisions follow `tracker.md`: the tracker i
 source, with no copy in the brain. Find out which meeting: the one the person named or the next
 one on the calendar. Ask whether it is **before** or **after** when the time does not make it
 obvious.
+For each item drawn from a source, link to it inline or name the source (`brain.md` → Source links).
 
 **Company layout:** the Playbook paths cited here are the default. If the Playbook
 has a `CLAUDE.md` at its root, its folders, templates, index, log and page types prevail;

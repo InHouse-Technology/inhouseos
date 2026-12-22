@@ -22,7 +22,8 @@ def tracker(tmp_path):
 
 def action(tracker, **extra):
     return tracker.run("tracker_create_action", {
-        "waiting_on_email": BIA.email, "title": "Preferencia teste_3 na LCA", "personal_agent": REF, **extra}, ANA)
+        "waiting_on_email": BIA.email, "title": "Preferencia teste_3 na LCA", "personal_agent": REF,
+        "done_definition": "teste_3 ativa na LCA.", **extra}, ANA)
 
 
 def note(tracker, action_id, actor=BIA, **payload):

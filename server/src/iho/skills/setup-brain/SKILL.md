@@ -3,7 +3,7 @@ name: setup-brain
 description: Onboarding pessoal: confere conectores da empresa, cria o brain privado no servidor (trazendo o second brain que a pessoa já tem, se houver), roda o primeiro sweep e abre o primeiro pacote do dia nesta conversa.
 when: a pessoa pede "configurar meu brain", "começar no InHouseOS", "setup-brain", ou digita /setup-brain
 aliases: setup, configurar-meu-brain
-docs: company.md, brain.md, tracker.md, compass.md, armadilhas.md
+docs: company.md, brain.md, tracker.md, compass.md, armadilhas.md, agendar-pacote.md
 ---
 
 # /setup-brain
@@ -29,25 +29,25 @@ poucas linhas:
   1:1, RH e remuneração ficam marcados como sensíveis e nunca sobem para a empresa.
 - **Quem vê:** ninguém da empresa, nem os admins, pelo serviço. Só ela baixa o brain ou
   promove itens profissionais não sensíveis, um a um.
-- **O que o agente anota sozinho, só se ela deixar:** nas conversas sobre o trabalho, uma
+- **O que o agente anota sozinho, ligado por padrão (ela desliga quando quiser):** nas conversas sobre o trabalho, uma
   linha por resultado (decisão, pedido, promessa, prazo, fato, entrega com link) no rascunho do
   dia, `raw/sessoes/AAAA-MM-DD.md`, só por acréscimo, dizendo no fim da resposta o que anotou; e,
   nos rituais, a memória curta `wiki/memory.md` (como ela trabalha, o que está em jogo,
   projetos, pendências, com quem fala) e as páginas dos rituais (páginas de reunião com a cópia
   das notas, a página do dia e da semana, a página de status dos conectores dela, as linhas do
   log), gravadas sem pedir o ok a cada vez.
-  Sem resposta, o agente pode oferecer anotar e só grava com um sim; depois de um não, não
-  oferece a cada conversa e só anota quando ela pedir. Nos dois casos os rituais mostram o que gravariam e
-  só gravam com o ok dela. Ela muda de ideia quando quiser.
+  Cada conversa também vira uma sessão no brain dela, com título, estado e tags.
+  Se ela desligar, o agente não oferece a cada conversa e só anota quando ela pedir, e os rituais
+  mostram o que gravariam e só gravam com o ok dela. Ela muda de ideia quando quiser.
 - **Como apagar:** a qualquer momento ela pede ao agente para apagar uma página ou uma
   fonte; o arquivo sai do brain, e o histórico de versões do brain guarda o anterior até
   o brain ser excluído. Quando ela sai da empresa e o acesso é desativado, o brain é
   apagado depois de 30 dias.
 
 Pergunte se ela concorda em seguir assim. Só continue com um sim explícito. Responda às
-dúvidas que aparecerem. Pergunte à parte, na mesma mensagem, se ela quer as anotações
-automáticas: o sim ou o não dela vale; sem resposta, conta como não, e só o primeiro pacote
-depois do setup pergunta mais uma vez (`brain.md` → Anotações automáticas). Grave a resposta com
+dúvidas que aparecerem. Avise à parte, na mesma mensagem, que as anotações
+automáticas estão ligadas e ofereça desligar: o sim ou o não dela vale; sem resposta, ficam
+ligadas, e nenhum ritual pergunta de novo (`brain.md` → Anotações automáticas). Grave a resposta com
 `brain_set_autosave` logo que o brain existir (passo 1). Se ela não concordar, pare sem criar o brain nem ler fontes e diga
 que pode rodar /setup-brain quando quiser. Se o brain já existe e a página dela
 (`wiki/people/<e-mail>.md`) já registra a concordância, lembre em uma linha o que
@@ -113,14 +113,15 @@ criar ou mexer no brain, e só grave com o ok dela:
 - Com o ok explícito, brain_import_apply com import_id, o head do preview como base_head,
   o mesmo exclude e lang da pessoa. Se o brain mudou, refaça o preview. Nada importado
   sobe para o Playbook nem para o tracker.
-Depois leia o BRAIN.md do brain importado (CLAUDE.md num brain de antes), o wiki/index.md e o
-fim do wiki/log.md; as preferências dele para os rituais valem dentro dos rituais. IDs OL-/D- antigos são de outro tracker; ficam como histórico e
+Depois `brain_me` (o que ela definiu, com as preferências para os rituais, que valem dentro
+deles, lidas também do BRAIN.md, ou do CLAUDE.md num brain de antes), o wiki/index.md e o
+fim do wiki/log.md. IDs OL-/D- antigos são de outro tracker; ficam como histórico e
 não viram ações novas.
 
 brain_status; se não existe, brain_bootstrap sem argumento brain (é o próprio).
 Com o brain criado ou importado, grave a resposta sobre as anotações automáticas com
-`brain_set_autosave(agree=...)` (passo 0); sem resposta, não grave nada.
-Se já existe, retome: não reinicie nem sobrescreva. Leia BRAIN.md, wiki/index.md
+`brain_set_autosave(agree=...)` (passo 0); sem resposta, não grave nada (ficam ligadas).
+Se já existe, retome: não reinicie nem sobrescreva. Leia `brain_me`, wiki/index.md
 e wiki/log.md. O modelo tem raw/, wiki/ e classificação; não cria cópia do tracker.
 
 Use o servidor para todas as leituras e escritas deste onboarding (brain_list,
@@ -164,6 +165,8 @@ confirmadas. Registre ali a concordância do passo 0, com a data
 dela, como toda página fora do `autosave` (`brain.md` → Anotações automáticas). Leia antes
 de editar e use base_head nas escritas; preserve regras e fontes já existentes.
 Não armazene segredos nem detalhes sensíveis nessa página de identidade.
+Preferência, estilo ou permissão que ela disser vai por `brain_set_me`, com o motivo; o texto
+livre dela, em wiki/me/about.md.
 Mostre a direção e régua do Compass em três linhas antes de priorizar.
 
 ## 3. Primeiro sweep, de verdade
@@ -209,7 +212,7 @@ etapa pendente e como retomar. Termine com as ofertas do pacote e um bloco curto
 - **/reuniao**: prepara uma reunião antes e ingere as notas depois.
 Os rituais só rodam quando ela pede: pelo comando ou pelo nome junto com o InHouseOS, por
 exemplo “rode o bomdia do InHouseOS”. Um cumprimento sozinho (“bom dia”) é só um cumprimento.
-Feche o primeiro pacote com o link do quadro do tracker (seção 6).
+Feche o primeiro pacote com a oferta da rotina do pacote (seção 6) e o link do quadro do tracker (seção 7).
 As perguntas de **Ajustar o pacote** do bomdia fecham a mensagem, depois do link: são a
 última coisa que a pessoa lê.
 
@@ -223,7 +226,13 @@ executar a OL e aprovar a lista de destinatários.
 
 Os atalhos são opcionais: todo ritual abre pelo nome.
 
-## 6. Link do tracker
+## 6. Rotina do pacote
+
+Uma vez, no fim do primeiro pacote: ofereça agendar a rotina que deixa o pacote pronto antes de ela
+chegar, em uma linha. Com sim, siga `agendar-pacote.md` (em `docs` ou `docs_to_fetch`); com "agora não",
+`os_tips(not_now="agendar-pacote")`. Horário do pacote: {{package_time}}; com "desligado", pule esta seção.
+
+## 7. Link do tracker
 
 Quadro do tracker no navegador: {{tracker_board}}
 Com um endereço, passe esse link no fim do primeiro pacote, mesmo que o setup fique

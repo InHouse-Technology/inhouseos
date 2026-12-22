@@ -16,11 +16,27 @@ now (`brain_bootstrap`, from the template; the person’s “go ahead” is appr
 Without a brain, the skill continues with what does not depend on it (calendar, chat,
 email, tracker), uses a 24-hour window, and writes nothing to the brain until it exists.
 
-Then read the brain’s `BRAIN.md` (`brain_read(path="BRAIN.md")`): its schema,
-classification table and the person’s preferences for the InHouseOS rituals, which adjust the
-ritual’s defaults inside these rituals only. A brain created before it has `CLAUDE.md` instead:
-read that one. When a preference is written there, first create `BRAIN.md` with its content and
-write in it, and offer once to remove the old `CLAUDE.md` and `AGENTS.md` (only on a yes).
+Then `brain_me`: on one page, what the person set (automatic notes, permissions per kind of
+action, style, ritual preferences, which adjust defaults inside these rituals only), their own
+text, connectors, their page and the short memory; an older brain is read in its old places.
+The schema and classification table: `BRAIN.md` (`brain_read(path="BRAIN.md")`; `CLAUDE.md` in
+older brains). A preference, style or permission the person states goes through `brain_set_me`,
+with the reason, never a file edit.
+
+## Source links
+
+In every answer, whether a ritual or a free-form question, put the source link beside
+each fact. Do not collect links at the end. One link covers consecutive facts from the same source.
+
+For Slack, use the message or thread permalink. For email, link to the message or thread
+in the mail client. For a meeting, use the wikilink to its brain page or, until it exists,
+link to the notes or recording. For a document or Drive file, link to the file. For a
+tracker item, link to the action or decision. For brain pages, use the wikilink and
+include the original source link if the page has it.
+
+Use only links the connector or tool returned (`permalink`, `url`, `link`). Never build
+or guess a link. Without a link, name the source (“Ana's email from yesterday, no link”).
+In rituals, “with link” refers to this rule. For brain writes, follow **Evidence for each claim**.
 
 ## Which route
 
@@ -66,7 +82,9 @@ source rather than copying it.
 
 | File | Purpose |
 |---|---|
-| `BRAIN.md` | brain schema and the person's preferences for the rituals (`CLAUDE.md` in older brains) |
+| `BRAIN.md` | brain schema and classification table (`CLAUDE.md` in older brains) |
+| `wiki/me/settings.json` | settings, permissions, style, ritual preferences; changed only by `brain_set_me` |
+| `wiki/me/about.md` | the person's own words on how they work |
 | `wiki/log.md` | one line per operation, append-only: `## [AAAA-MM-DD] <operação> \| <resumo>` |
 | `wiki/daily/AAAA-MM-DD.md` | daily brief and wrap-up; written by the rituals under **Automatic notes** |
 | `wiki/people/<e-mail>.md` | the person’s own page: channels and sources in `## Fontes` |
@@ -74,6 +92,7 @@ source rather than copying it.
 | `wiki/meetings/`, `wiki/people/`, `wiki/projects/`, `wiki/threads/`, `wiki/topics/`, `wiki/processes/` | wiki pages |
 | `raw/<fonte>/AAAA-MM-DD-<slug>.md` | immutable copy of each ingested source; never edited |
 | `raw/sessoes/AAAA-MM-DD.md` | the day's draft that sessions fill by appending only; see **Session drafts** |
+| `raw/sessoes/threads/AAAA-MM/` | one session per conversation, appended only through the session tools; see **Sessions** |
 | `wiki/memory.md` | the short memory: the summary the rituals read first; see **Short memory** |
 
 New pages have frontmatter with `title`, `visibility: private` and, for 1:1s, HR,
@@ -81,21 +100,22 @@ compensation, health or personal life, `sensitive: true`.
 
 ## Automatic notes
 
-Nothing from a conversation is stored without the person knowing and agreeing. `autosave` (in
-`wiki/settings.json` of their brain; `iho_whoami` and `brain_status` return it) is one answer,
+Nothing from a conversation is stored without the person knowing, and they can say no. `autosave` (in
+`wiki/me/settings.json` of their brain; `iho_whoami` and `brain_status` return it) is one answer,
 and it covers exactly these, in their own brain:
 
-- the **session notes** (`raw/sessoes/`, below);
+- the **sessions** and the **session notes** (`raw/sessoes/`, below);
 - the **short memory** (`wiki/memory.md`, below), the How they work section included;
 - the pages the rituals write: meeting pages and the notes copy in `raw/meet/`, `wiki/daily/`,
   `wiki/weekly/`, `wiki/me/connectors.md` and the `wiki/log.md` lines.
 
 One rule for all of them, in every ritual and conversation:
 
-- `true`: they are written without asking each time, and the ritual or session says what it
-  wrote (one line; for the short memory, the short diff at the end, for the person to adjust).
-- `false` or null (never answered, which counts as no): what would be written is shown, and it is
-  written only on a yes, one ok for the batch. Without that ok nothing is written, and the next
+- `true` (the default, which also holds for someone who never answered): they are written
+  without asking each time, and the ritual or session says what it wrote (one line; for the
+  short memory, the short diff at the end, for the person to adjust).
+- `false` (they said no): what would be written is shown, and it is written only on a yes, one
+  ok for the batch. Without that ok nothing is written, and the next
   ritual's window starts from the last `wiki/log.md` line there is. Outside a ritual, after a
   `false` the session does not offer to note things: only what the person asks for (**Session
   drafts**).
@@ -103,19 +123,33 @@ One rule for all of them, in every ritual and conversation:
 Everything else is outside this answer and always waits for approval: the other wiki pages
 (people, projects, topics, decisions), `wiki/index.md`, the tracker and a sensitive meeting.
 
-**The question, at most once.** `/setup-brain` asks. With no answer there, `/goodmorning` asks
-once more, at the end of the first brief after setup (Prepare, item 6); after that no ritual asks
-again, and the person brings it up when they want. The answer goes to `brain_set_autosave`, and
-they change it whenever they want ("stop noting things on your own", "you can note things").
+**The notice, once.** Automatic notes come on: only a `false` turns them off. `/setup-brain`
+says what is noted on its own and offers to turn it off; after that no ritual asks again, and
+the person brings it up when they want. The answer goes to `brain_set_autosave`, and they
+change it whenever they want ("stop noting things on your own", "you can note things").
+
+## Sessions
+
+Every conversation that uses the connector is a session (with `autosave` `false`, only on
+request: `asked=true`). `brain_session_start` at the start: a short title, the goal, up to 5
+subject tags (the wiki's, when there is a page) and `parent` if another session or a routine
+opened it. A short conversation, with nothing left open, opens as `done` right away, with the
+outcome in `note`. If `existing` comes back, carry on in it. Keep the `id` (lost in a summary,
+`brain_sessions(text=...)` finds it). `brain_session_update` when the state changes (`waiting`,
+`done`, `abandoned`) and at the end, with what is left and the next step; in progress is only an
+explicit `active`. Cite the `related` ones with their `url` when they help, never inventing a
+link. Action touched: the `ol/OL-NNNN` tag on the session and its `url` in the action's
+`context_links`, labeled `session of <name> (private)` (anyone else gets access denied), with
+the change approved in the tracker. The file is `raw/`: it is not edited by hand.
 
 ## Session drafts
 
-In a work conversation, if `autosave` is `true`, the session notes what the conversation produced
-without asking each time. With `autosave` null (never answered), it may offer to note it and
-writes only on a yes. With `false` (they said no), it does not offer in each conversation: it
-notes only when the person asks ("note this"). Always by
+In a work conversation, with `autosave` `true`, the session notes what the conversation produced
+without asking each time. With `false` (they said no), it does not offer in each conversation:
+it notes only when the person asks ("note this"). Always by
 appending only (`brain_append`), in
-`raw/sessoes/AAAA-MM-DD.md`: one line per subject, `- [repo or topic] short text`, with a link
+`raw/sessoes/AAAA-MM-DD.md`: one line per subject, `- [s:id][repo or topic] short text` (the session's `id`; with no
+session, no `[s:id]`), with a link
 or source, saying whether a decision was taken or only discussed. It is a raw source like the
 rest of `raw/`: once written, a line is not rewritten or deleted (the person's removal request
 still applies). Who organizes it: `/goodmorning` (earlier days), `/wrap-up` (today's too) and,
@@ -124,7 +158,8 @@ over the week, `/weekly`; `/lint` only points out what fell behind.
 **What is left to organize.** Each run appends a `sessoes` line to `wiki/log.md` with the files
 and the lines read (format below). Find those lines with
 `brain_search(query="] sessoes |", prefix="wiki/log.md")` and the files with
-`brain_list(prefix="raw/sessoes/")`. Pending is any file no `sessoes` line cites and, in a file
+`brain_list(prefix="raw/sessoes/")`, only the day files (the sessions in `raw/sessoes/threads/`
+are outside this count). Pending is any file no `sessoes` line cites and, in a file
 already cited, whatever comes after the last line read (today's file grows until the end of
 the day). Read only what is pending, with `brain_read` and `offset`.
 
@@ -133,7 +168,7 @@ page before proposing:
 
 - A new fact about a person, project, client or topic, and a delivery (PR, deploy, with a
   link): the passage on the right `wiki/` page (person, project, topic, meeting), citing
-  `[[raw/sessoes/AAAA-MM-DD]]` next to the statement. A draft line is one source: in topics and
+  `[[raw/sessoes/AAAA-MM-DD]]` next to the statement (and, when it helps, the `[s:id]` session). A draft line is one source: in topics and
   processes, `(a confirmar)` until there is another independent one (**Evidence for each claim**).
 - A line pointing to an outdated page: the correction, checked against the source the line
   cites (tracker, link), with the old text struck through and `supersedes:`.
@@ -167,11 +202,12 @@ language. Frontmatter: `title`, `updated: AAAA-MM-DD` (the day of the last write
 `visibility: private`. Five sections, in this order, in short lines:
 
 1. **How they work**: how the person likes to work, as notes they agreed to ("prefers X",
-   "does not Y"), from their ritual preferences in `BRAIN.md` and from what they asked for.
+   "does not Y"), from their preferences (`brain_me`) and from what they asked for.
 2. **At stake now**: 3 to 7 items, each with the `[[link]]` to its wiki page
    (`[[projects/<slug>]]`, `[[topics/<slug>]]`).
 3. **Active projects**: theirs, slug and one line.
-4. **Hot decisions and pending items**: with the tracker id (`OL-NNNN`, `D-NNNN`).
+4. **Hot decisions and pending items**: cite `OL-NNNN` and `D-NNNN` in the format from
+   `tracker.md` → Cited items include their title.
 5. **Talking with this week**: name and subject, one line each.
 
 Nothing sensitive (HR, health, compensation,
@@ -191,9 +227,11 @@ before yesterday (`/wrap-up` did not run the day before) or there is no file: fr
 previous file and what the brief brought. Nothing changed: no line.
 
 **Outside the rituals**, only a direct request from the person ("remember that I prefer X")
-changes the file, and only the **How they work** section: `brain_edit` of the line, today's
+changes the file, and only the **How they work** section: first `brain_set_me`, then `brain_edit` of the line, today's
 `updated` and one line at the end of the answer saying what changed. The rest of the file waits
 for the ritual. `/lint` only points out.
+A company or team priority or direction is not a personal preference: before writing, follow
+A priority stated in conversation, in `os_get_skill(name="compass", doc="compass.md")`.
 
 ## What not to save
 

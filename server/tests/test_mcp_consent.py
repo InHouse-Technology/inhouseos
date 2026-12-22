@@ -14,8 +14,11 @@ import pytest
 
 from conftest import MANAGED, call, mcp_session
 from iho.actor import Actor
+from iho.brains import Brains
 from iho.config import Settings
 from iho.errors import IhoError
+from iho.gitstore import GitStore
+from iho.links import LinkStore
 from iho.server import APPROVAL_IN_CHAT, APPROVAL_ON_SCREEN, server_instructions
 from iho.skillbook import SkillBook
 from iho.tracker.service import Tracker
@@ -52,7 +55,7 @@ def test_no_served_text_carries_the_private_markers_but_the_disclosures_stay(tmp
 
 # ------------------------------------------------------------------ F9: rituals only when asked
 def test_no_ritual_starts_on_a_greeting(tmp_path):
-    book = SkillBook(_settings(tmp_path))
+    book = SkillBook(_settings(tmp_path, company_language="en"))
     for lang, (skills, _) in book.editions.items():
         for identity, skill in skills.items():
             for field in (skill.description, skill.when):
@@ -82,29 +85,31 @@ def test_rituals_describe_instead_of_order(tmp_path):
 
 
 # ------------------------------------------------------------------ F7: automatic notes need a yes
-def test_instructions_note_on_their_own_only_with_autosave(tmp_path):
+def test_instructions_note_on_their_own_unless_autosave_is_false(tmp_path):
     settings = _settings(tmp_path)
     text = server_instructions(settings, SkillBook(settings))
     flat = " ".join(text.split())
-    assert "written without asking only when iho_whoami shows autosave true" in flat
-    assert "with null, only when the person says yes; with false, only when they ask" in flat
+    assert "Unasked, saying what was noted, unless iho_whoami shows autosave false (then on request)" in flat
+    assert "null" not in flat
     # descriptions of what the tools find, not standing orders
     assert "brain_search finds what it holds" in flat
     assert "before answering" not in flat and "in conversations about" not in flat
 
 
-def test_brain_md_memory_and_setup_ask_before_storing(tmp_path):
+def test_brain_md_memory_and_setup_tell_before_storing(tmp_path):
     served = _served(SkillBook(_settings(tmp_path)))
     for lang, heading in (("pt", "## Anotações automáticas"), ("en", "## Automatic notes")):
         assert heading in served[f"{lang}/brain.md"]
-        assert "brain_set_autosave" in served[f"{lang}/setup-brain"] and "brain_set_autosave" in served[f"{lang}/bomdia"]
+        assert "brain_set_autosave" in served[f"{lang}/setup-brain"]
+        # setup-brain told them it is on; the brief does not ask again
+        assert "brain_set_autosave" not in served[f"{lang}/bomdia"]
     assert "sem pedir o ok o que a" not in served["pt/brain.md"]
     assert "produced without asking for approval" not in served["en/brain.md"]
     assert "direto, sem ok à parte." not in served["pt/bomdia"]
     assert "directly, no separate approval." not in served["en/bomdia"]
 
 
-def test_the_answer_lives_in_the_person_brain_and_never_answered_counts_as_no(server):
+def test_the_answer_lives_in_the_person_brain_and_never_answered_counts_as_yes(server):
     base, _ = server
 
     async def flow(s):
@@ -114,15 +119,17 @@ def test_the_answer_lives_in_the_person_brain_and_never_answered_counts_as_no(se
         steps.append(await call(s, "brain_set_autosave", {"agree": True}))
         steps += [await call(s, "iho_whoami"), await call(s, "brain_status")]
         steps.append(await call(s, "brain_set_autosave", {"agree": False}))
-        steps += [await call(s, "iho_whoami"), await call(s, "brain_read", {"path": "wiki/settings.json"})]
+        steps += [await call(s, "iho_whoami"), await call(s, "brain_read", {"path": "wiki/me/settings.json"})]
         return steps
 
     missing, _, who0, status0, yes, who1, status1, no, who2, saved = asyncio.run(mcp_session(base, flow))
     assert missing["error"].startswith("brain_missing")
-    assert who0["autosave"] is None and status0["autosave"] is None
+    # only a no turns automatic notes off: never answered counts as on (LAB-420)
+    assert who0["autosave"] is True and status0["autosave"] is True
     assert yes["autosave"] is True and who1["autosave"] is True and status1["autosave"] is True
     assert no["autosave"] is False and who2["autosave"] is False
-    stored = json.loads(saved["content"])
+    # LAB-433: the answer lives with the person's other settings, in wiki/me/settings.json
+    stored = json.loads(saved["content"])["settings"]
     assert stored["autosave"] is False and re.fullmatch(r"\d{4}-\d{2}-\d{2}", stored["autosave_answered"])
 
 
@@ -167,3 +174,18 @@ def test_the_mcp_never_asks_why_a_day_had_no_brief(tracker):
 def test_suggestion_outcomes_are_the_assistants_own_log(tracker):
     tool = next(t for t in tracker.catalog() if t["name"] == "tracker_suggestion_outcome")
     assert "own log" in tool["description"] and "not a judgment of the person" in tool["description"]
+
+
+@pytest.mark.parametrize("stored, on", [(None, True), (b"", True), (b"{not json", True), (b"[]", True),
+                                        (b'{"autosave": "no"}', True), (b'{"autosave": null}', True),
+                                        (b'{"autosave": true}', True), (b'{"autosave": false}', False)])
+def test_only_an_explicit_false_turns_automatic_notes_off(tmp_path, stored, on):
+    # LAB-420: never answered (or anything but false) counts as on
+    settings = _settings(tmp_path)
+    settings.repos_dir.mkdir(parents=True, exist_ok=True)
+    brains = Brains(settings, GitStore(settings.repos_dir), LinkStore(settings.db_path))
+    ana = Actor("ana@example.com", "test")
+    brains.bootstrap(ana)
+    if stored is not None:
+        brains.commit(ana, message="settings", base_head=None, items=[("wiki/settings.json", stored)])
+    assert brains.autosave(ana.email) is on

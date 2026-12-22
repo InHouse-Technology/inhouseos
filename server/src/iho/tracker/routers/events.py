@@ -8,7 +8,7 @@ from iho.tracker.auth import Identity, current_identity
 from iho.tracker.db import get_db
 from iho.tracker.events import record
 from iho.tracker.models import Action, Event
-from iho.tracker.schemas import EventIn, EventOut, PersonOut
+from iho.tracker.schemas import APPROVAL_NOTE_MAX, EventIn, EventOut, PersonOut
 
 router = APIRouter(prefix="/api/events")
 
@@ -157,7 +157,7 @@ def _agent_approval(db: Session, action: Action, payload: dict, ident: Identity,
     if any(p.get("proposal_id") == pid for p in _action_payloads(db, action, "agent_approval")):
         raise _err(409, "already_decided", "esta proposta ja foi respondida; o agente faz uma nova se precisar")
     note = payload.get("note")
-    note = note.strip()[:1000] if isinstance(note, str) and note.strip() else None
+    note = note.strip()[:APPROVAL_NOTE_MAX] if isinstance(note, str) and note.strip() else None
     via = "web" if ident.via == "web" else "chat"
     word = "Aprovado" if decision == "approved" else "Recusado"
     text = f"{word} pelo dono ({'na tela da OL' if via == 'web' else 'pelo chat'}): {prop['summary'].strip()}"

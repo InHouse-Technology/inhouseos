@@ -21,18 +21,40 @@ in their brain, invisible to everyone else’s agent.
 - **Short title, explanation in `context`.** An action’s title and a decision’s question are a
   single line, up to about 100 characters, that someone can act on from a list: what to do or
   decide, about what. No history or justification; a title that does not fit on one line is
-  usually more than one action. The rest goes in `context` (markdown, up to 2,000 characters):
+  usually more than one action. The rest goes in `context` (markdown, no practical limit):
   why the item exists; where it came from (meeting, thread, email), cited with a link or
   `[[pagina]]`, never pasted; what was already tried or agreed; and, for a decision, the options
   and what happens after each. `source` and `source_ref` remain the link to the origin. The
   `context` is the why and rarely changes; progress (a delivered part, a reply that came in)
   goes in a note.
-- **Cited items include their title.** `OL-NNNN` (action) and `D-NNNN` (decision), always
-  followed by the short title; never just the number. Include a link when the item’s
-  `url` is a full address (`https://…`); otherwise, use `<tracker>/ol/<id>` for an action
-  and `<tracker>/d/<id>` for a decision, with the numeric ID without leading zeros.
-  `<tracker>` is the installation’s known base address; without it, use only the ID and
-  title. Never invent the address.
+- **Definition of done.** Use `done_definition` for an outcome you can check, such as
+  “Vértice received the proposal with freight listed separately by region”. It is optional
+  for ordinary actions and meeting batches. Do not interrupt intake to ask for it.
+<!-- agents -->
+  Before assigning work to an agent, propose the definition of done and get the person's
+  confirmation before execution. Delegate only with the confirmed criterion already saved or
+  in the same call. This applies to `personal_agent` and a registered agent's `waiting_on_email`
+  (`@agents.iho`). Otherwise the tracker returns `done_definition_required`. For older actions
+  without it, agree on the criterion and save it before execution.
+<!-- /agents -->
+- **Suggested plan.** When opening an action and the conversation has the context, include
+  3 to 5 short steps in `suggested_plan`, each with who does it: `agente` (the agent does it
+  and reports), `agente_com_ok` (the agent prepares, the person approves) or `pessoa`
+  (conversation, negotiation, decision), and the `session_id` of this conversation's session.
+  Without context, open it without a plan: do not invent one or ask. The plan is a suggestion,
+  never an order: whoever carries it out starts from it and decides. When the action changes
+  course (reassigned, new scope, part delivered), redo the plan with `tracker_update_action`.
+- **Supporting material.** When the person mentions where a folder, Drive file, artifact,
+  Slack channel or brain page lives, save its address in `context_links`. Never invent the
+  address or fetch the material. The definition and links share the action's visibility.
+  Avoid sensitive details and links containing credentials.
+- **Cited items include their title.** In every reply, even outside rituals, use
+  `[OL-NNNN](url) "short context"` or `[D-NNNN](url) "short context"`. Never just the number.
+  Summarize the action title or decision question in a few words, in quotes, in the
+  language of the conversation. Each list entry carries the item this way, and so do brain/wiki pages.
+  Use the response’s `url` if it is a full address (`https://…`). Otherwise use
+  `<tracker>/ol/<id>` or `<tracker>/d/<id>`, with no leading zeros in the numeric ID.
+  If the tracker base URL is unknown, use only the ID and quoted context. Never invent the address.
 - **Only with an explicit request and a clear recipient.** Open a pending item when
   someone asked a named person for something (or promised someone something) and no
   answer has arrived. Do not open one for a conversation resolved on the spot, a vague
@@ -73,7 +95,10 @@ in their brain, invisible to everyone else’s agent.
 | Field | Meaning |
 |---|---|
 | `title` | one short line (up to about 100 characters): what to do, about what |
-| `context` | optional, markdown up to 2,000 characters: why, where it came from (with a link), what was already tried. Nothing sensitive |
+| `context` | optional, markdown: why, where it came from (with a link), what was already tried, what is already known. Nothing sensitive. 50,000-character ceiling, only against abuse |
+| `done_definition` | what must be true to complete the action (5,000-character ceiling) |
+| `context_links` | items with a nonempty `url` (up to 2,048 characters) and optional `label` (up to 100); 100-link ceiling |
+| `suggested_plan` | one-line `steps` (`text` up to 1,000 characters; 30-step ceiling) and `who` (`agente`, `agente_com_ok` or `pessoa`); optional `session_id`. The server records who made it and when |
 | `waiting_on_email` | the responsible person, one person |
 | `requester_email` | who asked |
 | `type` | `loop` (the person asked) or `commitment` (the person promised) |
@@ -119,6 +144,13 @@ Examples:
   change; `null` clears an optional field. An omitted `context` stays as it is; `context: ""`
   clears it; a supplied one replaces the previous one entirely: read the current one first and
   keep what still holds. Closed action: `tracker_reopen_action` first.
+- **Definition and links** appear in lists even without `include_context`. In `tracker_update_action`,
+  an empty or null `done_definition` clears it when allowed. Use
+  `add_context_links=[{"url":"https://example.com/folder","label":"Proposals"}]` to add a link
+  or change its label and `remove_context_links=["https://example.com/folder"]` to remove it.
+  The exact URL identifies the link. Removals happen before additions.
+- **Plan** also appears in lists and the digest. A supplied `suggested_plan` replaces the whole
+  plan, `null` clears it, and the action's history keeps the previous steps.
 - **Follow up**: `tracker_bump_action`, only after the person says they followed up.
 - **Close**: `tracker_close_action(action_id, evidence, status, expect_title_contains)`.
   `done`; `wontfix` with `reason`; `moved` (became an issue or something else); `duplicate`
@@ -163,6 +195,11 @@ Examples:
   few items you will discuss in depth (investigate, prepare a meeting, decide, rewrite), with the
   narrowest filter that covers them (person, project, status). Never to sweep the whole list.
   The item’s page (`url`) shows the `context` to the person.
+- **Read one action in depth**: `tracker_get_action(action_id)` returns the Markdown briefing: state in
+  one sentence, next step, definition of done, context, links, plan and the whole timeline (notes,
+  follow-ups, changes, closes and reopens; lists carry only the last 3 notes). Read it before following
+  up, closing, reassigning or answering about an action. In lists, `state` is the same state sentence;
+  fields described as derived (`overdue_by`, `age_days`...) are computed by the server, never written.
 - **No longer on your watch list**: the digest includes `moved_away`, open actions reassigned so
   the person stopped being `requester` or `waiting_on` and no longer holds either role.
   Pass `since` with the start of the brief’s window; without it, the last 24h.
@@ -183,7 +220,7 @@ agents or fill `personal_agent`, which the tracker refuses with `personal_agents
 
 - **Request the work**: discover it with `personal_agent_list`; with the person's approval,
   open `tracker_create_action` with the owner's `waiting_on_email`, `personal_agent` set
-  to the published `ref`, the request in the title (with the inputs, if they fit on the line),
+  to the published `ref`, the confirmed `done_definition`, the request in the title (with the inputs, if they fit on the line),
   the remaining inputs and the why in `context` and the link to the request in `source_ref`.
   Opening and duplicate rules apply.
 - **Validate the reference**: the tracker checks publication when creating or setting `personal_agent`,
@@ -290,4 +327,5 @@ Missing tool or an error in any call:
    one line per operation with the tool and fields:
    `- [ ] tracker_create_action {"title": "...", "context": "...", "waiting_on_email": "...", "sev": 2}`.
 4. **Replay**: the next skill with tracker access looks for `- [ ]` in these sections from
-   the last 7 days, replays them in order (rules still apply) and changes each line to `- [x] ... → OL-NNNN`.
+   the last 7 days, replays them in order (rules still apply) and changes each line to
+   `- [x] ... → [OL-NNNN](url) "short context"`.

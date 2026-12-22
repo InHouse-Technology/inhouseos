@@ -36,7 +36,9 @@ replace `cse_` with `session_`. Without Bash or an id, leave run_url out.
    Each action comes with its `context` (the request's inputs that did not fit in the title) and
    its `notes`, newest first, with `id`, `kind` (`note` or `agent_approval`), `by`, `text` and
    `payload`.
-3. For each action, look at the MOST RECENT entry in `notes` and follow ONE case:
+3. Check `done_definition` before execution. If missing, skip this action until the person
+   confirms the definition proposed in `/goodmorning` and it is saved. For the remaining actions,
+   look at the MOST RECENT entry in `notes` and follow ONE case:
 
    **A. An agent note** (`kind=note` with `payload.agent`): already handled, waiting on the owner.
    Skip it, writing nothing.
@@ -55,7 +57,7 @@ replace `cse_` with `session_`. Without Bash or an id, leave run_url out.
    - Write an agent note with `result.status=applied` and, in the text, the target, the value
      before, the value after, the reason, who asked and that the owner approved (and through
      which channel). In `result.target_ref`, the id the tool returned, if any.
-   - Close with `tracker_close_action(action_id, evidence, expect_title_contains=<part of the title>)`.
+   - Only if the result meets the definition of done, close with `tracker_close_action(action_id, evidence, expect_title_contains=<part of the title>)`.
 
    **C. `agent_approval` with `decision=rejected`**: write an agent note saying it stopped because
    the owner rejected it (with their comment, if any) and do nothing else.

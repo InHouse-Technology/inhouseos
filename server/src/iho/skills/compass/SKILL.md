@@ -27,6 +27,9 @@ por esta skill ou pelo setup-os; com Compass publicado, também alguém nomeado 
 
 ## Atualizar
 
+Este fluxo também começa quando a pessoa aceita a sugestão de atualizar o Compass
+(`compass.md` → Prioridade declarada na conversa), com o conflito no item 2, 3 ou 4 da entrevista.
+
 Antes da entrevista, chame `iho_whoami`: `compass_editor` diz se a pessoa pode publicar.
 Publicar é `os_set_compass`: admin humano ativo, membro humano ativo C-level ou pessoa
 humana ativa da empresa nomeada em `editors:` do Compass já publicado. Agentes não publicam.

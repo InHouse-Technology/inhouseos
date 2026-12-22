@@ -275,7 +275,7 @@ out, with a warning to admins (`core_section`); so do a section that does not ex
 (`unknown_section`) and a wrong format.
 
 **Layer order**: the server's default, then the company's changes (sections and hidden ones),
-then each person's preferences for the rituals in their `BRAIN.md`, which win inside the rituals.
+then each person's preferences for the rituals (`brain_me`), which win inside the rituals.
 
 Company values (target, deadline, channel) are written in the section itself. A section never
 changes the ritual's rules: domain check, privacy, never send, approval before writing to the

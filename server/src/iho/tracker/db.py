@@ -14,7 +14,8 @@ SessionLocal = sessionmaker(autoflush=False, expire_on_commit=False)
 
 def migrate(engine: Engine) -> None:
     """Colunas opcionais para bases criadas antes dos agentes pessoais, das metas com hierarquia, do motivo
-    do wontfix, da expiracao, de quem fez o done, do processo da acao, do kickoff e fechamento completos do projeto e do contexto de acoes e decisoes."""
+    do wontfix, da expiracao, de quem fez o done, do processo da acao, do kickoff e fechamento completos do projeto, do contexto de acoes e decisoes, do plano sugerido e das dicas do catalogo (a tabela feature_tips nasce no
+    create_all; aqui so as colunas novas de people)."""
     from iho.tracker.goals import split_goals  # aqui dentro: goals importa routers, que importam este modulo
 
     with engine.begin() as conn:
@@ -26,6 +27,12 @@ def migrate(engine: Engine) -> None:
         # contexto em Markdown (LAB-270): texto novo, as acoes e decisoes que ja existem ficam sem
         if "context" not in action_cols:
             conn.exec_driver_sql("ALTER TABLE actions ADD COLUMN context TEXT")
+        if "done_definition" not in action_cols:
+            conn.exec_driver_sql("ALTER TABLE actions ADD COLUMN done_definition TEXT")
+        if "context_links" not in action_cols:
+            conn.exec_driver_sql("ALTER TABLE actions ADD COLUMN context_links JSON")
+        if "suggested_plan" not in action_cols:
+            conn.exec_driver_sql("ALTER TABLE actions ADD COLUMN suggested_plan JSON")
         if "context" not in {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(decisions)")}:
             conn.exec_driver_sql("ALTER TABLE decisions ADD COLUMN context TEXT")
         if "closed_reason" not in action_cols:
@@ -51,6 +58,12 @@ def migrate(engine: Engine) -> None:
             conn.exec_driver_sql(
                 "UPDATE actions SET moved_at = COALESCE((SELECT MAX(date(e.at)) FROM events e WHERE e.entity_type = 'action' "
                 f"AND e.entity_id = actions.id AND e.kind IN ({kinds})), last_bump_at)")
+        # dicas do catalogo (LAB-428): quem ja existia comeca sem primeira dica e com dicas ligadas
+        person_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(people)")}
+        if "tips_since" not in person_cols:
+            conn.exec_driver_sql("ALTER TABLE people ADD COLUMN tips_since DATE")
+        if "tips_off_at" not in person_cols:
+            conn.exec_driver_sql("ALTER TABLE people ADD COLUMN tips_off_at DATETIME")
         project_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(projects)")}
         # kickoff e fechamento completos (LAB-266): texto novo, os projetos que ja existem ficam sem
         for col in ("kickoff", "closing"):

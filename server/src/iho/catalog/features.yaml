@@ -1,0 +1,121 @@
+# What InHouseOS can do, to teach each person without waiting for them to ask (LAB-428). Read by iho.features.
+#
+# One item per feature, in teaching order (the first not yet used and not yet shown goes first):
+#   id       stable; the per-person record (tracker feature_tips) keys on it. Never rename one: retire it.
+#   added    the date it went live; an item newer than the person's first tip counts as news.
+#   requires daily_package (IHO_DAILY_PACKAGE) or agents (the Agents plan); off, the item is not served.
+#   signal   how the server knows the person already uses it, from what it already sees:
+#              rituals  the ritual's steps fetched (os_get_skill or the prompt), by identity
+#              tools    a tool called
+#              args     a tool called with that argument set ({tool: argument})
+#              brain    a folder or file in the person's brain
+#              digest   the daily brief opened at least once (the adoption record)
+#            not_after: rituals whose own steps fetch this one (the daily brief ingests meetings with
+#            /reuniao): a fetch within 30 minutes after one of them does not count as use.
+#   offered_in rituals that offer it themselves: fetching their steps counts as shown there.
+#   pt, en   title, what (one or two sentences, no company name), ask (a request to paste in the chat)
+#            and, optionally, how (where the steps are).
+- id: bomdia
+  added: 2026-10-29
+  signal: {rituals: [bomdia], tools: [tracker_digest], digest: true}
+  pt:
+    title: Pacote do dia (/bomdia)
+    what: Toda manhã, a agenda, a sua fila em ordem de prioridade, o que chegou desde ontem, quem cobrar e as decisões paradas, num resumo de dois minutos.
+    ask: bom dia
+  en:
+    title: Daily brief (/goodmorning)
+    what: Every morning, your calendar, your queue in priority order, what arrived since yesterday, whom to follow up with and the stalled decisions, in a two-minute read.
+    ask: good morning
+- id: agendar-pacote
+  added: 2026-12-22
+  requires: daily_package
+  signal: {rituals: [preparar-pacote]}
+  offered_in: [setup-brain]
+  pt:
+    title: Rotina que prepara o pacote antes de você chegar
+    what: Uma rotina agendada no seu Claude ou ChatGPT lê suas fontes de madrugada e deixa o pacote do dia pronto; o /bomdia só busca o que mudou depois.
+    ask: agende a rotina do pacote do dia
+    how: Os passos de cada cliente vêm em os_get_skill(name="setup-brain", doc="agendar-pacote.md").
+  en:
+    title: A routine that prepares the package before you arrive
+    what: A scheduled routine in your Claude or ChatGPT reads your sources early in the morning and leaves the daily package ready; /goodmorning then collects only what changed.
+    ask: schedule the daily package routine
+    how: The steps for each client come in os_get_skill(name="setup-brain", doc="agendar-pacote.md").
+- id: reuniao
+  added: 2026-11-07
+  signal: {rituals: [reuniao], not_after: [bomdia, fechar-pacote, sextou]}
+  pt:
+    title: Preparar uma reunião (/reuniao)
+    what: Antes da reunião, quem participa, o que está aberto com cada um, as decisões pendentes e as notas da última vez. Depois, as notas viram página e compromissos.
+    ask: prepare minha próxima reunião
+  en:
+    title: Prepare a meeting (/meeting)
+    what: Before the meeting, who attends, what is open with each one, pending decisions and last time's notes. After it, the notes become a page and commitments.
+    ask: prepare my next meeting
+- id: plano-sugerido
+  added: 2026-12-22
+  signal: {args: {tracker_update_action: suggested_plan, tracker_create_action: suggested_plan}}
+  pt:
+    title: Plano sugerido numa OL
+    what: Para uma ação aberta, um plano de até 5 passos, cada um dizendo quem faz, guardado na própria OL.
+    ask: monte um plano para a minha OL mais urgente
+  en:
+    title: Suggested plan on an open loop
+    what: For an open action, a plan of up to 5 steps, each saying who does it, kept on the action itself.
+    ask: draft a plan for my most urgent open loop
+- id: sextou
+  added: 2026-11-07
+  signal: {rituals: [sextou], brain: [wiki/weekly/]}
+  pt:
+    title: Fechar a semana (/sextou)
+    what: Na sexta, o que você fechou e decidiu, o que ficou aberto e o que vem na semana que vem, com as reuniões que ficaram sem página.
+    ask: sextou
+  en:
+    title: Close the week (/weekly)
+    what: On Friday, what you closed and decided, what is still open and what comes next week, with the meetings left without a page.
+    ask: close the week
+- id: sessoes
+  added: 2026-12-21
+  signal: {tools: [brain_sessions]}
+  pt:
+    title: Retomar uma conversa
+    what: Cada conversa vira uma sessão com o que ficou decidido e o próximo passo; dá para retomar de onde parou, em qualquer cliente.
+    ask: onde eu parei nas minhas conversas desta semana?
+  en:
+    title: Pick up a conversation
+    what: Each conversation becomes a session with what was decided and the next step; you can resume where you stopped, in any client.
+    ask: where did I stop in my conversations this week?
+- id: compass
+  added: 2026-11-07
+  signal: {rituals: [compass]}
+  pt:
+    title: Compass, a direção da empresa
+    what: Os critérios de prioridade e a direção do período, os mesmos que a sua fila segue. Pergunte quando estiver em dúvida sobre o que vem primeiro.
+    ask: o que é prioridade agora?
+  en:
+    title: Compass, the company's direction
+    what: The priority criteria and the period's direction, the same ones your queue follows. Ask when unsure what comes first.
+    ask: what is the priority right now?
+- id: novo-projeto
+  added: 2026-11-07
+  signal: {rituals: [novo-projeto], tools: [tracker_create_project]}
+  pt:
+    title: Abrir um projeto (/novo-projeto)
+    what: Um kickoff guiado (problema, solução, metas, datas e pessoas) que cria o projeto no tracker e liga as OLs do tema.
+    ask: quero abrir um projeto novo
+  en:
+    title: Start a project (/new-project)
+    what: A guided kickoff (problem, solution, goals, dates and people) that creates the project in the tracker and links the related open loops.
+    ask: I want to start a new project
+- id: agentes-pessoais
+  added: 2026-11-10
+  requires: agents
+  signal: {rituals: [novo-agente, meus-agentes], tools: [personal_agent_save]}
+  pt:
+    title: Agentes pessoais
+    what: Um agente seu cuida de um tipo de pedido do começo ao fim e só pede o seu ok antes de mudar algo.
+    ask: quero um agente para cuidar de um tipo de pedido
+  en:
+    title: Personal agents
+    what: An agent of yours handles one kind of request end to end and asks for your ok before it changes anything.
+    ask: I want an agent to handle one kind of request

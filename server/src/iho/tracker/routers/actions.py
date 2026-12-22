@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from iho.agents import is_agent_email
 from iho.tracker.auth import Identity, current_identity, get_or_create_person
 from iho.tracker.db import get_db
 from iho.tracker.events import record
@@ -30,17 +31,23 @@ from iho.tracker.routers.common import (
     sent_fields,
 )
 from iho.tracker.schemas import (
+    MAX_CONTEXT_LINKS,
     ActionClose,
     ActionDetailOut,
     ActionIn,
     ActionOut,
+    ActionBriefingOut,
     ActionPatch,
     ActionReopen,
     ActionWithContextOut,
     AgentApprovalIn,
+    TimelineEntryOut,
+    ContextLink,
     EventIn,
     EventOut,
+    SuggestedPlanIn,
 )
+from iho.tracker.timeline import briefing, states, timeline
 from iho.tracker.visibility import action_filter
 
 router = APIRouter(prefix="/api/actions")
@@ -58,7 +65,7 @@ def _load(db: Session, action_id: int, ident: Identity) -> Action:
 
 
 def _one(db: Session, a: Action, as_of: date) -> ActionOut:
-    return action_out(a, as_of, notes_by_action(db, [a.id]).get(a.id))
+    return action_out(a, as_of, notes_by_action(db, [a.id]).get(a.id), states(db, [a], as_of)[a.id])
 
 
 def _external(v: str | None) -> str | None:
@@ -100,6 +107,35 @@ def _check_personal_agent(ref: str | None, waiting_on_email: str,
     if not personal_agent_exists(ref):
         raise HTTPException(400, {"code": "unknown_personal_agent",
                                   "message": f"agente pessoal {ref} nao esta publicado no Playbook"})
+
+
+def _check_done_definition(waiting_on_email: str, personal_agent: str | None, done_definition: str | None) -> None:
+    if (personal_agent or is_agent_email(waiting_on_email)) and not done_definition:
+        raise HTTPException(400, {"code": "done_definition_required",
+                                  "message": "Falta a definição de pronto (done_definition) para atribuir a OL a um agente. "
+                                             "Proponha o que precisa ser verdade para concluir a ação e peça confirmação à pessoa."})
+
+
+def _context_links(current: list[dict] | None, add: list[ContextLink] | None,
+                   remove: list[str] | None = None) -> list[dict]:
+    """URL exata identifica o link. Repetir uma adicao sem rotulo preserva o anterior."""
+    links = {link["url"]: link for link in current or []}
+    for url in remove or []:
+        links.pop(url, None)
+    for link in add or []:
+        if link.label is not None or link.url not in links:
+            links[link.url] = link.model_dump()
+    if len(links) > MAX_CONTEXT_LINKS:
+        raise HTTPException(422, f"A OL pode ter no máximo {MAX_CONTEXT_LINKS} links de contexto.")
+    return list(links.values())
+
+
+def _plan(body: SuggestedPlanIn | None, by: str) -> dict | None:
+    """O plano como fica na acao: os passos, quem fez (quem chamou) e quando. Sugestao, nao ordem (LAB-424)."""
+    if body is None:
+        return None
+    return {"steps": [step.model_dump() for step in body.steps], "made_at": utcnow().isoformat(),
+            "made_by": by.lower(), "session_id": body.session_id}
 
 
 def get_process_slugs(request: Request) -> Callable[[], frozenset[str]] | None:
@@ -219,6 +255,7 @@ def create_action(body: ActionIn, db: Session = Depends(get_db), ident: Identity
     requester = resolve_person(db, body.requester_email, ident.person)
     waiting_on = get_or_create_person(db, body.waiting_on_email)
     _check_personal_agent(body.personal_agent, waiting_on.email, personal_agent_exists)
+    _check_done_definition(waiting_on.email, body.personal_agent, body.done_definition)
     _check_process(body.process, process_slugs)
     project = resolve_project(db, body.project)
     external = _external(body.waiting_external)
@@ -238,6 +275,9 @@ def create_action(body: ActionIn, db: Session = Depends(get_db), ident: Identity
         personal_agent=body.personal_agent,
         title=title,
         context=body.context or None,
+        done_definition=body.done_definition or None,
+        context_links=_context_links(None, body.context_links),
+        suggested_plan=_plan(body.suggested_plan, ident.person.email),
         source=body.source,
         source_ref=body.source_ref,
         asked_at=body.asked_at or today,
@@ -263,8 +303,11 @@ def create_action(body: ActionIn, db: Session = Depends(get_db), ident: Identity
         payload["goal"] = a.goal
     if a.process:
         payload["process"] = a.process
-    if a.context:
-        payload["context"] = len(a.context)  # so o tamanho: o texto fica na acao
+    for field in ("context", "done_definition", "context_links"):
+        if value := getattr(a, field):
+            payload[field] = len(value)  # so o tamanho: o conteudo fica na acao
+    if a.suggested_plan:
+        payload["suggested_plan"] = len(a.suggested_plan["steps"])
     record(db, actor_id=ident.person.id, entity_type="action", entity_id=a.id, kind="created", payload=payload)
     db.commit()
     a = _load(db, a.id, ident)
@@ -284,6 +327,20 @@ def action_events(action_id: int, db: Session = Depends(get_db), ident: Identity
     Mesma visibilidade do GET da acao: nao visivel da 404."""
     _load(db, action_id, ident)
     return history(db, "action", action_id)
+
+
+@router.get("/{action_id}/briefing", response_model=ActionBriefingOut)
+def get_briefing(action_id: int, as_of: date | None = None, db: Session = Depends(get_db),
+                 ident: Identity = Depends(current_identity)):
+    """A OL inteira como briefing (LAB-432): o que tracker_get_action devolve e o que a tela /ol/N le. Mesma
+    visibilidade do GET da acao: nao visivel da 404."""
+    return ActionBriefingOut(**briefing(db, _load(db, action_id, ident), as_of or date.today()))
+
+
+@router.get("/{action_id}/timeline", response_model=list[TimelineEntryOut])
+def action_timeline(action_id: int, db: Session = Depends(get_db), ident: Identity = Depends(current_identity)):
+    """A linha do tempo inteira da acao, do mais antigo ao mais novo (LAB-432)."""
+    return timeline(db, _load(db, action_id, ident))
 
 
 @router.post("/{action_id}/agent-approval", response_model=EventOut, status_code=201)
@@ -309,10 +366,14 @@ def update_action(action_id: int, body: ActionPatch, db: Session = Depends(get_d
     if ident.person.id not in (a.requester_id, a.waiting_on_id, a.created_by_id) and not ident.is_leadership:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "so quem pediu, quem deve, quem criou ou lideranca")
     data = sent_fields(body, required=("waiting_on_email", "requester_email", "sev", "title"))
+    waiting_on_email = data.get("waiting_on_email", a.waiting_on.email).lower()
+    personal_agent = data.get("personal_agent", a.personal_agent)
+    done_definition = data.get("done_definition", a.done_definition) or None
     if "personal_agent" in data or "waiting_on_email" in data:
-        _check_personal_agent(data.get("personal_agent", a.personal_agent),
-                              str(data.get("waiting_on_email", a.waiting_on.email)).lower(), personal_agent_exists,
-                              exists="personal_agent" in data)
+        _check_personal_agent(personal_agent, waiting_on_email, personal_agent_exists, exists="personal_agent" in data)
+    # Acoes antigas sem pronto ainda aceitam edicoes alheias a delegacao.
+    if {"personal_agent", "waiting_on_email", "done_definition"} & data.keys():
+        _check_done_definition(waiting_on_email, personal_agent, done_definition)
     if "process" in data:
         _check_process(data["process"], process_slugs)
     changes: dict = {}
@@ -335,6 +396,21 @@ def update_action(action_id: int, body: ActionPatch, db: Session = Depends(get_d
         context = data["context"] or None
         if context_change(changes, a.context, context):
             a.context = context
+    if context_change(changes, a.done_definition, done_definition, "done_definition"):
+        a.done_definition = done_definition
+    if body.add_context_links or body.remove_context_links:
+        links = _context_links(a.context_links, body.add_context_links, body.remove_context_links)
+        if context_change(changes, a.context_links, links, "context_links"):
+            a.context_links = links
+    # o plano novo substitui o anterior; o historico guarda os passos dos dois, porque o antigo some da acao
+    if "suggested_plan" in data:
+        old_plan, new_plan = a.suggested_plan, data["suggested_plan"]
+        old_key = (old_plan["steps"], old_plan.get("session_id")) if old_plan else None
+        new_key = ([step.model_dump() for step in new_plan.steps], new_plan.session_id) if new_plan else None
+        if old_key != new_key:
+            changes["suggested_plan"] = {"from": old_plan["steps"] if old_plan else None,
+                                         "to": new_key[0] if new_key else None}
+            a.suggested_plan = _plan(new_plan, ident.person.email)
     if "project" in data:
         project = resolve_project(db, data["project"])
         if change(changes, "project", a.project.slug if a.project else None, project.slug if project else None):

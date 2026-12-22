@@ -55,10 +55,12 @@ is short, lowercase, with hyphens. If the server refuses, show the error and fix
 
 ## 4. Test
 
-Offer to open a test action for the agent itself, with a small real case:
-`tracker_create_action(waiting_on_email=<the person>, personal_agent=<ref>, title=<the request, on
-one line>, context=<the inputs that do not fit in the title and the why>)`. Only with the ok. Say that the routine's next run will prepare the proposal and
-wait for their ok on the action page (Approve button) or in the chat.
+Offer a small test with a real case. Propose the definition of done and ask the person to
+confirm before execution. Only then open the action with
+`tracker_create_action(waiting_on_email=<the person>, personal_agent=<ref>, done_definition=<confirmed outcome>,
+title=<the request on one line>, context=<the inputs that do not fit in the title and the why>)`.
+The routine's next run will prepare the proposal and wait for their ok on the action page
+(Approve button) or in the chat.
 
 ## 5. The routine
 

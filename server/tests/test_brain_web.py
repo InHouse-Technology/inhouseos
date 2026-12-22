@@ -217,6 +217,26 @@ def test_own_brain_only_wiki_and_nobody_elses(site):
             assert "Brain da" not in r.text and "Diretoria" not in r.text and "segredo" not in r.text
 
 
+def test_session_page_is_owner_only_and_does_not_open_the_rest_of_raw(site):
+    base, git = site
+    path = "raw/sessoes/threads/2026-12/2026-12-21-revisao.md"
+    hidden = ["raw/sessoes/2026-12-21.md", "raw/sessoes/threads-other/test.md",
+              "raw/sessoes/threads/.hidden.md", "raw/sessoes/threads/test.txt", "raw/chat/thread.md"]
+    put(git, ANA, {path: "---\ntitle: Revisão\n---\n\n- Nota privada\n",
+                   **{p: "Outra fonte" for p in hidden}, "wiki/index.md": "# Ana"})
+    put(git, BIA, {"wiki/index.md": "# Bia"})
+    put(git, "company", {path: "Outra fonte"})
+    ana, bia = signed_in(base, "ana"), signed_in(base, "bia")
+    page = httpx.get(f"{base}/b/me/{path}", cookies=ana)
+    assert page.status_code == 200 and "Revisão" in page.text and "Nota privada" in page.text
+    for url, jar in [(f"me/{path}", bia), (f"company/{path}", ana),
+                     *((f"me/{p}", ana) for p in hidden + ["raw/sessoes/threads/"])]:
+        denied = httpx.get(f"{base}/b/{url}", cookies=jar)
+        assert denied.status_code == 404 and "Nota privada" not in denied.text and "Outra fonte" not in denied.text
+    search = httpx.get(f"{base}/b/me/", params={"q": "Nota privada"}, cookies=ana)
+    assert "Nada encontrado" in main_of(search)
+
+
 def test_own_brain_missing(site):
     base, git = site
     put(git, "company", COMPANY)

@@ -16,6 +16,9 @@ class Settings(BaseSettings):
 
     # Links to an action, decision or team view in tool answers. Empty: no links (iho has no tracker UI yet).
     public_base_url: str = ""
+    # idioma dos textos que o tracker monta (frase de estado, proximo passo, linha do tempo): pt ou en.
+    # O servidor passa o idioma da empresa (IHO_COMPANY_LANGUAGE) ao criar o Tracker.
+    language: str = "pt"
 
     # Adocao do pacote do dia (app/adoption.py): a meta e por semana, os dias uteis menos
     # adoption_week_misses (4 de 5; 3 de 4 com feriado); a janela do historico em dias uteis;

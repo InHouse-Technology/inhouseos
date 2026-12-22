@@ -1,7 +1,8 @@
+import json
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, EmailStr, Field, field_validator, validate_email
+from pydantic import AfterValidator, BaseModel, BeforeValidator, EmailStr, Field, StringConstraints, field_validator, validate_email
 
 from iho.tracker.names import clean_person_name
 
@@ -239,10 +240,11 @@ def _process_ref(ref: object) -> object:
 ProcessRef = Annotated[str, BeforeValidator(_process_ref),
                        Field(pattern=r"^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*(#[1-9][0-9]?)?$", max_length=120)]
 
-# contexto de acao e decisao (LAB-270): Markdown curto com o porque, a origem e as opcoes, para o titulo e a
-# pergunta ficarem curtos no pacote, nas listas e no quadro. Teto baixo: e explicacao, nao documento
-ITEM_CONTEXT_MAX = 2_000
-CONTEXT_DESCRIPTION = ("contexto em Markdown (ate 2000 caracteres): por que existe, de onde veio, opcoes em jogo. "
+# contexto de acao e decisao (LAB-270): Markdown com o porque, a origem e as opcoes, para o titulo e a pergunta
+# ficarem curtos no pacote, nas listas e no quadro. Teto alto (LAB-432): so contra abuso; a LLM le o contexto
+# inteiro em tracker_get_action, e informacao a mais nao atrapalha
+ITEM_CONTEXT_MAX = 50_000
+CONTEXT_DESCRIPTION = ("contexto em Markdown: por que existe, de onde veio, opcoes em jogo, o que ja se sabe. "
                        "O titulo ou a pergunta fica curto; o resto vai aqui. Sem conteudo sensivel: o contexto tem a "
                        "mesma visibilidade do item. Texto vazio apaga; null ou ausente nao muda")
 
@@ -256,12 +258,67 @@ def _item_context(v: str | None) -> str | None:
     v = v.strip("\n")
     if len(v) > ITEM_CONTEXT_MAX:
         raise ValueError(f"context passa do limite de {ITEM_CONTEXT_MAX} caracteres (tem {len(v)}); "
-                         "resuma e deixe os detalhes no link da fonte")
+                         "deixe o documento no link da fonte")
     return v
 
 
 ItemContext = Annotated[str | None, AfterValidator(_item_context),
                         Field(json_schema_extra={"maxLength": ITEM_CONTEXT_MAX}, description=CONTEXT_DESCRIPTION)]
+
+
+# tetos altos da LAB-432: so contra abuso (o pronto, os links, o plano e as notas que a LLM le inteiros)
+DONE_DEFINITION_MAX = 5_000
+DoneDefinition = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=DONE_DEFINITION_MAX),
+    Field(description="O que precisa ser verdade para a ação estar pronta. Vazio ou null limpa."
+          "<!-- agents --> Obrigatório para delegar a um agente. Proponha e peça confirmação antes de atribuir.<!-- /agents -->"),
+]
+MAX_CONTEXT_LINKS = 100
+LinkUrl = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2048)]
+
+
+class ContextLink(BaseModel):
+    url: LinkUrl
+    label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
+
+
+ContextLinks = Annotated[list[ContextLink], Field(max_length=MAX_CONTEXT_LINKS)]
+
+# plano sugerido da OL (LAB-424): passos de uma linha, cada um com quem faz. E sugestao, nao ordem.
+MAX_PLAN_STEPS = 30
+PLAN_STEP_MAX = 1_000
+PlanWho = Literal["agente", "agente_com_ok", "pessoa"]
+SessionId = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9a-f]{4,12}$")]
+
+
+class PlanStep(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=PLAN_STEP_MAX)] = Field(
+        description="one step, one line")
+    who: PlanWho = Field(description="agente: the agent does it and reports; agente_com_ok: the agent prepares it and "
+                         "the person approves; pessoa: only the person (a conversation, a negotiation, a decision)")
+
+    @field_validator("text")
+    @classmethod
+    def _one_line(cls, v: str) -> str:
+        return " ".join(v.split())
+
+
+class SuggestedPlanIn(BaseModel):
+    steps: list[PlanStep] = Field(min_length=1, max_length=MAX_PLAN_STEPS)
+    session_id: SessionId | None = Field(default=None, description="id of the conversation session the plan came from")
+
+
+class SuggestedPlanOut(BaseModel):
+    """O plano com quem fez e quando: o servidor grava made_by (quem chamou) e made_at."""
+
+    steps: list[PlanStep]
+    made_at: datetime
+    made_by: str
+    session_id: str | None = None
+
+
+PLAN_DESCRIPTION = ("Suggested plan: one-line steps, each with who does it. A suggestion, not an instruction: "
+                    "whoever carries out the action starts from it and decides. The server records who made it and when")
 
 
 class ActionIn(BaseModel):
@@ -272,6 +329,7 @@ class ActionIn(BaseModel):
     personal_agent: PersonalAgentRef | None = Field(default=None, description="e-mail/slug do agente pessoal; o e-mail deve ser waiting_on_email")
     title: str = Field(description="titulo curto: o que se espera e de quem. O porque, a origem e as opcoes vao em context")
     context: ItemContext = None
+    done_definition: DoneDefinition | None = None
     source: str | None = None
     source_ref: str | None = None
     asked_at: date | None = None
@@ -283,13 +341,15 @@ class ActionIn(BaseModel):
                              "Sem ela, a OL de projeto herda a meta primaria do projeto; OL fora de projeto fica sem meta")
     process: ProcessRef | None = Field(default=None, description="processo do Playbook a que a pendencia pertence: o slug da pagina em "
                                        "wiki/processes/ (ex.: compras) e, se der, o passo (compras#2). O processo tem de existir no Playbook")
+    context_links: ContextLinks | None = Field(default=None, description="Endereços dos materiais citados, com rótulo opcional")
+    suggested_plan: SuggestedPlanIn | None = Field(default=None, description=PLAN_DESCRIPTION)
     allow_duplicate: bool = Field(default=False, description="true cria mesmo com pendencia aberta parecida para a mesma pessoa. "
                                   "So depois de conferir que e outro pedido: sem isso, a parecida volta como conflito e nada e gravado")
 
 
 class ActionPatch(BaseModel):
     """So os campos enviados mudam; o id nunca muda. Reatribuir e update, nunca close+create.
-    null so e aceito nos campos opcionais (project, source, source_ref, waiting_external, review_at, due_at, <!-- agents -->personal_agent, <!-- /agents -->goal, process).
+    null so e aceito nos campos opcionais.
     context: texto vazio apaga, null ou ausente nao muda."""
 
     project: str | None = Field(default=None, description="slug do projeto: troca ou inclui a pendencia no projeto; null tira do projeto")
@@ -299,8 +359,14 @@ class ActionPatch(BaseModel):
     sev: int | None = Field(default=None, ge=1, le=3)
     title: str | None = Field(default=None, min_length=1)
     context: ItemContext = None
+    done_definition: DoneDefinition | None = None
     source: str | None = None
     source_ref: str | None = None
+    add_context_links: ContextLinks | None = Field(default=None, description="Adiciona links ou atualiza o rótulo pela URL")
+    remove_context_links: list[LinkUrl] | None = Field(default=None, max_length=MAX_CONTEXT_LINKS,
+                                                       description="URLs a remover antes das adições")
+    suggested_plan: SuggestedPlanIn | None = Field(default=None, description=PLAN_DESCRIPTION + ". Replaces the "
+                                                   "whole plan; null clears it; the history keeps the previous one")
     waiting_external: str | None = Field(default=None, description="preencher tira do SLA; null ou vazio volta a espera interna com SLA desde hoje")
     review_at: date | None = None
     due_at: date | None = Field(default=None, description="prazo de entrega combinado; null tira o prazo e volta ao SLA da sev")
@@ -359,8 +425,11 @@ class ActionOut(BaseModel):
     requester: PersonOut
     waiting_on: PersonOut
     personal_agent: str | None = None
+    done_definition: str | None = None
+    context_links: list[ContextLink] = Field(default_factory=list)
+    suggested_plan: SuggestedPlanOut | None = None  # sugestao, com quem fez e quando (LAB-424)
     goal: str | None = None  # meta impactada: a da OL ou, sem ela, a primaria do projeto
-    goal_inherited: bool = False  # true: goal veio da meta primaria do projeto
+    goal_inherited: bool = Field(default=False, description="derivado: goal veio da meta primaria do projeto")
     process: str | None = None  # processo do Playbook: "<slug>" ou "<slug>#<passo>"
     title: str
     source: str | None
@@ -375,20 +444,26 @@ class ActionOut(BaseModel):
     closed_reason: str | None = None
     # quem fez o done: human | assisted | agent; null nos outros status e quando nao foi informado
     executor: str | None = None
-    age_days: int
-    overdue_by: int  # dias alem do prazo (due_at) ou do SLA desde o ultimo bump; <=0 dentro; 0 se espera de terceiro
+    # Derivados (LAB-432): calculados de outros campos na leitura. Ficam para filtro e para quem ja os usa; o estado
+    # inteiro, ja calculado, vem em `state`.
+    age_days: int = Field(description="derivado: dias desde asked_at")
+    overdue_by: int = Field(description="derivado: dias alem do prazo (due_at) ou do SLA desde o ultimo bump; <=0 dentro; "
+                            "0 se espera de terceiro")
     due_at: date | None = None  # prazo de entrega combinado
-    days_to_due: int | None = None  # due_at - hoje; negativo = prazo passou
+    days_to_due: int | None = Field(default=None, description="derivado: due_at - hoje; negativo = prazo passou")
     waiting_external: str | None = None
     review_at: date | None = None
-    review_due: bool = False  # review_at <= hoje: hora de reavaliar a espera de terceiro
+    review_due: bool = Field(default=False, description="derivado: review_at <= hoje, hora de reavaliar a espera de terceiro")
     notes: list[NoteOut] = []  # ultimas notas (evento `note`), da mais nova para a mais antiga
-    registered_on: date | None = None  # dia em que entrou no tracker; o SLA sem prazo conta daqui ou do ultimo bump
+    registered_on: date | None = Field(default=None, description="derivado: dia em que entrou no tracker; o SLA sem prazo "
+                                       "conta daqui ou do ultimo bump")
     duplicate_of: int | None = None  # status=duplicate: a acao que fica
-    moved_at: date | None = None  # ultimo movimento (bump, nota, edicao, reatribuicao, reabertura)
-    # dias ate expirar sem movimento (45 dias); null quando aberta e isenta (prazo ou reavaliacao de terceiro no
-    # futuro) ou fechada
-    expires_in: int | None = None
+    moved_at: date | None = Field(default=None, description="derivado: ultimo movimento (bump, nota, edicao, reatribuicao, "
+                                  "reabertura)")
+    expires_in: int | None = Field(default=None, description="derivado: dias ate expirar sem movimento (45 dias); null "
+                                   "quando isenta (prazo ou reavaliacao de terceiro no futuro) ou fechada")
+    # o estado numa frase, no idioma da empresa: "atrasada 3 dias (desde 19/12); espera Bia desde 12/12; prazo sexta"
+    state: str | None = None
 
 
 class ActionWithContextOut(ActionOut):
@@ -399,6 +474,63 @@ class ActionWithContextOut(ActionOut):
 class ActionDetailOut(ActionWithContextOut):
     """A pagina da acao na interface: o contexto tambem em HTML seguro (iho.tracker.markdown)."""
     context_html: str | None = None
+
+
+class TimelineBy(BaseModel):
+    """Autor de um item da linha do tempo: a pessoa; ou o agente (agent) e de quem ele e (email)."""
+
+    email: str | None = None
+    name: str | None = None
+    agent: str | None = None
+
+
+class TimelineEntryOut(BaseModel):
+    """Um item da linha do tempo da OL (LAB-432): nota, cobranca, mudanca de campo, fechamento, reabertura...
+    `type` e aberto: tipo novo (as mensagens entre agentes da LAB-429) entra como mais um valor, com `text`."""
+
+    id: int
+    at: datetime
+    type: str
+    by: TimelineBy | None = None  # null: o sistema (expiracao)
+    text: str
+    data: dict | None = None  # o payload do evento
+
+
+class ActionBriefingOut(BaseModel):
+    """A OL inteira (tracker_get_action e a tela /ol/N): o que e, quem pediu, quem deve, ate quando, o pronto, o
+    estado numa frase, o proximo passo esperado, o plano, o contexto, os links e a linha do tempo inteira."""
+
+    id: int
+    ref: str  # OL-NNNN
+    url: str
+    title: str
+    type: str
+    status: str
+    state: str
+    next_step: str
+    requester: PersonOut
+    waiting_on: PersonOut
+    personal_agent: str | None = None
+    waiting_external: str | None = None
+    review_at: date | None = None
+    asked_at: date
+    due_at: date | None = None
+    sev: int
+    project: str | None = None
+    goal: str | None = None
+    process: str | None = None
+    source: str | None = None
+    source_ref: str | None = None
+    done_definition: str | None = None
+    context: str | None = None
+    context_links: list[ContextLink] = Field(default_factory=list)
+    suggested_plan: SuggestedPlanOut | None = None
+    closed_at: datetime | None = None
+    closed_evidence: str | None = None
+    closed_reason: str | None = None
+    executor: str | None = None
+    duplicate_of: int | None = None
+    timeline: list[TimelineEntryOut]
 
 
 class DecisionIn(BaseModel):
@@ -467,6 +599,11 @@ class DecisionDetailOut(DecisionWithContextOut):
     context_html: str | None = None
 
 
+# teto do payload de evento (LAB-432): a nota inteira, com evidencia e proposta de agente, em JSON. So contra abuso
+EVENT_PAYLOAD_MAX = 50_000
+APPROVAL_NOTE_MAX = 5_000
+
+
 class EventIn(BaseModel):
     """Eventos que a LLM registra por fora do fluxo normal."""
 
@@ -483,13 +620,22 @@ class EventIn(BaseModel):
     #   agente; via (web ou chat) e o texto sao do servidor. Volta em `notes` como kind agent_approval.
     payload: dict | None = None
 
+    @field_validator("payload")
+    @classmethod
+    def _payload_ceiling(cls, v: dict | None) -> dict | None:
+        size = len(json.dumps(v, ensure_ascii=False)) if v else 0
+        if size > EVENT_PAYLOAD_MAX:
+            raise ValueError(f"payload passa do limite de {EVENT_PAYLOAD_MAX} caracteres (tem {size}); "
+                             "deixe o documento num link")
+        return v
+
 
 class AgentApprovalIn(BaseModel):
     """O ok (ou a recusa) do dono a uma proposta de agente, pelo botao na tela da acao."""
 
     proposal_id: int = Field(ge=1)
     decision: Literal["approved", "rejected"]
-    note: str | None = Field(default=None, max_length=1000)
+    note: str | None = Field(default=None, max_length=APPROVAL_NOTE_MAX)
 
 
 class EventOut(BaseModel):

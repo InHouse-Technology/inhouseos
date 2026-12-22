@@ -32,7 +32,12 @@ def get_adoption(person: str | None = None, as_of: date | None = None, days: int
 def get_adoption_weeks(as_of: date | None = None, weeks: int = Query(default=8, ge=1, le=26),
                        db: Session = Depends(get_db), ident: Identity = Depends(current_identity)) -> dict:
     """Semana a semana, por area: o mesmo recorte de quem a pessoa ve em /api/adoption."""
-    report = adoption.weeks_report(db, adoption.people_for(db, ident, None), as_of, weeks)
+    from iho.features import summary  # aqui dentro: iho.features importa o tracker
+
+    people = adoption.people_for(db, ident, None)
+    report = adoption.weeks_report(db, people, as_of, weeks)
+    # dicas do catalogo (LAB-428): quantas foram mostradas e quantas viraram uso, para as mesmas pessoas
+    report["tips"] = summary(db, [p.id for p in people if p.active and not p.adoption_exempt])
     return jsonable_encoder(report)
 
 

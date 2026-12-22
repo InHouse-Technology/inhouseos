@@ -219,7 +219,8 @@ def test_company_sections_count_toward_the_budget_and_their_docs_are_fetched(boo
     got = book.get("bomdia")
     assert size(got) <= SKILL_BUDGET
     # the section's text takes the room a server doc had: it now comes to fetch
-    assert {d["name"] for d in got["docs"]} < whole | {"curto.md"}
+    # (a smaller doc that did not fit before may take the freed room: which one depends on the docs' sizes)
+    assert whole - {d["name"] for d in got["docs"]}
     to_fetch = {d["name"]: d["chars"] for d in got["docs_to_fetch"]}
     assert whole - {d["name"] for d in got["docs"]} <= set(to_fetch)
     assert to_fetch["manual.md"] > SKILL_BUDGET // 2 and "os_get_skill" in got["next"]
@@ -294,8 +295,10 @@ def test_company_sections_come_with_bomdia_in_brief_order(book):
     assert book.get("fechar-pacote")["company_sections"] == []
     # the prompt carries them, in order, between the steps and the docs
     prompt = book.prompt("bomdia")
+    # (which docs come whole depends on their sizes: the first whole one marks where the docs start)
+    first_doc = "# " + book.get("bomdia")["docs"][0]["name"]
     assert prompt.index("# company_sections") < prompt.index("## avisos (avisos)") < prompt.index(
-        "## Em produção (em-producao)") < prompt.index("# producao.md")
+        "## Em produção (em-producao)") < prompt.index(first_doc)
     assert "depois de: Novidades · dias: mon, tue, wed, thu, fri · para: all · tools: " \
            "example_list_deploys" in prompt
 

@@ -36,7 +36,9 @@ sessão `session_XXXX`, o run_url é `https://claude.ai/code/session_XXXX`; se v
    Cada ação traz o `context` (os inputs do pedido que não couberam no título) e as `notes`, da
    mais nova para a mais antiga, com `id`, `kind` (`note` ou `agent_approval`), `by`, `text` e
    `payload`.
-3. Para cada ação, olhe a entrada MAIS RECENTE de `notes` e siga UM caso:
+3. Confira o pronto (`done_definition`) antes de executar. Se faltar, pule a OL até que a
+   pessoa confirme o pronto proposto no `/bomdia` e ele esteja salvo. Para as demais ações,
+   olhe a entrada MAIS RECENTE de `notes` e siga UM caso:
 
    **A. Nota do agente** (`kind=note` com `payload.agent`): já foi tratada e espera o dono. Pule,
    sem gravar nada.
@@ -56,7 +58,7 @@ sessão `session_XXXX`, o run_url é `https://claude.ai/code/session_XXXX`; se v
    - Grave uma nota de agente com `result.status=applied` e, no texto, alvo, valor antes, valor
      depois, motivo, quem pediu e que o dono aprovou (e por qual via). Em `result.target_ref`, o id
      que a ferramenta devolveu, se houver.
-   - Feche com `tracker_close_action(action_id, evidence, expect_title_contains=<trecho do título>)`.
+   - Só se o resultado cumprir o pronto, feche com `tracker_close_action(action_id, evidence, expect_title_contains=<trecho do título>)`.
 
    **C. `agent_approval` com `decision=rejected`**: grave uma nota de agente dizendo que parou
    porque o dono recusou (com o comentário dele, se houver) e não faça mais nada.

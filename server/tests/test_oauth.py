@@ -17,7 +17,7 @@ import httpx
 import pytest
 import uvicorn
 
-from conftest import _free_port, call
+from conftest import _free_port, call, mcp_session
 from iho.config import Settings
 from iho.oauth import OAuthProvider
 from iho.server import create_application
@@ -132,6 +132,20 @@ def test_metadata_points_agents_at_this_server(oauth_server):
                         headers={"Accept": "application/json, text/event-stream"})
     assert unauth.status_code == 401
     assert "resource_metadata=" in unauth.headers.get("www-authenticate", "")
+
+
+def test_session_uses_the_registered_client_name(oauth_server):
+    client_id, back, verifier = login(oauth_server, "ana")
+    access = token(oauth_server, grant_type="authorization_code", code=back["code"], redirect_uri=REDIRECT,
+                   client_id=client_id, code_verifier=verifier).json()["access_token"]
+
+    async def run(session):
+        await call(session, "brain_bootstrap")
+        await call(session, "brain_session_start", {"title": "Login"})
+        return await call(session, "brain_sessions")
+
+    result = asyncio.run(mcp_session(oauth_server, run, access))
+    assert result["items"][0]["client"] == "test agent"
 
 
 def test_full_login_then_mcp_then_refresh_and_revoke(oauth_server):

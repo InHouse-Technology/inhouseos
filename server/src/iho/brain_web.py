@@ -9,15 +9,15 @@ person's second brain or an agent's brain, and admins get no exception. Brains.b
 runs the same access check as brain_read on top of that.
 
 What is shown: the Playbook's Markdown wherever it lives (a Playbook may keep the iho layout in
-wiki/ next to older folders at the root), and only wiki/ of your own brain. raw/ (the immutable sources)
-and hidden files never are: a link into raw/ renders as plain text without the source's path.
+wiki/ next to older folders at the root), and wiki/ of your own brain. A direct link to your own
+session Markdown is the only raw/ page. Hidden files and other sources stay out of the viewer.
 Markdown is rendered here with raw HTML off, and every link is rewritten to a page of the same brain,
 kept as an external http(s)/mailto link or a path on this server, or dropped. The screens' CSP allows no
 inline script. Nothing is written from the browser.
 
 Download: ?baixar=1 gives the whole repository as .tar.gz, raw/ included, the same package and the same
 access as brain_download_link: `me` for its owner, `company` only for admins (the button is not shown to
-anyone else). It is the one place raw/ leaves through the browser.
+anyone else).
 
 Paths inside this module are repository paths (wiki/projects/x.md); URLs are relative to the brain's base
 (/b/me/projects/x.md for the own brain, /b/company/wiki/processes/x.md for the company's).
@@ -46,6 +46,7 @@ from starlette.routing import Route
 from iho import __version__
 from iho.actor import Actor
 from iho.errors import IhoError
+from iho.sessions import is_thread
 from iho.snapshot import _superseded_pages, fold, text_of
 
 if TYPE_CHECKING:
@@ -550,8 +551,20 @@ class BrainWeb:
             return self._unknown(email)
         if "baixar" in request.query_params:
             return self._download(actor, email, brain)
+        rel = _clean(request.path_params["path"])
         base = BASES[brain]
         try:
+            if brain == "me" and rel and is_thread(rel):
+                # A direct, owner-only page. Keep raw/ out of the wiki tree, search and graph.
+                repo = self.brains._existing(actor)
+                _, files = self.brains._snapshot(repo)
+                if rel not in files:
+                    return self._not_found(email, brain)
+                text = text_of(files[rel])
+                title = title_of(rel, text)
+                single = BrainIndex(base="", pages={rel: text}, names={rel}, titles={rel: title}, folders=set())
+                body = self._body(brain, rel, single, meta=True)
+                return self._shell(email=email, brain=brain, title=title, body=f'<article class="page">{body}</article>')
             repo, head, files = self.brains.browse_files(actor, None if brain == "me" else "company", prefix=base)
         except IhoError as exc:
             if exc.code == "brain_missing":
@@ -566,7 +579,6 @@ class BrainWeb:
         q = request.query_params.get("q", "").strip()[:MAX_QUERY]
         if q:
             return self._search(actor, email, brain, q, index)
-        rel = _clean(request.path_params["path"])
         if rel is None:
             return self._not_found(email, brain, index)
         path = base + rel.rstrip("/") if rel else index.root

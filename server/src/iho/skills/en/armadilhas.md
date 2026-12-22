@@ -33,7 +33,8 @@ when it is promoted to the Playbook.
 
 A handwritten copy of actions in a brain invented a field, lost a bump and changed the
 person responsible. Do not build a reference list of actions or decisions in the brain:
-cite `OL-NNNN` / `D-NNNN` with the title and read the state from the tracker. Correct wrong data in the tracker.
+cite `OL-NNNN` / `D-NNNN` in the format from `tracker.md` → Cited items include their title.
+Read the state from the tracker. Correct wrong data in the tracker.
 
 ## Partial delivery recorded only in the wiki
 

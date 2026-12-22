@@ -71,6 +71,8 @@ documento independente que confirme: `O piloto é semanal. [[raw/chat/thread-pil
 ## 3. Apresentar e esperar
 
 Leia o Compass atual e ordene as propostas pelos seus critérios, antes de apresentar.
+Cada item que veio de uma fonte leva o link dela ao lado ou diz de onde veio (`brain.md` → Fonte com link).
+Cite os itens já no tracker no formato de `tracker.md` → Item citado leva título.
 
 - **Fechar**: ações com evidência de resposta, citando a mensagem que fecha (o `evidence`).
 - **Abrir**: ações e compromissos novos, com os campos do `tracker_create_action`: título
@@ -98,7 +100,7 @@ Só o aprovado, depois de `armadilhas.md`:
 
 1. `raw/<fonte>/AAAA-MM-DD-<slug>.md` com a cópia de cada thread ou e-mail novo.
 2. Tracker: `tracker_create_action` (com o título e o `context` aprovados), `tracker_close_action`,
-   `tracker_bump_action`, `tracker_create_decision` (cite o `D-NNNN` na página de origem). Sem tracker:
+   `tracker_bump_action`, `tracker_create_decision` (cite a decisão no mesmo formato na página de origem). Sem tracker:
    `## Para o tracker` no `wiki/daily/` do dia.
 3. Cada item proposto e aprovado, mudado ou cortado: `tracker_create_suggestion` e
    `tracker_suggestion_outcome` (followed, deviated, ignored).

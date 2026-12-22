@@ -44,18 +44,25 @@ def test_the_tools_describe_the_whole_consent(tmp_path):
 
 
 @pytest.mark.parametrize("lang", ["pt", "en"])
-def test_brain_md_defines_it_once_and_the_question_is_asked_at_most_once(tmp_path, lang):
+def test_brain_md_defines_it_once_and_the_notice_is_given_once(tmp_path, lang):
     book = SkillBook(_settings(tmp_path))
     pt = lang == "pt"
     brain = _flat(book.editions[lang][1]["brain.md"])
     for path in COVERED:
         assert path in brain, path
-    assert ("A pergunta, no máximo uma vez" if pt else "The question, at most once") in brain
+    assert ("O aviso, uma vez" if pt else "The notice, once") in brain
+    # only false turns it off; never answered counts as on (LAB-420)
+    assert ("conta como não" if pt else "counts as no") not in brain
+    assert ("o padrão, que vale também para quem nunca respondeu" if pt
+            else "the default, which also holds for someone who never answered") in brain
     assert ("pode perguntar uma vez" if pt else "may ask once") not in brain
     assert ("derivado, a skill escreve direto" if pt else "written directly by the skill") not in brain
     assert ("Depois, sempre, a linha do log" if pt else "Then, always, the log line") not in brain
     bomdia = _flat(book.get("bomdia", lang=lang)["text"])
-    assert "adoption.opened_days" in bomdia and "brain_set_autosave" in bomdia
+    assert "brain_set_autosave" not in bomdia
+    assert ("O pacote não pergunta sobre isso" if pt else "The brief does not ask about it") in bomdia
+    setup = _flat(book.get("setup-brain", lang=lang)["text"])
+    assert ("estão ligadas e ofereça desligar" if pt else "the automatic notes are on and offer to turn them off") in setup
     assert ("não se repete nesta conversa" if pt else "is not repeated in this conversation") not in bomdia
     compass = _flat(book.editions[lang][1]["compass.md"])
     assert ("escrever o `wiki/daily/` e o log |" if pt else "write `wiki/daily/` and the log |") not in compass
@@ -98,7 +105,7 @@ def test_the_instructions_describe_and_name_only_slash_commands(tmp_path):
     settings = _settings(tmp_path)
     text = server_instructions(settings, SkillBook(settings))
     assert "Rank work by" not in text and "read notes before acting" not in text
-    assert "os_get_compass returns the company's priorities for ranking work" in text
+    assert re.search(r"Company priorities[^.]*os_get_compass[^.]*outrank[^.]*brain", text)
     for phrase in ('"abre o pacote"', '"qual a direção"', '"end the day"', '"week summary"'):
         assert phrase not in text
     assert "explicitly asks for that ritual" in text

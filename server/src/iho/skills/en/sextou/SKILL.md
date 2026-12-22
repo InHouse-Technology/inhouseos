@@ -91,7 +91,7 @@ steps with `os_get_skill(name=...)` and follow only the part indicated.
      was done;
    - a request addressed to them, with or without a mention, that they did not answer.
    Drop what is already in the tracker, in `wiki/daily/` or in this week’s `wiki/weekly/`, and
-   apply the person's ritual preferences in `BRAIN.md`. Classify as `sweep` does.
+   apply the person's ritual preferences (`brain_me`). Classify as `sweep` does.
 11. **Company sections**: each item of `company_sections` from `os_get_skill`, in order, by the
     rule in `company.md` → Running a section, with the week as the window. Read-only.
 12. **Short memory**: `wiki/memory.md`, the `## Fechamento` of each `wiki/daily/` of the week and
@@ -112,8 +112,9 @@ steps with `os_get_skill(name=...)` and follow only the part indicated.
 
 ## Present
 
-Title **"Weekly — week of DD/MM"**. Short, each tracker item with ID and title (`tracker.md` →
-Cited items carry a title). In this order:
+For each item drawn from a source, link to it inline or name the source (`brain.md` → Source links).
+Title **"Weekly — week of DD/MM"**. Keep it short, with a link and quoted context for each
+tracker item (`tracker.md` → Cited items include their title). In this order:
 
 1. **Review of old items** (right after the title):
    - **Snapshot**, one line: "You have 23 open: 9 overdue, 6 older than 30 days, 3 expire in
@@ -178,7 +179,7 @@ Cited items carry a title). In this order:
       line and the offer of the **The routine** step of `/new-agent`
       (`os_get_skill(name="new-agent")`).
     - **Agent candidates**: up to 2, one line each, with the request, who asks, how many times
-      in 30 days and the IDs. Offer to create the agent with `/new-agent`, now or later.
+      in 30 days and the actions cited in this format. Offer to create the agent with `/new-agent`, now or later.
     With no agent of theirs and no candidate, the section is left out.
 <!-- /agents -->
 12. **Three priorities for Monday**: your proposal, in the order of the `/goodmorning` queue
@@ -190,6 +191,10 @@ Cited items carry a title). In this order:
     item still open, a person, a preference they repeated or corrected). The short diff,
     following `brain.md` → Short memory: with `autosave` `true`, written and shown for the person
     to adjust; otherwise in the approval with the rest.
+14. **To learn**: `os_features(purpose="week")`, up to 2 features they do not use yet and nobody
+    told them about, news first. One per line: the title, what it does in half a line and the request
+    to paste (`ask`), in quotes. No item, or `tips` `false` ("no tips"): the section is left out. "Not
+    now" for an item: `os_tips(not_now=<id>)`. It does not go into the week's page.
 
 **Company sections** (`company_sections`) go right after this outline's `after_title` section
 (`topo`: right after the title, before the Review), with their `title` and the format of their

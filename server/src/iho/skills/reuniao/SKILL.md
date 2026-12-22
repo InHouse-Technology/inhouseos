@@ -23,6 +23,7 @@ Responda na língua da pessoa. Leia os `docs` desta skill e os de `docs_to_fetch
 brain e o Compass (`compass.md`). Ações e decisões seguem `tracker.md`: o tracker é a única
 fonte, sem cópia no brain. Descubra qual reunião: a que a pessoa nomeou ou a próxima da
 agenda. Pergunte se é **antes** ou **depois** quando a hora não deixar óbvio.
+Cada item que veio de uma fonte leva o link dela ao lado ou diz de onde veio (`brain.md` → Fonte com link).
 
 **Layout da empresa:** os caminhos do Playbook citados aqui são o padrão. Se o Playbook
 tem `CLAUDE.md` na raiz, as pastas, modelos, índice, log e tipos de página de lá

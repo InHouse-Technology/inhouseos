@@ -174,7 +174,9 @@ def test_the_note_rides_on_another_ritual_prompt_too(workday, server):
 
     week, brief, compass = asyncio.run(mcp_session(base, flow))
     assert len(week.messages) == 2 and "has not opened today's daily brief" in week.messages[-1].content.text
-    assert len(brief.messages) == 1 and len(compass.messages) == 1
+    # the brief carries no reminder about itself, and no tip right after /sextou taught the week's (iho.features)
+    assert len(brief.messages) == 1
+    assert len(compass.messages) == 1
 
 
 def test_no_note_on_a_holiday(holiday, server):

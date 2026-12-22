@@ -13,7 +13,8 @@
   const n = m ? parseInt(m[2], 10) : null;
 
   const FIELD = {
-    personal_agent: "agente pessoal",
+    personal_agent: "agente pessoal", done_definition: "definição de pronto", context_links: "links de contexto",
+    suggested_plan: "plano sugerido",
     waiting_on: "quem deve", requester: "quem pediu", decider: "quem decide", title: "título",
     question: "pergunta", sev: "sev", source: "fonte", source_ref: "link da fonte",
     waiting_external: "de fora", review_at: "reavaliar em", last_bump_at: "último bump", due_at: "prazo de entrega",
@@ -30,14 +31,33 @@
     process_deviation: "Processo não seguido", decision_kept_private: "Mantida privada", note: "Nota",
     priority_changed: "Prioridade mudou", agent_approval: "Resposta do dono ao agente",
     expired: "Expirou (45 dias sem movimento)",
+    // linha do tempo da OL (LAB-432): os nomes neutros que o servidor usa
+    follow_up_sent: "Cobrança registrada", follow_up_unanswered: "Cobrança sem resposta",
+    process_step_changed: "Processo não seguido",
   };
   const PEOPLE_FIELDS = new Set(["waiting_on", "requester", "decider"]);
+  // plano sugerido (LAB-424): quem faz cada passo
+  const PLAN_WHO = { agente: "agente", agente_com_ok: "agente com ok", pessoa: "só a pessoa" };
+  function planSteps(steps) {
+    return h("ol", { class: "plan" }, ...steps.map((s) =>
+      h("li", {}, s.text, " ", h("span", { class: "muted" }, `(${PLAN_WHO[s.who] || s.who})`))));
+  }
+  function planNode(plan) {
+    if (!plan || !plan.steps || !plan.steps.length) return null;
+    const by = [`Sugestão de ${T.personEmail(plan.made_by)} em ${T.dateTimeBR(plan.made_at)}`];
+    if (plan.session_id) by.push(`sessão ${plan.session_id}`);
+    return h("div", {}, planSteps(plan.steps),
+      h("p", { class: "muted" }, `${by.join(" · ")}. É sugestão, não ordem: quem executa decide.`));
+  }
   const VISIBILITY = { project: "projeto", leadership: "liderança", private: "privada" };
 
   function val(field, v) {
     if (v === null || v === undefined || v === "") return h("span", { class: "muted" }, "vazio");
     // contexto: o historico guarda so o tamanho (o texto fica no item)
-    if (field === "context" && typeof v === "number") return v === 1 ? "1 caractere" : `${v} caracteres`;
+    if ((field === "context" || field === "done_definition") && typeof v === "number") return v === 1 ? "1 caractere" : `${v} caracteres`;
+    // plano sugerido: o created guarda quantos passos; o updated, os passos de antes e de depois
+    if (field === "suggested_plan" && typeof v === "number") return v === 1 ? "1 passo" : `${v} passos`;
+    if (field === "suggested_plan" && Array.isArray(v)) return planSteps(v);
     if (PEOPLE_FIELDS.has(field)) return h("span", { title: v }, T.personEmail(v));
     if (field === "status" || field === "previous_status") return T.STATUS[v] || v;
     if ((field === "reason" || field === "previous_reason") && T.REASON[v]) return T.REASON[v];
@@ -63,8 +83,9 @@
   function field(label, value) {
     return [h("dt", {}, label), h("dd", {}, value === null || value === undefined || value === "" ? h("span", { class: "muted" }, "—") : value)];
   }
-  function link(v) {
-    return T.isUrl(v) ? h("a", { href: v.trim(), target: "_blank", rel: "noopener noreferrer" }, v.trim()) : h("span", { class: "long" }, T.linkify(v));
+  function link(v, label) {
+    if (T.isUrl(v)) return h("a", { href: v.trim(), target: "_blank", rel: "noopener noreferrer" }, label || v.trim());
+    return h("span", { class: "long" }, label ? label + " — " : "", T.linkify(v));
   }
   function personNode(p) {
     return p ? h("span", {}, T.person(p), " ", h("span", { class: "muted" }, `<${p.email}>`)) : null;
@@ -99,6 +120,10 @@
       : a.overdue_by === 0 ? "dentro do SLA (último dia)"
       : `dentro do SLA (${-a.overdue_by === 1 ? "sobra 1 dia" : `sobram ${-a.overdue_by} dias`})`;
     const fields = [
+      ...(a.done_definition ? field("Definição de pronto", a.done_definition) : []),
+      ...(a.context_links?.length ? field("Links de contexto", a.context_links.map(({ url, label }) =>
+        h("div", {}, link(url, label)))) : []),
+      ...(a.suggested_plan ? field("Plano sugerido", planNode(a.suggested_plan)) : []),
       ...field("Quem deve", personNode(a.waiting_on)),
       ...(ag ? field("Agente pessoal", h("span", { title: ag }, T.agentSlug(ag), " ", h("span", { class: "muted" }, `(dono: ${T.agentOwner(ag)})`))) : []),
       ...field("Quem pediu", personNode(a.requester)),
@@ -183,7 +208,8 @@
                         reabertura
      decisão fechada -> decidida/descartada, quando, por quem, em quantos dias, prazo
                         cumprido? | desfecho ou motivo */
-  const BUMPS = ["bumped", "nudged"];
+  const BUMPS = ["bumped", "nudged", "follow_up_sent"];
+  const UNANSWERED = ["nudge_ignored", "follow_up_unanswered"];
 
   function summaryCtx(me, events) {
     const email = String((me && me.person && me.person.email) || "").toLowerCase();
@@ -247,7 +273,7 @@
     const self = W.id === R.id;
     const bumps = c.count(BUMPS);
     const lastBump = c.last(BUMPS);
-    const ignored = c.count(["nudge_ignored"]);
+    const ignored = c.count(UNANSWERED);
     const out = [];
 
     if (a.status !== "open") {
@@ -379,7 +405,7 @@
     if (answer) {
       box.append(h("p", { class: `agent-answer ${answer.decision}` }, answer.text));
     } else if (ctx.canDecide) {
-      const note = h("input", { type: "text", maxlength: "1000", placeholder: "Comentário (opcional)", "aria-label": "Comentário" });
+      const note = h("input", { type: "text", maxlength: "5000", placeholder: "Comentário (opcional)", "aria-label": "Comentário" });
       const msg = h("span", { class: "muted", role: "status" });
       const decide = async (decision, btn) => {
         btn.disabled = true;
@@ -441,6 +467,39 @@
       agentNote && p.proposal && typeof p.proposal === "object" ? proposalBox(e, ctx) : null);
   }
 
+  /** Item da linha do tempo da OL (LAB-432): o tipo, quem (pessoa, ou agente e de quem) e quando, e o texto que o
+      servidor montou, o mesmo que tracker_get_action devolve. A mudanca de campo mostra o antes e o depois. */
+  function timelineItem(e, ctx) {
+    const p = e.data || {};
+    const by = e.by || null;
+    const agentNote = !!(by && by.agent) && ctx.agentsOn;
+    const who = by ? T.person(by) : "sistema";
+    const body = [];
+    if (e.type === "updated" && p.changes) {
+      for (const [f, c] of Object.entries(p.changes)) {
+        body.push(h("li", {}, h("span", { class: "k" }, `${FIELD[f] || f}: `), h("del", {}, val(f, c.from)), " → ", h("b", {}, val(f, c.to))));
+      }
+    } else if (e.text) {
+      body.push(h("li", { class: "long" }, T.linkify(String(e.text))));
+    }
+    const run = agentNote && typeof p.run_url === "string" && /^https:\/\//.test(p.run_url)
+      ? h("a", { href: p.run_url, target: "_blank", rel: "noopener noreferrer", title: "Abre só para o dono do agente" }, "ver execução")
+      : null;
+    return h("li", { class: agentNote ? "ev-agent" : null, "data-type": e.type },
+      h("div", { class: "ev-head" },
+        h("span", { class: "ev-kind" }, agentNote ? "Nota do agente" : (KIND[e.type] || e.type)),
+        agentNote ? T.agentTag(by.agent) : null,
+        h("span", { class: "ev-when" }, agentNote ? `${T.dateTimeBR(e.at)} · em nome de ${who}` : `${T.dateTimeBR(e.at)} · ${who}`),
+        run),
+      body.length ? h("ul", { class: "ev-body" }, body) : null,
+      agentNote && p.proposal && typeof p.proposal === "object" ? proposalBox(asEvent(e), ctx) : null);
+  }
+
+  /** O resumo e as respostas do dono leem os itens da linha do tempo pelos nomes dos eventos. */
+  function asEvent(e) {
+    return { id: e.id, at: e.at, kind: e.type, actor: e.by, payload: e.data || {} };
+  }
+
   const askBox = T.askBox;
 
   // ------------------------------------------------------------ carregar
@@ -459,9 +518,15 @@
       return;
     }
     const base = kind === "a" ? `/api/actions/${n}` : `/api/decisions/${n}`;
-    let item, events;
+    // OL: o briefing (a linha do tempo unica e o proximo passo, os mesmos do MCP); decisao: o historico
+    let item, events, brief = null;
     try {
-      [item, events] = await Promise.all([T.get(base), T.get(`${base}/events`)]);
+      if (kind === "a") {
+        [item, brief] = await Promise.all([T.get(base), T.get(`${base}/briefing`)]);
+        events = brief.timeline.map(asEvent);
+      } else {
+        [item, events] = await Promise.all([T.get(base), T.get(`${base}/events`)]);
+      }
     } catch (e) {
       T.showError(status, e);
       document.title = `${kind === "a" ? T.aid(n) : T.did(n)} · Tracker {{empresa}}`;
@@ -485,11 +550,15 @@
         h("h1", {}, v.title),
         h("div", { class: "tags" }, v.tags),
         h("p", { class: "summary", id: "summary", "aria-label": "Resumo" }, summary),
+        brief && item.status === "open" ? h("p", { class: "next-step", id: "next-step" }, h("b", {}, "Próximo passo: "), brief.next_step) : null,
         v.note || null),
       ...contextBox(item.context_html),
       h("section", { class: "box" }, h("h2", {}, "Campos"), h("dl", { class: "fields" }, v.fields)),
-      h("section", { class: "box" }, h("h2", {}, `Histórico (${events.length})`),
-        events.length ? h("ol", { class: "timeline" }, events.map((e) => eventItem(e, ctx))) : h("p", { class: "empty" }, "Sem eventos.")),
+      brief
+        ? h("section", { class: "box" }, h("h2", {}, `Linha do tempo (${brief.timeline.length})`),
+          brief.timeline.length ? h("ol", { class: "timeline" }, brief.timeline.map((e) => timelineItem(e, ctx))) : h("p", { class: "empty" }, "Sem eventos."))
+        : h("section", { class: "box" }, h("h2", {}, `Histórico (${events.length})`),
+          events.length ? h("ol", { class: "timeline" }, events.map((e) => eventItem(e, ctx))) : h("p", { class: "empty" }, "Sem eventos.")),
       askBox(v.asks));
   }
 

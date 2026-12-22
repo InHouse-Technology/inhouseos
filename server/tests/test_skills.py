@@ -13,6 +13,7 @@ from mcp.client.streamable_http import streamable_http_client
 from starlette.testclient import TestClient
 
 from conftest import MANAGED, TOKEN, call, skill_docs
+from iho.brains import template_files
 from iho.config import Settings
 from iho.errors import IhoError
 from iho.skillbook import COMPANY_SETTINGS_PATH, SKILL_BUDGET, SkillBook, _fill
@@ -106,11 +107,14 @@ def test_unknown_skill_lists_the_available_ones(book):
     assert "bomdia" in err.value.message
 
 
-def test_instructions_name_every_trigger(book):
+@pytest.mark.parametrize("lang", ["pt", "en"])
+def test_instructions_name_every_trigger(tmp_path, lang):
+    book = SkillBook(_settings(tmp_path, company_language=lang, personal_agents=True))
     text = book.instructions()
-    assert "os_get_skill" in text
-    for trigger in ("bomdia/goodmorning", "fechar-pacote/wrap-up", "sweep"):
-        assert trigger in text
+    assert "os_get_skill returns the current steps." in text
+    names = [book.editions[lang][0][identity].name for identity in book.skills]
+    assert book.triggers().split(", ") == names
+    assert text.endswith(f"The rituals: {book.triggers()}.")
     # only the slash commands: no loose phrase per ritual, in either language
     for phrase in ('"abre o pacote"', '"qual a direção"', '"end the day"', '"week summary"'):
         assert phrase not in text
@@ -119,10 +123,17 @@ def test_instructions_name_every_trigger(book):
     for greeting in ('"bom dia"', '"boa noite"', '"tchau"', '"good morning"', '"good night"', '"bye"', "/morning"):
         assert greeting not in text
     assert "a greeting alone is not a request" in text
-    # every ritual is named, in both editions, and nothing else
-    for identity, skill in book.skills.items():
-        en = book.editions["en"][0][identity].name
-        assert ("/".join(dict.fromkeys((skill.name, en)))) in book.triggers()
+
+
+@pytest.mark.parametrize("lang, other", [("pt", "en"), ("en", "pt")])
+def test_other_edition_names_are_listed_and_resolve(tmp_path, lang, other):
+    book = SkillBook(_settings(tmp_path, company_language=lang, personal_agents=True))
+    aliases = {s["name"]: s["aliases"] for s in book.list()["skills"]}
+    for identity, skill in book.editions[lang][0].items():
+        alternate = book.editions[other][0][identity].name
+        if alternate != skill.name:
+            assert alternate in aliases[skill.name]
+            assert book.get(alternate)["name"] == skill.name
 
 
 def test_mcp_serves_skills_and_tells_the_agent_when(server):
@@ -241,6 +252,58 @@ def test_every_edition_has_structural_parity_and_all_referenced_docs(book):
                 assert "{{" not in text
     for name, pt in pt_docs.items():
         _assert_parity(pt, en_docs[name])
+
+
+@pytest.mark.parametrize("lang,heading,fallback", [("pt", "Fonte com link", "sem link"),
+                                                   ("en", "Source links", "no link")])
+def test_rituals_refer_to_the_source_link_rule_once(book, lang, heading, fallback):
+    brain = skill_docs(book, "bomdia", lang=lang)["brain.md"]
+    section = brain.split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
+    assert fallback in section
+    for name in ("bomdia", "sweep", "fechar-pacote", "sextou", "reuniao"):
+        assert book.get(name, lang=lang)["text"].count(heading) == 1, name
+
+
+@pytest.mark.parametrize("lang,heading,drafts,label,line,notice", [
+    ("pt", "Sessões", "Rascunho das sessões", "sessão de <nome> (privada)",
+     "- [s:id][repo ou tema] texto curto", "uma sessão"),
+    ("en", "Sessions", "Session drafts", "session of <name> (private)",
+     "- [s:id][repo or topic] short text", "a session"),
+])
+def test_conversation_sessions_and_daily_drafts(book, lang, heading, drafts, label, line, notice):
+    brain = skill_docs(book, "bomdia", lang=lang)["brain.md"]
+    sessions, rest = brain.split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)
+    for term in ("brain_session_start", "brain_session_update", "brain_sessions", "done",
+                 "context_links", label, "ol/OL-", "asked=true"):
+        assert term in sessions
+    assert rest.startswith(f"{drafts}\n")
+    draft = rest.split("\n## ", 1)[0]
+    assert line in draft and "raw/sessoes/threads/" in draft
+
+    setup = book.get("setup-brain", lang=lang)["text"]
+    notes = setup.split("raw/sessoes/AAAA-MM-DD.md", 1)[1].split("\n- ", 1)[0]
+    assert notice in notes and "tags" in notes
+
+
+@pytest.mark.parametrize("lang,rule,queue,offers", [
+    ("pt", "Plano sugerido", "**Plano**: as 3 primeiras da fila sem `suggested_plan`", "passo `pessoa` nunca vira oferta"),
+    ("en", "Suggested plan", "**Plan**: the first 3 queue items without `suggested_plan`", "a `pessoa` step is never an offer"),
+])
+def test_suggested_plan_is_taught_at_creation_and_used_by_the_brief(book, lang, rule, queue, offers):
+    # LAB-424: the plan is born with the action (tracker.md) and the brief fills only the first of the queue
+    tracker = skill_docs(book, "bomdia", lang=lang)["tracker.md"]
+    taught = tracker.split(f"- **{rule}.**", 1)[1].split("\n- **", 1)[0]
+    for term in ("suggested_plan", "`agente`", "`agente_com_ok`", "`pessoa`", "session_id", "tracker_update_action"):
+        assert term in taught, term
+    assert "| `suggested_plan` |" in tracker
+    brief = book.get("bomdia", lang=lang)["text"]
+    assert queue in brief and offers in brief and "`agente_com_ok`" in brief
+
+
+def test_brain_schema_distinguishes_session_files_from_draft_lines():
+    schema = template_files()["BRAIN.md"].decode()
+    assert "raw/sessoes/threads/YYYY-MM/" in schema
+    assert "- [s:id][repo or topic] short factual text" in schema
 
 
 @pytest.mark.parametrize("identity,english,names", [
@@ -717,6 +780,19 @@ def test_compass_is_read_by_tool_and_published_by_compass_editors(book, lang):
     assert "compass_editor" in text and "editors:" in text and "C-level" in text
 
 
+@pytest.mark.parametrize("lang,priority,outside", [
+    ("pt", "Prioridade declarada", "Fora de ritual"),
+    ("en", "A priority stated", "Outside the rituals"),
+])
+def test_stated_priorities_go_through_the_compass_before_personal_memory(book, lang, priority, outside):
+    docs = skill_docs(book, "compass", lang=lang)
+    rule = docs["compass.md"].split(f"**{priority}", 1)[1].split("\n\n", 1)[0]
+    assert "os_get_compass" in rule and "iho_whoami" in rule
+    assert "compass_editor" in rule and "/compass" in rule and "configured=false" in rule
+    memory = docs["brain.md"].split(f"**{outside}**", 1)[1].split("\n\n", 1)[0]
+    assert "compass.md" in memory and priority in memory
+
+
 def test_weekly_and_meeting_templates_point_to_the_served_skills():
     from importlib.resources import files
     rituals = files("iho") / "company_template" / "wiki" / "rituals"
@@ -799,7 +875,7 @@ def test_tracker_items_keep_a_short_title_and_the_why_in_context(tmp_path, lang)
     book = SkillBook(_settings(tmp_path, personal_agents=True, public_url="https://os.example.com"))
     skills, docs = book.editions[lang]
     tracker = " ".join(docs["tracker.md"].split())
-    assert "| `context` |" in tracker and ("2.000" in tracker or "2,000" in tracker)
+    assert "| `context` |" in tracker and ("50.000" in tracker or "50,000" in tracker)
     assert "100" in tracker and "include_context=true" in tracker
     assert 'context: ""' in tracker  # an empty string clears it
     assert '"context": "..."' in tracker  # the offline replay keeps it

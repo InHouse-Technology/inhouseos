@@ -153,6 +153,24 @@ def test_browser_login_then_screens_and_api(web):
     assert usage.status_code == 200 and usage.json()["scope"] == "self"
 
 
+def test_what_you_can_do_screen(web):
+    # LAB-428: the feature catalog for whoever looks, with what was already shown to them
+    base, _ = web
+    jar = {COOKIE: browser_login(base, "ana", "/recursos").cookies[COOKIE]}
+    page = httpx.get(f"{base}/recursos", cookies=jar)
+    assert page.status_code == 200 and 'data-page="features"' in page.text and "/ui/features.js" in page.text
+    assert 'href="/recursos">Recursos</a>' in httpx.get(f"{base}/", cookies=jar).text
+    assert httpx.get(f"{base}/ui/features.js", cookies=jar).status_code == 200
+    first = httpx.get(f"{base}/api/features", cookies=jar).json()
+    assert first["tips"] is True and {"bomdia", "sextou", "novo-projeto"} <= {i["id"] for i in first["items"]}
+    assert all("shown" not in i and not i["used"] for i in first["items"])
+    # seeing the screen counts as shown there, so the tip does not repeat it
+    again = httpx.get(f"{base}/api/features", cookies=jar).json()
+    assert {i["shown"]["via"] for i in again["items"]} == {"tela"}
+    assert httpx.get(f"{base}/api/features").status_code == 401
+    assert httpx.get(f"{base}/recursos", follow_redirects=False).status_code == 302
+
+
 @pytest.mark.parametrize("plan", [True, False])
 def test_agent_marks_follow_the_agents_plan(tmp_path, plan):
     """Pages carry data-agents="on" only with the Agents plan; the scripts show agent tags only then."""
@@ -239,7 +257,7 @@ def test_owner_answers_agent_proposal_on_the_page(web):
     ref = "ana@example.com/preferencia"
     with TestClient(api, cookies=jar) as client:
         action = client.post("/api/actions", json={"waiting_on_email": "ana@example.com", "title": "Preferencia",
-                                                   "personal_agent": ref}).json()
+                                                   "personal_agent": ref, "done_definition": "Teste criado."}).json()
         prop = client.post("/api/events", json={"entity_type": "action", "entity_id": action["id"], "kind": "note",
                                                 "payload": {"text": "Previa", "agent": ref, "proposal": {
                                                     "summary": "Criar teste_3", "tool": "apply", "args": {}}}}).json()

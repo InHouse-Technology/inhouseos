@@ -32,7 +32,8 @@ fonte. Pessoa e reunião mantêm uma fonte. A regra acompanha a promoção para 
 
 Uma cópia das ações escrita à mão no brain inventou campo, perdeu bump e trocou quem devia.
 Não monte lista de ações ou decisões no brain para servir de referência: cite o `OL-NNNN` /
-`D-NNNN` com o título e leia o estado no tracker. Dado errado se corrige no tracker.
+`D-NNNN` no formato de `tracker.md` → Item citado leva título. Leia o estado no tracker.
+Dado errado se corrige no tracker.
 
 ## Entrega parcial anotada só na wiki
 

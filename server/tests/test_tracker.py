@@ -8,7 +8,7 @@ from conftest import call, mcp_session
 from iho.tracker.tools import CATALOG
 
 EXPECTED = {
-    "tracker_digest", "tracker_list_actions", "tracker_create_action", "tracker_update_action",
+    "tracker_digest", "tracker_list_actions", "tracker_get_action", "tracker_create_action", "tracker_update_action",
     "tracker_bump_action", "tracker_close_action", "tracker_reopen_action", "tracker_list_decisions",
     "tracker_create_decision", "tracker_update_decision", "tracker_decide", "tracker_reopen_decision",
     "tracker_list_projects", "tracker_create_project", "tracker_update_project", "tracker_post_project_update",

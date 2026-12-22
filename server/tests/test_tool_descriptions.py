@@ -4,7 +4,7 @@ import re
 
 from conftest import mcp_session
 from iho.config import Settings
-from iho.server import server_instructions
+from iho.server import create_application, server_instructions
 from iho.skillbook import SkillBook
 
 INSTRUCTING = re.compile(
@@ -43,6 +43,22 @@ def test_descriptions_describe_and_never_point_at_other_tools(server, tmp_path):
     assert "explicit request" in described["tracker_create_action"]
     assert "literal" in described["brain_search"] and "sensitive subjects" in described["brain_search"]
     assert "not to chase or rank" in described["tracker_team_stuck"]
+
+
+def test_rules_left_out_of_instructions_are_in_the_tool_descriptions(tmp_path):
+    settings = Settings(_env_file=None, data_dir=tmp_path, auth_mode="dev", dev_token="x" * 24, dev_user="a@b.co",
+                        personal_agents=True)
+    mcp = create_application(settings).state.mcp
+    descriptions = {t.name: " ".join(t.description.split()) for t in asyncio.run(mcp.list_tools())}
+    assert "A person's second brain holds their private work notes." in descriptions["brain_read"]
+    assert "the other language's name as an alias" in descriptions["os_list_skills"]
+    for name in ("os_list_skills", "os_get_skill"):
+        assert "Company rituals in the Playbook (skills/) are written by the company's admins." in descriptions[name]
+    skill = descriptions["os_get_skill"]
+    assert "Names in either language work" in skill
+    assert "Docs that do not fit whole come in docs_to_fetch (name and size), each one whole with doc=<name>." in skill
+    assert ("A personal agent's requests are tracker actions whose personal_agent field is set to its ref."
+            in descriptions["personal_agent_list"])
 
 
 def test_every_tool_says_whether_it_only_reads(server):

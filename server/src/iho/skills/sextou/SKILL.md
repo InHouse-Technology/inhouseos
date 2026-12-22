@@ -88,7 +88,7 @@ passo com `os_get_skill(name=...)` e siga só a parte indicada.
    - promessa dela com prazo ou dono ("te passo na quinta") sem sinal de feita;
    - pedido dirigido a ela, com ou sem menção, que ela não respondeu.
    Descarte o que já está no tracker, no `wiki/daily/` ou no `wiki/weekly/` da semana, e
-   aplique as preferências da pessoa no `BRAIN.md`. Classifique como o `sweep`.
+   aplique as preferências da pessoa (`brain_me`). Classifique como o `sweep`.
 11. **Seções da empresa**: cada item de `company_sections` do `os_get_skill`, na ordem, pela
     regra de `company.md` → Rodar uma seção, com a semana como janela. Só leitura.
 12. **Memória curta**: o `wiki/memory.md`, o `## Fechamento` de cada `wiki/daily/` da semana e o
@@ -110,7 +110,8 @@ passo com `os_get_skill(name=...)` e siga só a parte indicada.
 
 ## Apresentar
 
-Título **"Sextou — semana de DD/MM"**. Curto, cada item do tracker com id e título
+Cada item que veio de uma fonte leva o link dela ao lado ou diz de onde veio (`brain.md` → Fonte com link).
+Título **"Sextou — semana de DD/MM"**. Curto, cada item do tracker com link e contexto entre aspas
 (`tracker.md` → Item citado leva título). Nesta ordem:
 
 1. **Revisão das pendências** (logo depois do título):
@@ -172,7 +173,7 @@ Título **"Sextou — semana de DD/MM"**. Curto, cada item do tracker com id e t
     - **Rotina parada**: `routine_last_run_at` vazio ou anterior ao último dia útil. Uma linha e
       a oferta do passo **A rotina** do `/novo-agente` (`os_get_skill(name="novo-agente")`).
     - **Candidatos a agente**: até 2, uma linha cada, com o pedido, quem pede, quantas vezes em
-      30 dias e os ids. Ofereça criar o agente com o `/novo-agente`, agora ou depois.
+      30 dias e as ações citadas nesse formato. Ofereça criar o agente com o `/novo-agente`, agora ou depois.
     Sem agentes dela e sem candidato, a seção some.
 <!-- /agents -->
 12. **Três prioridades para segunda**: proposta sua, na ordem da fila do `/bomdia`
@@ -184,6 +185,10 @@ Título **"Sextou — semana de DD/MM"**. Curto, cada item do tracker com id e t
     ficou aberto, pessoa, preferência que ela repetiu ou corrigiu). O diff curto, por `brain.md`
     → Memória curta: com `autosave` `true`, gravado e mostrado para ela ajustar; sem ele, no ok
     com o resto.
+14. **Para aprender**: `os_features(purpose="week")`, até 2 recursos que ela ainda não usa e de que
+    ninguém falou, os novos primeiro. Um por linha: o título, o que faz em meia linha e o pedido para
+    colar (`ask`), entre aspas. Sem item, ou com `tips` `false` ("sem dicas"), a seção some. "Agora
+    não" para um item: `os_tips(not_now=<id>)`. Não entra na página da semana.
 
 **Seções da empresa** (`company_sections`) entram logo depois da seção `after_title` deste
 roteiro (`topo`: logo após o título, antes da Revisão), com o `title` e o formato do Apresentar

@@ -13,25 +13,36 @@ from iho.skillbook import SkillBook
 CLIENT_CUT = 2048
 
 
-def worst_case(tmp_path, company_name="Companhia Brasileira de Distribuição, Logística e Armazéns Gerais S.A."):
-    # every skill (the agents plan and InHouse's managed sign-in serve the most), both language editions,
-    # personal agents on and a long company name
+def worst_case(tmp_path, company_name="Companhia Brasileira de Distribuição, Logística e Armazéns Gerais S.A.",
+               *, lang="pt"):
+    # The Agents plan and managed sign-in serve the most rituals. Either edition can be the longer one.
     settings = Settings(_env_file=None, data_dir=tmp_path, auth_mode="iht", iht_issuer="https://iht.test",
-                        personal_agents=True, company_name=company_name, company_domain="acme.com")
+                        personal_agents=True, company_name=company_name, company_domain="acme.com",
+                        company_language=lang)
     return settings, SkillBook(settings)
 
 
 @pytest.mark.parametrize("screens", [True, False])
-def test_instructions_fit_before_the_client_cuts_them(tmp_path, screens):
-    settings, book = worst_case(tmp_path)
+@pytest.mark.parametrize("lang", ["pt", "en"])
+def test_instructions_fit_before_the_client_cuts_them(tmp_path, screens, lang):
+    settings, book = worst_case(tmp_path, lang=lang)
     text = server_instructions(settings, book, screens=screens)
     assert INSTRUCTIONS_BUDGET < CLIENT_CUT
     assert len(text) <= INSTRUCTIONS_BUDGET, (len(text), text)
-    # nothing was left out to fit: every ritual of both editions is named
-    for skills, _ in book.editions.values():
-        for skill in skills.values():
-            assert skill.name in text, skill.name
-    assert "personal_agent_list" in text
+    names = ", ".join(skill.name for skill in book.editions[lang][0].values())
+    assert f"The rituals: {names}." in text
+    assert "private second brain per person" in text
+    assert 'Second brain: brain_read "wiki/index.md"' in text
+    for removed in ("private work notes", "docs_to_fetch", "Company rituals are written",
+                    "Personal agent requests", "personal_agent_list", "personal_agent set to its ref"):
+        assert removed not in text
+
+
+@pytest.mark.parametrize("screens", [True, False])
+def test_source_links_come_before_the_rituals(tmp_path, screens):
+    settings, book = worst_case(tmp_path)
+    text = server_instructions(settings, book, screens=screens)
+    assert text.index("permalink") < text.index("name the source") < text.index("os_get_skill")
 
 
 def test_a_long_company_name_is_shortened(tmp_path):
@@ -50,6 +61,7 @@ def test_the_second_brain_comes_before_the_rituals_and_approvals(tmp_path, scree
     approval = APPROVAL_ON_SCREEN if screens else APPROVAL_IN_CHAT
     order = [text.index("InHouseOS of "),          # who we are
              text.index('"wiki/index.md"'),        # read the map
+             text.index("brain_session_start"),    # each conversation is a session (LAB-420)
              text.index("raw/sessoes/"),           # write the session draft
              text.index("os_get_skill"),           # rituals
              text.index(approval.strip()),          # approvals

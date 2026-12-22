@@ -20,7 +20,7 @@ from typing import Any, Callable
 
 import yaml
 
-from iho import snapshot
+from iho import me, snapshot
 from iho import org_chart
 from iho.actor import Actor
 from iho.brain_access import BrainAccess
@@ -39,12 +39,14 @@ COMPASS = "wiki/compass.md"
 ORG = org_chart.ORG
 COMPANY_SKILLS = "skills/"
 PROCESSES = "wiki/processes/"
-# The person's own choices about their brain, in their brain (so they travel with an export and they can edit them).
-# autosave: whether session notes (raw/sessoes/), the short memory (wiki/memory.md) and the pages the rituals write
-# (meeting pages and their raw/meet/ copy, wiki/daily/, wiki/weekly/, wiki/me/connectors.md, wiki/log.md lines) are
-# written without asking each time (skills/brain.md → Automatic notes). Missing or not a boolean: never answered,
-# which counts as no.
-PERSON_SETTINGS = "wiki/settings.json"
+# The person's own choices about their brain live in their brain (so they travel with an export): settings
+# (autosave), permissions per kind of action, style and ritual preferences in wiki/me/settings.json, written only
+# by brain_set_me; their free text in wiki/me/about.md (iho.me). autosave: whether session notes (raw/sessoes/),
+# the short memory (wiki/memory.md) and the pages the rituals write are written without asking each time
+# (skills/brain.md → Automatic notes). Only an explicit false turns them off: missing or not a boolean (never
+# answered) counts as on, and setup-brain says so and offers to turn it off. Brains from before keep them in
+# wiki/settings.json and the schema's ritual preferences section; they are read there until the first change.
+PERSON_SETTINGS = me.ME_SETTINGS
 _EMAIL = re.compile(r"^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$")
 
 
@@ -306,33 +308,77 @@ class Brains:
             out["autosave"] = self.autosave(actor.email)
         return out
 
-    def autosave(self, email: str) -> bool | None:
-        """The person's answer about automatic notes (PERSON_SETTINGS), None when never answered."""
+    def autosave(self, email: str) -> bool:
+        """Whether automatic notes are on (wiki/me/settings.json, or wiki/settings.json in a brain from before):
+        off only when the person said no (false)."""
         repo = brain_repo(email)
-        head = self.git.head(repo) if self.git.exists(repo) else None
-        data = self.git.read_file(repo, head, PERSON_SETTINGS) if head else None
-        try:
-            value = json.loads(data).get("autosave") if data else None
-        except (ValueError, UnicodeDecodeError, AttributeError):
-            return None
-        return value if isinstance(value, bool) else None
+        if not self.git.exists(repo):
+            return True
+        return me.autosave(me.load(self._snapshot(repo)[1])["doc"])
 
-    def set_autosave(self, actor: Actor, agree: bool, day: str) -> dict[str, Any]:
-        """Record the person's answer in their own brain, keeping any other setting in the file."""
+    def me(self, actor: Actor, lang: str, *, as_json: bool = False) -> dict[str, Any]:
+        """What the model needs to know about the caller before acting, from their own brain (iho.me)."""
+        repo = self._existing(actor)
+        head, files = self._snapshot(repo)
+        org = self.org_of(actor.email) if not actor.is_agent else {}
+        v = me.view(files, actor.email, lang, org)
+        out: dict[str, Any] = {"repo": repo, "head": head}
+        if as_json:
+            out["me"] = v
+        else:
+            out["briefing"] = me.markdown(v, lang)
+        return self._audit("brain_me", actor, out)
+
+    def set_me(self, actor: Actor, section: str, key: str, value: Any, *, reason: str, day: str,
+               note: str | None = None, lang: str = "pt") -> dict[str, Any]:
+        """One validated change to the caller's wiki/me/settings.json, as its own commit with the reason. In a
+        brain from before, the old places move there first, in a commit of their own (iho.me.migrate)."""
+        why = " ".join((reason or "").split())
+        if not 3 <= len(why) <= 200:
+            raise IhoError(400, "invalid_reason", "reason says why, in 3 to 200 characters: it becomes the commit "
+                                                  "message.")
         repo = self._existing(actor, None, write=True)
-        head = self.git.head(repo)
-        data = self.git.read_file(repo, head, PERSON_SETTINGS) if head else None
-        try:
-            settings = json.loads(data) if data else {}
-        except (ValueError, UnicodeDecodeError):
-            settings = {}
-        if not isinstance(settings, dict):
-            settings = {}
-        settings.update(autosave=agree, autosave_answered=day)
-        body = (json.dumps(settings, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-        result = self.commit(actor, message=f"settings: autosave {'on' if agree else 'off'}", base_head=None,
-                             items=[(PERSON_SETTINGS, body)])
-        return self._audit("brain_set_autosave", actor, {"autosave": agree, "path": PERSON_SETTINGS,
+        head, files = self._snapshot(repo)
+        doc = me.load(files)["doc"]
+        try:  # validated before anything is written, the move included
+            changed = me.apply(doc, section, key, value, note, day)
+        except me.MeError as exc:
+            raise IhoError(400, exc.code, exc.message) from exc
+        migrated = False
+        if me.ME_SETTINGS not in files:
+            old = me.migrate(files)
+            items: Items = [(me.ME_SETTINGS, me.dump(old["doc"]))]
+            if me.ME_ABOUT not in files:
+                items.append((me.ME_ABOUT, me.about_page(lang, old["about"])))
+            elif old["about"]:  # the person's own words are kept, after what the page already says
+                kept = files[me.ME_ABOUT].rstrip(b"\n") + b"\n\n" + old["about"].strip().encode("utf-8") + b"\n"
+                items.append((me.ME_ABOUT, kept))
+            if old["schema_text"] is not None:
+                items.append((old["schema"], old["schema_text"].encode("utf-8")))
+            if me.LEGACY_SETTINGS in files:
+                items.append((me.LEGACY_SETTINGS, None))
+            result = self._commit(actor, repo, message="me: settings and ritual preferences move to wiki/me/",
+                                  base_head=head, items=items)
+            if result.get("conflict"):
+                raise IhoError(409, "brain_moved", "The brain changed meanwhile; nothing was written. Try again.")
+            head = result.get("head") or self.git.head(repo)
+            migrated = True
+        out = {"section": section, "key": key, "value": value, "path": me.ME_SETTINGS, "migrated": migrated}
+        same = {s: changed.get(s) for s in me.SECTIONS} == {s: doc.get(s) for s in me.SECTIONS}
+        if same and not (section == "settings" and key == "autosave"):
+            return self._audit("brain_set_me", actor, {**out, "changed": False, "head": head})
+        shown = "null" if value is None else json.dumps(value, ensure_ascii=False)
+        message = f"me: {section} {key} = {shown[:80]}: {why}"
+        result = self._commit(actor, repo, message=message, base_head=head, items=[(me.ME_SETTINGS, me.dump(changed))])
+        if result.get("conflict"):
+            raise IhoError(409, "brain_moved", "The brain changed meanwhile; nothing was written. Try again.")
+        return self._audit("brain_set_me", actor, {**out, "changed": True, "head": result.get("head")})
+
+    def set_autosave(self, actor: Actor, agree: bool, day: str, lang: str = "pt") -> dict[str, Any]:
+        """Record the person's answer about automatic notes (brain_set_autosave, kept for its callers)."""
+        result = self.set_me(actor, "settings", "autosave", agree, day=day, lang=lang,
+                             reason="the person's answer about automatic notes")
+        return self._audit("brain_set_autosave", actor, {"autosave": agree, "path": me.ME_SETTINGS,
                                                          "head": result.get("head")})
 
     def bootstrap(self, actor: Actor, brain: str | None = None) -> dict[str, Any]:
@@ -638,7 +684,19 @@ class Brains:
         return result
 
     # ------------------------------------------------------------ writes
+    def _guard_me(self, actor: Actor, items: Items, brain: str | None = None) -> None:
+        """wiki/me/settings.json of one's own brain changes only through brain_set_me (validated, one commit per
+        change with its reason), never by a free edit, push or delete through the write tools."""
+        if brain is not None and brain != brain_repo(actor.email):
+            return
+        for path, _ in items:
+            if clean_path(path) == me.ME_SETTINGS:
+                raise IhoError(400, "me_settings_by_tool",
+                               f"{me.ME_SETTINGS} is not edited freely: each setting, permission, style entry or "
+                               "preference changes through brain_set_me, validated, with its reason.")
+
     def _write_one(self, actor: Actor, path: str, data: bytes, message: str, base_head: str | None) -> dict[str, Any]:
+        self._guard_me(actor, [(path, data)])
         if len(data) > self.s.max_file_bytes:
             raise IhoError(400, "file_too_large", f"{path} would be over {self.s.max_file_bytes} bytes.")
         return self._audit("write", actor, self.commit(actor, message=message, base_head=base_head,
@@ -694,4 +752,5 @@ class Brains:
                     raise IhoError(400, "invalid_personal_agent", exc.message) from exc
                 raise
             items.append((p, data))
+        self._guard_me(actor, items, brain)
         return self._audit("brain_push", actor, self.commit(actor, message=message, base_head=base_head, items=items, brain=brain))

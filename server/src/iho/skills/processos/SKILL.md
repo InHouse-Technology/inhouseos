@@ -62,6 +62,7 @@ do prazo primeiro). O resto entra numa linha.
 
 ## 5. Propor o caminho
 
+Cite as ações no formato de `tracker.md` → Item citado leva título, inclusive nos rascunhos.
 Para cada achado, um caminho só, o menor que resolve:
 
 - **Ajuste na página** (prazo que falta, passo confuso, dono do passo, regra): rascunhe a
@@ -72,7 +73,7 @@ Para cada achado, um caminho só, o menor que resolve:
   a confirmar. Publicação só pelo `/promover`, com o ok de quem vai ser dono.
 - **Projeto**: quando resolver exige trabalho além da página (sistema, outra área, gente,
   contrato). Monte o rascunho do kickoff para o `/novo-projeto`: o problema com os números e
-  os ids das OLs, as metas do Compass que ele afeta, a solução como hipótese e o dono sugerido
+  as OLs citadas, as metas do Compass que ele afeta, a solução como hipótese e o dono sugerido
   (o dono do processo). Só abra com o ok, pelo `/novo-projeto`.
 - **Avisar o dono**: se quem pede não é o dono do processo, ofereça uma OL para o dono
   (`tracker_create_action` com `process=<slug>` e os números em `context`).
@@ -84,7 +85,8 @@ novo, `kind=other` para projeto, com `entity_type=action` e `entity_id` quando h
 ## 6. Ligar o que está solto
 
 Ofereça, com o ok: das ações abertas sem processo (`tracker_list_actions(process=none)`), as
-que claramente são etapa de um processo em uso. Mostre a lista (`OL-0123 → compras#2`) e, com
+que claramente são etapa de um processo em uso. Mostre a lista
+(`[OL-0123](url) "homologar fornecedor" → compras#2`) e, com
 o sim, `tracker_update_action(action_id, process=...)` em cada uma. No máximo 20 por vez; na
 dúvida, deixe solta.
 
@@ -96,7 +98,7 @@ Uma linha: quantas ações ligadas a quantos processos, quantas sem processo.
 
 **Achados**: um bloco por achado, com o número, o trecho da página e o caminho proposto.
 
-**Processos que faltam**: nome sugerido, área, quantas OLs, dois ou três títulos de exemplo.
+**Processos que faltam**: nome sugerido, área, quantas OLs, duas ou três ações de exemplo no mesmo formato.
 
 **Próximo passo**: as escolhas, uma por linha, para a pessoa dizer qual quer agora.
 

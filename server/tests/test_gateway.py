@@ -286,6 +286,9 @@ def test_existing_tools_see_the_gateway_person(provider, keys, shape):
             assert get_access_token() is None
             # a brain round trip, as the person, through tools that never heard of the gateway
             assert (await call("brain_bootstrap", {})).json()["result"]["repo"] == "people/ana@example.com"
+            assert (await call("brain_session_start", {"title": "Gateway"})).json()["result"]["written"]
+            thread = (await call("brain_sessions", {})).json()["result"]["items"][0]
+            assert thread["client"] == ("Claude" if shape is plain_claims else None)
             pushed = (await call("brain_push", {"message": "via gateway", "files": [
                 {"path": "wiki/gw.md", "content": "hello"}]})).json()["result"]
             changes = (await call("brain_changes", {"since": pushed["head"][:12]})).json()["result"]

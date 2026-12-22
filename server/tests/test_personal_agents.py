@@ -278,7 +278,7 @@ def test_tracker_action_asks_for_a_published_agent_only(app):
     api, _, _ = app
     assert api.call("owner", "personal_agent_save", slug="weekly-report", text=definition())["committed"]
     asked = api.call("writer", "tracker_create_action", waiting_on_email=OWNER, title="Report for week 45",
-                     personal_agent=REF)
+                     personal_agent=REF, done_definition="Report delivered.")
     assert asked["personal_agent"] == REF
     listed = api.call("owner", "tracker_list_actions", personal_agent=True)
     assert [a["id"] for a in listed["items"]] == [asked["id"]]
@@ -304,7 +304,7 @@ def test_tools_and_instructions_follow_the_plan(tmp_path):
         app = plan_app(tmp_path / str(on), on)
         served = {tool.name for tool in asyncio.run(app.state.mcp.list_tools())}
         assert (NAMES <= served) if on else not (NAMES & served)
-        assert ("personal_agent_list" in app.state.mcp.instructions) is on
+        assert "personal_agent_list" not in app.state.mcp.instructions
         assert "os_get_compass" in app.state.mcp.instructions
         # the personal agents rituals (plan: agents) are served only on the plan
         listed = {x["name"] for x in app.state.mcp.skillbook.list()["skills"]}
@@ -337,7 +337,7 @@ def test_off_the_plan_writes_are_refused_and_definitions_stay(tmp_path):
         read = api.call("owner", "brain_read", brain="company", path=PATH)
         assert "Weekly report" in json.dumps(read), read
         action = api.call("other", "tracker_create_action", waiting_on_email=OWNER, title="Report for week 12",
-                          personal_agent=REF)
+                          personal_agent=REF, done_definition="Report delivered.")
         assert action["error"].startswith(refused), action
 
 
@@ -348,9 +348,9 @@ def test_usage_counts_tracker_requests_admins_see_all_owners_their_own(tmp_path)
         api.call("owner", "personal_agent_save", slug="weekly-report", text=definition())
         api.call("owner", "personal_agent_save", slug="idle", text=definition({**META, "name": "Idle one"}))
         first = api.call("other", "tracker_create_action", waiting_on_email=OWNER, title="Sales team weekly report",
-                         personal_agent=REF)
+                         personal_agent=REF, done_definition="Report delivered.")
         second = api.call("admin", "tracker_create_action", waiting_on_email=OWNER, title="Board deck numbers",
-                        personal_agent=REF)
+                        personal_agent=REF, done_definition="Report delivered.")
         assert "id" in second, second
         closed = api.call("owner", "tracker_close_action", action_id=first["id"], evidence="sent on Friday",
                           expect_title_contains="Sales team")

@@ -93,6 +93,14 @@ def test_report_per_process_and_step(seeded):
     assert r["unlinked"][0]["examples"][0]["title"] == "Enviar proposta revisada ao cliente 0"
 
 
+def test_unlinked_examples_include_action_urls(seeded):
+    report = run(seeded, "tracker_process_report", {}, DORA)
+    examples = [example for area in report["unlinked"] for example in area["examples"]]
+    assert examples
+    for example in examples:
+        assert example["url"].endswith(f"/ol/{example['id']}")
+
+
 def test_report_respects_visibility_and_filters(seeded):
     nobody = run(seeded, "tracker_process_report", {}, CIRO)
     assert nobody["scope"] == "self" and nobody["processes"] == []  # nem o desvio que outra pessoa registrou

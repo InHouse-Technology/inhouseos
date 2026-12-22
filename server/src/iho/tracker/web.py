@@ -2,9 +2,10 @@
 
 The read-only screens of the earlier project tracker (0.16.2) (app/ui, app/routers/ui.py), served by iho-server:
 the board (/), an action (/ol/{id}), a decision (/d/{id}), projects (/p, /p/{slug}) and the team view
-(/team), the usage view (/usage: daily-brief adoption and who did the done actions), plus the old links /a/{id}, /time and /uso. Their JavaScript reads the tracker's REST routes
+(/team), the usage view (/usage: daily-brief adoption and who did the done actions), what InHouseOS can do
+(/recursos: the feature catalog for whoever looks, iho.features), plus the old links /a/{id}, /time and /uso. Their JavaScript reads the tracker's REST routes
 (/api/actions, /api/decisions, ...), the same routers the tools use; only GET and HEAD are served, so
-nothing is ever written from the browser.
+nothing is ever written from the browser (opening /recursos only records, as usage, that the catalog was shown).
 
 Who is looking: a person signed in through the server's own OpenID login, with the same admission rules
 as /mcp (iho.oauth.OAuthProvider.admit), never a header set by a proxy. Standalone, the login is
@@ -47,7 +48,8 @@ from iho.config import Settings
 from iho.tracker.auth import Identity, current_identity, get_or_create_person
 from iho.tracker import org
 from iho.tracker.db import get_db
-from iho.tracker.routers import actions, decisions, digest, events, me, people, processes, projects, team, usage
+from iho.tracker.routers import (actions, decisions, digest, events, features, me, people, processes, projects, team,
+                                 usage)
 
 if TYPE_CHECKING:
     from iho.oauth import OAuthProvider
@@ -61,7 +63,7 @@ PENDING_SECONDS = 600
 ASSETS = {"ui.css": "text/css; charset=utf-8", "common.js": "text/javascript; charset=utf-8",
           "board.js": "text/javascript; charset=utf-8", "item.js": "text/javascript; charset=utf-8",
           "project.js": "text/javascript; charset=utf-8", "team.js": "text/javascript; charset=utf-8",
-          "usage.js": "text/javascript; charset=utf-8",
+          "usage.js": "text/javascript; charset=utf-8", "features.js": "text/javascript; charset=utf-8",
           "brain.css": "text/css; charset=utf-8",
           "brain.js": "text/javascript; charset=utf-8",
           "brain-graph.js": "text/javascript; charset=utf-8"}
@@ -169,7 +171,8 @@ class TrackerWeb:
 
     def __init__(self, settings: Settings, provider: OAuthProvider, deactivations: Deactivations | None = None,
                  org_source=None, personal_agent_exists: Callable[[str], bool] | None = None,
-                 process_slugs: Callable[[], frozenset[str]] | None = None):
+                 process_slugs: Callable[[], frozenset[str]] | None = None,
+                 features: Callable[[str], dict[str, Any]] | None = None):
         self.s = settings
         self.org_source = org_source  # () -> (company head, wiki/org.md), for the team view
         self.provider = provider
@@ -196,6 +199,7 @@ class TrackerWeb:
         self.api = self._api_app()
         self.api.state.personal_agent_exists = personal_agent_exists
         self.api.state.process_slugs = process_slugs
+        self.api.state.features = features  # email -> the catalog for that person (iho.features)
         provider.web = self  # the shared /oauth/callback hands browser logins back here
 
     # ------------------------------------------------------------ who is looking
@@ -208,7 +212,7 @@ class TrackerWeb:
 
     def _api_app(self) -> FastAPI:
         api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-        for r in (me, people, projects, actions, decisions, events, digest, team, usage, processes):
+        for r in (me, people, projects, actions, decisions, events, digest, team, usage, processes, features):
             api.include_router(r.router)
 
         def web_identity(request: FastAPIRequest, db: Session = Depends(get_db)) -> Identity:
@@ -358,6 +362,9 @@ class TrackerWeb:
     async def usage(self, request: Request) -> Response:
         return self._screen(request, "usage.html")
 
+    async def features(self, request: Request) -> Response:
+        return self._screen(request, "features.html")
+
     async def legacy_team(self, request: Request) -> Response:
         return RedirectResponse(f"/team{self._qs(request)}", status_code=301)
 
@@ -392,6 +399,7 @@ class TrackerWeb:
             Route("/p/{slug}", self.projects, methods=["GET"]),
             Route("/team", self.team, methods=["GET"]),
             Route("/usage", self.usage, methods=["GET"]),
+            Route("/recursos", self.features, methods=["GET"]),
             Route("/uso", self.legacy_usage, methods=["GET"]),
             Route("/time", self.legacy_team, methods=["GET"]),
             Route("/a/{ref}", self.legacy_action, methods=["GET"]),

@@ -18,6 +18,7 @@ from iho.actor import Actor
 from iho.errors import IhoError
 from iho.tracker import db as tracker_db
 from iho.tracker import org
+from iho.tracker.config import settings as tracker_settings
 from iho.tracker.auth import Identity, get_or_create_person
 from iho.tracker.adoption import today_sp
 from iho.tracker.events import record
@@ -46,8 +47,10 @@ class Tracker:
     def __init__(self, db_path: Path, *, can_write_compass: Callable[[Actor], bool] | None = None,
                  org_source: Callable[[], tuple[str | None, bytes | None]] | None = None,
                  personal_agent_exists: Callable[[str], bool] | None = None,
-                 process_slugs: Callable[[], frozenset[str]] | None = None):
+                 process_slugs: Callable[[], frozenset[str]] | None = None, language: str | None = None):
         self.can_write_compass = can_write_compass
+        # os textos que o tracker monta (frase de estado, linha do tempo) no idioma da empresa; sem ele, pt
+        tracker_settings.language = language or "pt"
         self.process_slugs = process_slugs
         self.org_source = org_source
         self.personal_agent_exists = personal_agent_exists

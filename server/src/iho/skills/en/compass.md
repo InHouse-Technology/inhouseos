@@ -30,6 +30,15 @@ To name or remove an editor, edit `editors:` in the front matter, a YAML list of
 Only someone who can already publish does this. Never let delegation authorize violating
 privacy or the protocols.
 
+**A priority stated in conversation.** A company or team priority or direction ("X now
+comes before Y") is not a personal preference: before noting it, read `os_get_compass` and
+`compass_editor` from `iho_whoami`. Missing from the Compass or in conflict with it: say so;
+never save it only in personal memory. With `compass_editor=true`, say in one line that the
+Compass is the direction every agent in the company follows, show the conflict with the
+version and suggest `/compass`, without insisting on the old priority. Without permission,
+follow the Compass and offer to note it as their own preference or to draft the point for a
+publisher, which they send. Without a Compass (`configured=false`), say so.
+
 ## 1. Priority criteria
 
 What the person does first today. Break ties with the next criterion.

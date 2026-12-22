@@ -125,7 +125,8 @@ def test_pull_pages_and_hints(server):
         return await call(s, "brain_pull", {"prefix": "wiki/"})
 
     pulled = run(base, go)
-    assert {f["path"] for f in pulled["files"]} == {"wiki/index.md", "wiki/log.md", "wiki/memory.md"}
+    assert {f["path"] for f in pulled["files"]} == {"wiki/index.md", "wiki/log.md", "wiki/memory.md",
+                                                     "wiki/me/about.md"}
     assert pulled["next_cursor"] is None and "hint" in pulled
 
 

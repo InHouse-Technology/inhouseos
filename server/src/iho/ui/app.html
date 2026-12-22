@@ -17,6 +17,7 @@
   .item { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
   .title { font-weight: 500; }
   .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .material { overflow-wrap: anywhere; }
   .late { color: var(--bad); }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
   button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px; cursor: pointer;
@@ -114,8 +115,11 @@ function item(a, chase) {
   const late = a.overdue_by > 0 ? ` · <span class="late">${a.overdue_by}d atrasada</span>` : "";
   const who = chase ? ` · espera ${esc(a.waiting_on)}` : (a.requester !== a.waiting_on ? ` · pedido de ${esc(a.requester)}` : "");
   const button = chase ? `<div class="row"><button data-chase="${a.id}">Pedir a cobrança ao agente</button></div>` : "";
+  const done = a.done_definition ? `<div class="meta material">Pronto quando ${esc(a.done_definition)}</div>` : "";
+  const links = (a.context_links || []).map(({ url, label }) =>
+    `<div class="meta material">${label ? esc(label) + " — " : ""}${esc(url)}</div>`).join("");
   return `<div class="item"><div class="title">#${a.id} ${esc(a.title)}</div>
-    <div class="meta">sev ${a.sev} · ${a.age_days}d${late}${who}</div>${button}</div>`;
+    <div class="meta">sev ${a.sev} · ${a.age_days}d${late}${who}</div>${done}${links}${button}</div>`;
 }
 
 function render() {

@@ -131,8 +131,9 @@ def test_tools_and_instructions_off_the_plan_say_nothing_about_agents(tmp_path):
 def test_tools_and_instructions_on_the_plan_keep_the_agent_text(tmp_path):
     instructions, tools = _surface(tmp_path, personal_agents=True)
     assert "Act only for the signed-in person or agent (iho_whoami)." in instructions
-    assert "Automated runs skip it." in instructions and "Personal agent requests" in instructions
+    assert "Automated runs skip it." in instructions and "Personal agent requests" not in instructions
     by_name = {t.name: t for t in tools}
+    assert "personal_agent field is set to its ref" in by_name["personal_agent_list"].description
     assert "personal_agent_usage" in by_name and "agent" in by_name["brain_read"].inputSchema["properties"]
     assert "personal_agent" in by_name["tracker_create_action"].inputSchema["properties"]
     assert "agents_run" in by_name["tracker_record_event"].inputSchema["properties"]["kind"]["pattern"]

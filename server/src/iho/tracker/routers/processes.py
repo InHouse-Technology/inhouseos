@@ -22,7 +22,7 @@ from iho.tracker.auth import Identity, current_identity
 from iho.tracker.db import get_db
 from iho.tracker.models import Action, Event, OrgPerson
 from iho.tracker.routers.actions import get_process_slugs
-from iho.tracker.routers.common import overdue_by
+from iho.tracker.routers.common import action_url, overdue_by
 from iho.tracker.routers.suggestions import _aware
 from iho.tracker.schemas import _process_ref
 from iho.tracker.visibility import action_filter
@@ -149,8 +149,8 @@ def process_report(as_of: date | None = None, days: int = Query(default=90, ge=7
         unlinked.append({"area": area, "opened": len(items),
                          "done": sum(1 for a in items if a.status == "done"),
                          "open_now": sum(1 for a in items if a.status == "open"),
-                         "examples": [{"id": a.id, "title": a.title, "status": a.status, "waiting_on": a.waiting_on.email,
-                                       "asked_at": a.asked_at} for a in items[:examples]]})
+                         "examples": [{"id": a.id, "title": a.title, "url": action_url(a.id), "status": a.status,
+                                       "waiting_on": a.waiting_on.email, "asked_at": a.asked_at} for a in items[:examples]]})
     used = {p["process"] for p in out_procs if p["opened"] or p["done"] or p["open_now"]}
     return jsonable_encoder({
         "as_of": as_of, "since": since, "days": days,

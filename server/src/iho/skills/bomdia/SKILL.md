@@ -21,6 +21,7 @@ transparência e as exclusões do log descritas em `company.md`.
 
 O ritual da manhã: lido em dois minutos, resolvido em dez. Responda na língua da pessoa.
 Título: **Pacote do dia — DATA**.
+Cada item que veio de uma fonte leva o link dela ao lado ou diz de onde veio (`brain.md` → Fonte com link).
 
 Os documentos de apoio vêm em `docs` do `os_get_skill`, e os que não couberem, em `docs_to_fetch`: busque cada um
 com `os_get_skill` e `doc`, um por um. São eles: `brain.md` (como ler e
@@ -84,8 +85,8 @@ registrar a ausência (`tracker_add_absence`) e grave com o ok.
 1. Leia o Compass por `os_get_compass` antes de priorizar (`compass.md`) e o contexto
    profissional do organograma no Playbook (`company.md`).
    `brain_status` (`brain.md` → Antes de tudo). Sem brain: ofereça criar e siga sem ele.
-2. `brain_read(path="BRAIN.md")` (`CLAUDE.md` em brain antigo): schema, tabela de classificação e
-   as preferências da pessoa para os rituais.
+2. `brain_me` (preferências para os rituais, permissões, estilo) e `BRAIN.md` (`CLAUDE.md` em
+   brain antigo): schema e tabela de classificação.
 3. **Janela**: a última linha `## [AAAA-MM-DD] bomdia` ou `## [AAAA-MM-DD] sweep` em
    `wiki/log.md` (`brain_read(path="wiki/log.md", offset=-10)`), até agora. Sem linha, as
    últimas 24h. Linha `reuniao` (inclusive `lote do bomdia`) não conta.
@@ -97,14 +98,13 @@ registrar a ausência (`tracker_add_absence`) e grave com o ok.
 6. **Anotações automáticas**: `autosave` de `iho_whoami`, uma regra para o pacote inteiro
    (`brain.md` → Anotações automáticas). `true`: o rascunho das sessões, a memória curta, as
    páginas de reunião e a cópia em `raw/meet/`, o `wiki/me/connectors.md`, a página do dia e a
-   linha do log se gravam sem perguntar a cada vez, e o pacote diz o que gravou. `false` ou
-   nulo: tudo isso é mostrado e só se grava com o ok do pacote. Nulo é quem nunca respondeu
-   (conta como não). O `/setup-brain` já perguntou; o pacote pergunta mais uma vez só no
-   primeiro pacote depois do setup: `adoption.opened_days` (Coletar, item 4) é 2, ou 1 quando a
-   página da pessoa não tem a linha `Concordância com o setup-brain`. Aí, no fim, explique o que
-   seria anotado sozinho e pergunte se ela quer; a resposta vai para `brain_set_autosave`. Em
-   qualquer outro dia, ou sem resposta clara, nada muda e nenhum pacote pergunta de novo: a
-   pessoa traz o assunto quando quiser.
+   linha do log se gravam sem perguntar a cada vez, e o pacote diz o que gravou. `false` (ela
+   disse não): tudo isso é mostrado e só se grava com o ok do pacote. O pacote não pergunta
+   sobre isso: o `/setup-brain` já avisou, e a pessoa traz o assunto quando quiser.
+7. **Pacote preparado**: o `wiki/daily/AAAA-MM-DD-pacote.md` de hoje, se existir, lido antes de
+   coletar; diga no topo "Preparado às HH:MM" com as horas dele. Fonte de `## Fontes` lida hoje:
+   colete dela só depois daquela hora e junte o que o pacote traz; fonte que falhou ou que não
+   está lá: colete como sempre. O `tracker_digest` roda sempre (é ele que conta o pacote aberto).
 
 ## Ingerir as reuniões novas (antes de coletar)
 
@@ -225,8 +225,8 @@ pessoa nomeada (`tracker.md` → Regras). Não escreva nada ainda: é lista para
 
 ## Apresentar
 
-Nesta ordem, curto. Seção vazia não aparece. Todo item do tracker citado leva o id e
-o título (`tracker.md` → Item citado leva título).
+Nesta ordem, curto. Seção vazia não aparece. Cite cada item do tracker com link e contexto
+entre aspas (`tracker.md` → Item citado leva título).
 
 1. **Hoje**: reuniões com hora, e uma linha de contexto para as que têm histórico ou loop
    aberto com participante. Depois, **Preparar**: reuniões que a pessoa organiza em 2 dias
@@ -238,12 +238,12 @@ o título (`tracker.md` → Item citado leva título).
 3. **Posso fazer** (abaixo).
 4. **Faxina** (abaixo; some quando `stale` vem vazio).
 5. **Cobrar**: os vencidos que a pessoa espera (`overdue_i_am_waiting`), na ordem da fila,
-   um por linha: id e título, quem cobrar, há quantos dias venceu, qual cobrança é (1ª, 2ª,
-   3ª) e onde (a thread original, com link). **Sem mensagem redigida** (`armadilhas.md`): o
-   texto só se ela pedir, e aí 1ª neutra, 2ª com prazo, 3ª propõe tirar do chat.
+   um por linha: `[OL-NNNN](url) "contexto curto"`, quem cobrar, há quantos dias venceu,
+   qual cobrança é (1ª, 2ª, 3ª) e onde (a thread original, com link). **Sem mensagem
+   redigida** (`armadilhas.md`): o texto só se ela pedir, e aí 1ª neutra, 2ª com prazo, 3ª propõe tirar do chat.
 6. **Decidir**: decisões dela com prazo perto ou vencido. Depois, as decididas na janela: uma
-   linha cada, com o desfecho, quem decidiu e a página que cita o `D-NNNN`, onde o desfecho
-   vai entrar em `## Decisões`.
+   linha cada, com `[D-NNNN](url) "pergunta curta"`, o desfecho, quem decidiu e a página
+   que cita a decisão, onde o desfecho vai entrar em `## Decisões`.
 7. **Seu time** (só se o digest trouxe `team_stuck`; sem ele, a seção não aparece). É
    a árvore inteira abaixo da pessoa, não só os diretos, e é para **ajudar a destravar**,
    nunca para cobrar.
@@ -252,12 +252,12 @@ o título (`tracker.md` → Item citado leva título).
      `totals.bands`). Espera de terceiro (`totals.external`) entra só no total, nunca nos
      itens.
    - Depois, os itens de `team_stuck.top` (até 5, já na ordem: vencidas primeiro, depois a
-     mais antiga), um por linha: link e título, quem espera quem e há quanto tempo, a
+     mais antiga), um por linha: link e contexto entre aspas, quem espera quem e há quanto tempo, a
      cobrança ("nunca cobrada" se `bumped` é falso, senão "sem cobrança há
      `days_without_bump` dias") e quem destrava (`unblocker`). Pessoa abaixo de um reporte
      direto ganha "(time do Bruno)", pelo `via`. Nota para si (`self_note`): "a Ana anotou
-     para si há N dias", sem quem destrava. Exemplo: `[OL-0123](url) Contrato do frete — a
-     Dani espera a Ana há 40 dias, nunca cobrada — quem destrava: Ana`.
+     para si há N dias", sem quem destrava. Exemplo: `[OL-0123](url) "contrato do frete".
+     A Dani espera a Ana há 40 dias, nunca cobrada. Quem destrava: Ana`.
    - Quem destrava é de fora do time (`unblocker_in_team` falso): diga o nome; "fala com a
      liderança dele" só se o organograma estiver na sessão. Quem destrava é a própria
      pessoa: "você destrava"; o item já está na fila dela.
@@ -352,10 +352,13 @@ mais perto antes da idade; no empate, **Em jogo agora** da memória curta. Item 
 
 **Formato**: até 10 itens; passou disso, "mais N". Um por linha:
 
-`N. OL-0042 título curto — por quê ("sev2, prazo amanhã, uma colega espera") — o que fazer agora ("mandar o valor", "responder à pessoa na thread")`
+`N. [OL-0042](url) "título curto" — por quê ("sev2, prazo amanhã, uma colega espera") — o que fazer agora ("mandar o valor", "responder à pessoa na thread")`
 
 Item que o agente consegue fazer ou adiantar ganha no fim a letra da oferta: `(posso: B)`.
 Nada que dependa dela: "Nada na sua fila hoje."
+
+**Plano**: as 3 primeiras da fila sem `suggested_plan` ganham um plano proposto (`tracker.md`),
+com letra de oferta; com o "pode", grave no `tracker_update_action`. Nunca o tracker inteiro.
 
 <!-- agents -->
 ### Agentes pessoais
@@ -365,10 +368,12 @@ mencionar o plano. Quem executa os agentes é a rotina `/meus-agentes`, uma tare
 conta do Claude da pessoa. O pacote não executa agente: mostra o que espera por ela, colhe o ok
 e cuida para a rotina estar viva. Grupo vazio some; seção vazia some.
 
-Para cada ação, olhe a entrada mais recente de `notes` e ponha a ação em um grupo:
+Para OL antiga sem `done_definition`, mostre em **Parou**, proponha o pronto e peça confirmação.
+Só depois do ok grave o critério com `tracker_update_action` para a rotina poder executar.
+Para as demais, olhe a entrada mais recente de `notes` e ponha a ação em um grupo:
 
 - **Esperando seu ok**: nota de agente (com `payload.agent`) que traz `proposal`. Uma linha cada:
-  id e título, o agente, `proposal.summary` e o link da ação, onde está o botão Aprovar.
+  `[OL-NNNN](url) "contexto curto"`, o agente e `proposal.summary`. O link leva ao botão Aprovar.
 - **Parou**: nota de agente sem `proposal`, ou com `result.status` `verify_failed` ou `error`.
   Uma linha com o motivo que a nota dá e o que destrava: input faltando é pedir a quem
   solicitou, com o link do pedido; `verify_failed` e `error` pedem que ela confira no sistema de
@@ -393,8 +398,9 @@ ela pode rodar `/meus-agentes` aqui uma vez. Rotina em dia: nada a dizer.
 **Pedidos para agentes.** Item de **Chegou** cujo pedido combina com a `description` de um agente
 publicado: em vez de ação comum, proponha pedir o trabalho ao agente (`tracker.md` → Agentes
 pessoais → Pedir o trabalho), com `personal_agent`, o pedido no título e os inputs que não cabem
-nele no `context`. Agente dela: a ação
-espera por ela e a rotina prepara. Agente de colega: espera pelo dono. Só com o ok.
+nele no `context`. Proponha o pronto (`done_definition`) e peça confirmação à pessoa antes de
+abrir a OL para execução. A ação espera pelo dono do agente, que pode ser a própria pessoa
+ou um colega.
 
 <!-- /agents -->
 ### Posso fazer
@@ -414,6 +420,10 @@ Decidir: o agente consegue entregar isso **nesta conversa**, com as ferramentas 
   (`tracker_post_project_update`);
 - **mensagem**: redigir pronta para colar, quando o item pede uma (nível 1: a pessoa envia).
   Cobrança não é oferta.
+
+Item com `suggested_plan`: as ofertas saem dos passos `agente` e `agente_com_ok` (este,
+preparado para ela aprovar); passo `pessoa` nunca vira oferta. O plano é sugestão: **Nunca é
+oferta** continua valendo.
 
 <!-- agents -->
 Ação de agente pessoal não vira oferta: quem executa é a rotina (**Agentes pessoais**).
@@ -456,7 +466,7 @@ que aconteceu depois: resposta, entrega, arquivo, PR mergeado, decisão. Item qu
 - **não deu para saber**: a pergunta de uma linha que resolve ("o fornecedor mandou a
   planilha?").
 
-**Formato**: uma por linha, com letra continuando as de **Posso fazer**: `D. OL-0042 título —
+**Formato**: uma por linha, com letra continuando as de **Posso fazer**: `D. [OL-0042](url) "título curto" —
 parada há 19 dias — o que a fonte mostra (link) — a saída proposta`. Quando o sinal diz mais
 paradas do que as 3, "mais N; vêm nos próximos pacotes". A resposta é a mesma de **Posso
 fazer** (`pode D`), e para fechar, mudar prazo ou desistir o "pode" é a confirmação (nível 2).
@@ -475,7 +485,8 @@ ou que não quer mais perguntas, a seção não volta. Fora desses dias, quando 
 formato do pacote ("isso não me serve", "queria ver X aqui"), siga o mesmo destino abaixo.
 
 **Perguntar**: até 3 perguntas numeradas, sobre o que ela viu hoje, citando a seção ou o item
-("a Sua fila pôs a OL-0042 em primeiro; é o que você faria primeiro?"). Não é questionário.
+(`[OL-0042](url) "enviar proposta" ficou no topo da Sua fila. Você começaria por aí?`).
+Não é questionário.
 - 1º pacote: o que ela esperava ver e não veio; uma fonte que faltou (canal, rótulo de e-mail,
   reunião recorrente, painel ou sistema do time); o que sobrou.
 - 3º e 5º: se a ordem da fila bate com a dela; seção que ela pula ou que veio longa demais;
@@ -486,9 +497,8 @@ Feche com "Responda do seu jeito, ou pule." A pergunta nunca trava o pacote nem 
 **Para onde vai a resposta**, pelas camadas de `company.md` (padrão, empresa, pessoa; a
 pessoal vale mais). Mostre o ajuste em uma linha e só grave com o ok:
 - **Dela**: seção que não serve para ela, ordem, tamanho, tom, um critério pessoal de
-  prioridade. Vai para as preferências dela para os rituais do InHouseOS, no `BRAIN.md` do
-  brain dela (`## Ritual preferences` no modelo; valem só dentro desses rituais; `brain.md`:
-  releia, use o head lido, confira por leitura). Canal ou fonte a
+  prioridade. Vai para as preferências dela para os rituais do InHouseOS, por `brain_set_me` com
+  o motivo (valem só dentro desses rituais). Canal ou fonte a
   incluir ou excluir vai para `## Fontes` de `wiki/people/<e-mail>.md`. Diga que vale a
   partir do próximo pacote.
 - **Do time ou da empresa**: o que todos ou uma área deveriam ver ou deixar de ver (uma seção

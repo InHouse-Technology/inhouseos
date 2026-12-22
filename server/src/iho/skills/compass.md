@@ -30,6 +30,15 @@ Para nomear ou remover editor, altere `editors:` no front matter, uma lista YAML
 Só quem já pode publicar faz isso. Nunca deixe a régua autorizar violação da privacidade
 ou dos protocolos.
 
+**Prioridade declarada na conversa.** Prioridade ou direção da empresa ou do time ("agora X
+vem antes de Y") não é preferência pessoal: antes de anotar, leia `os_get_compass` e o
+`compass_editor` de `iho_whoami`. Fora do Compass ou em conflito com ele, avise; nunca grave
+só na memória pessoal. Com `compass_editor=true`, diga em uma linha que o Compass é a direção
+que todo agente da empresa segue, mostre o conflito com a versão e sugira o `/compass`, sem
+insistir na prioridade antiga. Sem permissão, siga o Compass e ofereça anotar como preferência
+dela ou redigir o ponto para quem publica, que ela envia. Sem Compass (`configured=false`),
+diga isso.
+
 ## 1. Critérios de ordem
 
 O que a pessoa faz primeiro hoje. Empate vai para o critério seguinte.

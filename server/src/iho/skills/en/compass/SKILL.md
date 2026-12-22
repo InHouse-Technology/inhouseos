@@ -28,6 +28,9 @@ Compass, also a person named in `editors:`).
 
 ## Update
 
+This flow also starts when the person accepts the suggestion to update the Compass
+(`compass.md` → A priority stated in conversation), with the conflict in interview item 2, 3 or 4.
+
 Before the interview, call `iho_whoami`: `compass_editor` says whether the person can publish.
 Publishing is `os_set_compass`: an active human admin, active human C-level member, or active
 human member named in `editors:` of the already published Compass. Agents never publish.

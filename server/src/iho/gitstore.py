@@ -105,6 +105,13 @@ class GitStore:
                         files[m.name] = f.read()
         return files
 
+    def has(self, name: str, path: str) -> bool:
+        """Whether the head holds `path`: a file, or a folder with something in it. Reads no file."""
+        head = self.head(name) if self.exists(name) else None
+        if head is None:
+            return False
+        return bool(self._git(name, "ls-tree", "--name-only", head, "--", path.rstrip("/")).stdout.strip())
+
     def read_file(self, name: str, ref: str | None, path: str) -> bytes | None:
         """One file at an immutable commit, without archiving the entire brain."""
         if ref is None:

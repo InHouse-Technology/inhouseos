@@ -65,7 +65,8 @@ the `## [TODAY] bomdia` line in `wiki/log.md`. Without a brief today, use the la
 
 ## Present
 
-Keep it short, every tracker item with ID and title:
+For each item drawn from a source, link to it inline or name the source (`brain.md` → Source links).
+Keep it short. Cite each tracker item in the format from `tracker.md` → Cited items include their title.
 
 1. **Closed today**: what was resolved in the tracker and wiki today.
 2. **Follow-ups sent**: those they sent; propose `tracker_bump_action` for each.

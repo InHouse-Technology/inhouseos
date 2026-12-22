@@ -84,17 +84,17 @@ def test_executor_rules(tracker):
 
 
 def test_personal_agent_applied_is_derived_over_what_was_sent(tracker):
-    a = action(tracker, "Preferencia teste_3 na LCA", personal_agent=REF)
+    a = action(tracker, "Preferencia teste_3 na LCA", personal_agent=REF, done_definition="Preferência ativa.")
     agent_applies(tracker, a["id"])
     got = close(tracker, a["id"], actor=BIA, executor="human")
     assert got["executor"] == "agent"
     # uma acao do mesmo agente sem passo aplicado nao vira agent
-    b = action(tracker, "Preferencia teste_4 na LCA", personal_agent=REF)
+    b = action(tracker, "Preferencia teste_4 na LCA", personal_agent=REF, done_definition="Preferência ativa.")
     assert close(tracker, b["id"], actor=BIA)["executor"] is None
 
 
 def test_reopen_clears_the_executor_and_the_old_applied_step(tracker):
-    a = action(tracker, "Preferencia teste_3 na LCA", personal_agent=REF)
+    a = action(tracker, "Preferencia teste_3 na LCA", personal_agent=REF, done_definition="Preferência ativa.")
     agent_applies(tracker, a["id"])
     close(tracker, a["id"], actor=BIA)
     reopened = run(tracker, "tracker_reopen_action", {"action_id": a["id"], "reason": "faltou a outra loja"})
@@ -134,7 +134,7 @@ def test_metrics_execution(tracker):
 def test_migration_derives_only_what_it_can(tmp_path):
     path = tmp_path / "tracker.db"
     t = Tracker(path, personal_agent_exists=lambda ref: True)
-    by_agent = action(t, "Preferencia teste_3 na LCA", personal_agent=REF)
+    by_agent = action(t, "Preferencia teste_3 na LCA", personal_agent=REF, done_definition="Preferência ativa.")
     agent_applies(t, by_agent["id"])
     close(t, by_agent["id"], actor=BIA)
     by_person = action(t, "Mandar contrato")

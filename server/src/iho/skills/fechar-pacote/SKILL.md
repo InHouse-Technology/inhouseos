@@ -62,7 +62,8 @@ linha (não abra o pacote agora).
 
 ## Apresentar
 
-Curto, cada item do tracker com id e título:
+Cada item que veio de uma fonte leva o link dela ao lado ou diz de onde veio (`brain.md` → Fonte com link).
+Seja breve. Cite cada item do tracker no formato de `tracker.md` → Item citado leva título.
 
 1. **Fechado hoje**: o que saiu do tracker e da wiki no dia.
 2. **Cobranças enviadas**: as que ela mandou; proponha o `tracker_bump_action` de cada uma.

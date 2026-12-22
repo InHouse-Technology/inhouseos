@@ -63,6 +63,9 @@ COMPANY_SKILLS_DIR = "skills/"
 # os_get_skill and records its run with tracker_record_event kind=agents_run (routine_last_run_at).
 AGENTS_ROUTINE = "meus-agentes"
 DAILY_BRIEF = "bomdia"  # identity of the morning brief, the ritual that opens the day (tracker_digest)
+# The daily package routine (iho.daily_package): the person's own scheduled routine fetches it with os_get_skill
+# and fills the sources of the package the server prepared; while it runs, no first-answer note goes out.
+DAILY_PACKAGE = "preparar-pacote"
 # Characters of a skill's text, company sections and whole support docs in one os_get_skill result. Above it,
 # a client may not take the result whole (Claude Code moves it to a file) and every chat pays for it.
 SKILL_BUDGET = 40_000
@@ -770,18 +773,15 @@ class SkillBook:
                               *(f"# {d['name']}\n\n{d['text']}" for d in skill["docs"])])
 
     def triggers(self) -> str:
-        """Each ritual once, by its name in every edition (the slash command), and nothing else: the instructions
-        say a ritual runs on that command or when the person explicitly asks for it, so a loose phrase per
-        ritual (in either language) would only read as one more trigger. The `when` stays in os_list_skills."""
-        return ", ".join("/".join(dict.fromkeys(skills[identity].name for skills, _ in self.editions.values()))
-                         for identity in self.skills)
+        """Only slash commands in the company language. Aliases and `when` stay in os_list_skills."""
+        skills, _ = self.editions[self.language()]
+        return ", ".join(skill.name for skill in skills.values())
 
     def instructions(self) -> str:
         return (
             "Rituals run only when the person types the slash command or explicitly asks for that ritual; a "
-            "greeting alone is not a request. os_get_skill returns the current steps (docs_to_fetch: support docs "
-            "that did not fit). Company rituals are written by its admins. The rituals: "
-            f"{self.triggers()}."
+            "greeting alone is not a request. os_get_skill returns the current steps. "
+            f"The rituals: {self.triggers()}."
         )
 
 
@@ -870,6 +870,11 @@ def company_values(settings: Settings, lang: Language = "pt", connector_policy: 
         "server": settings.normalized_public_url,
         "connector_url": f"{settings.normalized_public_url}/mcp",
         "tracker_board": tracker_board(settings) or ("none" if lang == "en" else "nenhum"),
+        # the daily package (iho.daily_package): when the server prepares it and when the person's routine should
+        # run, a quarter of an hour later; "off" when the server prepares none
+        "package_time": (f"{settings.daily_package_hour:02d}:15" if settings.daily_package
+                         else ("off" if lang == "en" else "desligado")),
+        "company_timezone": settings.company_timezone,
     }
 
 

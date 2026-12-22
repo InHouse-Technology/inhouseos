@@ -135,6 +135,48 @@ class Settings(BaseSettings):
     backup_every_hours: float = 24
     backup_keep: int = 7
 
+    # the daily package (iho.daily_package): the part of the daily brief the server already knows, written to
+    # each active person's brain before the conversation. Off: nothing is prepared and no note goes out.
+    # Prepared at daily_package_hour, then checked every daily_package_checkin_hours within business_hours
+    # ("HH-HH", both included), on business days, in company_timezone.
+    daily_package: bool = True
+    daily_package_hour: int = 6
+    daily_package_checkin_hours: int = 2
+    business_hours: str = "08-18"
+    company_timezone: str = "America/Sao_Paulo"
+
+    @field_validator("business_hours")
+    @classmethod
+    def _hours_range(cls, value: str) -> str:
+        m = re.fullmatch(r"\s*(\d{1,2})\s*-\s*(\d{1,2})\s*", value)
+        if not m or not 0 <= int(m[1]) <= int(m[2]) <= 23:
+            raise ValueError("IHO_BUSINESS_HOURS must be HH-HH, e.g. 08-18")
+        return f"{int(m[1]):02d}-{int(m[2]):02d}"
+
+    @field_validator("company_timezone")
+    @classmethod
+    def _known_zone(cls, value: str) -> str:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("IHO_COMPANY_TIMEZONE must be an IANA zone, e.g. America/Sao_Paulo") from exc
+        return value
+
+    @field_validator("daily_package_hour")
+    @classmethod
+    def _hour(cls, value: int) -> int:
+        if not 0 <= value <= 23:
+            raise ValueError("IHO_DAILY_PACKAGE_HOUR must be 0 to 23")
+        return value
+
+    @field_validator("daily_package_checkin_hours")
+    @classmethod
+    def _checkin(cls, value: int) -> int:
+        if not 1 <= value <= 6:
+            raise ValueError("IHO_DAILY_PACKAGE_CHECKIN_HOURS must be 1 to 6")
+        return value
+
     search_log_enabled: bool = True
     search_log_retention_days: int = 183
 

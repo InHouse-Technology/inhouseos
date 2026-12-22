@@ -21,16 +21,38 @@ agente de mais ninguém enxerga.
 - **Título curto, explicação no `context`.** O título da ação e a pergunta da decisão são uma
   linha só, de até uns 100 caracteres, que dá para agir lendo na lista: o que fazer ou decidir,
   sobre o quê. Sem histórico nem justificativa; título que não cabe numa linha costuma ser mais
-  de uma ação. O resto vai no `context` (markdown, até 2.000 caracteres): por que o item existe;
+  de uma ação. O resto vai no `context` (markdown, sem limite prático): por que o item existe;
   de onde veio (reunião, thread, e-mail), citado com link ou `[[pagina]]`, nunca colado; o que
   já foi tentado ou combinado; e, na decisão, as opções e o que acontece depois de cada uma.
   `source` e `source_ref` continuam sendo o link da origem. O `context` é o porquê e muda pouco;
   o andamento (parte entregue, resposta que chegou) vai em nota.
-- **Item citado leva título.** `OL-NNNN` (ação) e `D-NNNN` (decisão), sempre seguidos do
-  título curto; nunca só o número. Com link quando o campo `url` do item for um endereço
-  completo (`https://…`); sem isso, use `<tracker>/ol/<id>` para ação e `<tracker>/d/<id>`
-  para decisão, com o id numérico sem zeros à esquerda. `<tracker>` é o endereço base
-  conhecido da instalação; sem ele, só o id e o título. Nunca invente o endereço.
+- **Pronto.** Registre em `done_definition` o resultado que dá para conferir, por exemplo
+  “A Vértice recebeu a proposta com o frete separado por região”. É opcional na criação
+  comum e no lote de reunião. Não interrompa o registro para perguntar.
+<!-- agents -->
+  Antes de atribuir a um agente, proponha o pronto e peça confirmação à pessoa antes de
+  executar. Só delegue com o pronto confirmado, já salvo ou no mesmo pedido. Vale para
+  `personal_agent` e para `waiting_on_email` de agente registrado (`@agents.iho`). Sem pronto,
+  o tracker recusa com `done_definition_required`. Em OL antiga sem pronto, combine e grave
+  o critério antes de executar.
+<!-- /agents -->
+- **Plano sugerido.** Ao criar a OL, se a conversa tem contexto, inclua em `suggested_plan`
+  3 a 5 passos curtos, cada um com quem faz: `agente` (faz e avisa), `agente_com_ok` (prepara
+  e a pessoa aprova) ou `pessoa` (conversa, negociação, decisão), e o `session_id` da sessão
+  desta conversa. Sem contexto, crie sem plano: não invente nem pergunte. O plano é sugestão,
+  nunca ordem: quem executa parte dele e decide. Quando a OL muda de rumo (reatribuída, escopo
+  novo, parte entregue), refaça o plano no `tracker_update_action`.
+- **Material de apoio.** Quando a pessoa citar onde está a pasta, arquivo do Drive, artefato,
+  canal do Slack ou página do brain, guarde o endereço em `context_links`. Use o endereço
+  informado, sem inventar nem abrir o material. O pronto e os links têm a mesma visibilidade
+  da OL. Evite detalhes sensíveis e links com credenciais.
+- **Item citado leva título.** Em toda resposta, mesmo fora dos rituais, use
+  `[OL-NNNN](url) "contexto curto"` ou `[D-NNNN](url) "contexto curto"`. Nunca só o número.
+  Resuma o título da ação ou a pergunta da decisão em poucas palavras, entre aspas,
+  na língua da conversa. Em listas, cada linha traz o item assim. Vale também no brain/wiki.
+  Use o campo `url` da resposta se for um endereço completo (`https://…`). Senão, use
+  `<tracker>/ol/<id>` ou `<tracker>/d/<id>`, com o id numérico sem zeros à esquerda.
+  Sem a base do tracker, use só o id e o contexto entre aspas. Nunca invente o endereço.
 - **Só com pedido explícito e destinatário claro.** Abra pendência quando alguém pediu algo a
   uma pessoa nomeada (ou prometeu a alguém) e a resposta não veio. Não abra: conversa
   resolvida na hora, pedido difuso a um canal, item de plano ou planilha, pendência que você
@@ -70,7 +92,10 @@ agente de mais ninguém enxerga.
 | Campo | O que é |
 |---|---|
 | `title` | uma linha curta (até uns 100 caracteres): o que fazer, sobre o quê |
-| `context` | opcional, markdown até 2.000 caracteres: por quê, de onde veio (com link), o que já foi tentado. Nada sensível |
+| `context` | opcional, markdown: por quê, de onde veio (com link), o que já foi tentado, o que já se sabe. Nada sensível. Teto de 50.000 caracteres, só contra abuso |
+| `done_definition` | o que precisa ser verdade para concluir a OL (teto de 5.000 caracteres) |
+| `context_links` | itens com `url` não vazia (até 2.048 caracteres) e `label` opcional (até 100); teto de 100 links |
+| `suggested_plan` | `steps` de uma linha cada (`text` até 1.000 caracteres; teto de 30 passos) e `who` (`agente`, `agente_com_ok` ou `pessoa`); `session_id` opcional. O servidor grava quem fez e quando |
 | `waiting_on_email` | quem deve, uma pessoa |
 | `requester_email` | quem pediu |
 | `type` | `loop` (a pessoa pediu) ou `commitment` (a pessoa prometeu) |
@@ -116,6 +141,13 @@ Exemplos:
   `null` limpa campo opcional. `context` omitido fica como está; `context: ""` limpa; enviado,
   substitui o anterior inteiro: leia o atual antes e mantenha o que ainda vale. Ação fechada:
   `tracker_reopen_action` antes.
+- **Pronto e links** aparecem na lista mesmo sem `include_context`. Em `tracker_update_action`,
+  `done_definition` vazio ou nulo limpa o pronto quando permitido. Use
+  `add_context_links=[{"url":"https://example.com/pasta","label":"Propostas"}]` para incluir
+  ou mudar o rótulo e `remove_context_links=["https://example.com/pasta"]` para remover.
+  A URL exata identifica o link. Remoções vêm antes das inclusões.
+- **Plano** também aparece na lista e no digest. `suggested_plan` enviado substitui o plano
+  inteiro, `null` apaga, e o histórico da OL guarda os passos anteriores.
 - **Cobrar**: `tracker_bump_action`, só depois que a pessoa disse que cobrou.
 - **Fechar**: `tracker_close_action(action_id, evidence, status, expect_title_contains)`.
   `done`; `wontfix` com `reason`; `moved` (virou issue ou outra coisa); `duplicate` com
@@ -158,6 +190,11 @@ Exemplos:
   poucos itens que você vai discutir a fundo (investigar, preparar reunião, decidir, reescrever),
   com o filtro mais estreito que os cobre (pessoa, projeto, status). Nunca para varrer a lista
   inteira. A tela do item (`url`) mostra o `context` para a pessoa.
+- **Ler uma OL a fundo**: `tracker_get_action(action_id)` traz o briefing em Markdown: estado numa
+  frase, próximo passo, pronto, contexto, links, plano e a linha do tempo inteira (notas, cobranças,
+  mudanças, fechamentos e reaberturas; a lista só traz as 3 últimas notas). Leia antes de cobrar,
+  fechar, reatribuir ou responder sobre uma OL. Na lista, `state` é a mesma frase de estado; campos
+  descritos como derivados (`overdue_by`, `age_days`...) o servidor calcula, não se gravam.
 - **Saiu do seu acompanhamento**: o digest traz `moved_away`, ações abertas reatribuídas em
   que a pessoa deixou de ser `requester` ou `waiting_on` e não está mais em nenhum dos dois
   papéis. Passe `since` com o início da janela do pacote; sem ele, são as últimas 24h.
@@ -178,7 +215,7 @@ nem preencha `personal_agent`, que o tracker recusa com `personal_agents_unavail
 
 - **Pedir o trabalho**: descubra com `personal_agent_list`; com o ok da pessoa, abra
   `tracker_create_action` com `waiting_on_email` do dono, `personal_agent` igual à `ref`
-  publicada, o pedido no título (com os inputs, se couberem na linha), os demais inputs e o porquê
+  publicada, o pronto confirmado em `done_definition`, o pedido no título (com os inputs, se couberem na linha), os demais inputs e o porquê
   no `context` e o link do pedido em `source_ref`. Valem as regras de abertura e duplicata.
 - **Validar a referência**: o tracker confere a publicação ao criar ou definir `personal_agent`,
   por MCP ou HTTP. Agente não publicado retorna `unknown_personal_agent`. Dono diferente de
@@ -281,4 +318,5 @@ Ferramenta ausente ou erro em qualquer chamada:
    uma linha por operação, com a ferramenta e os campos:
    `- [ ] tracker_create_action {"title": "...", "context": "...", "waiting_on_email": "...", "sev": 2}`.
 4. **Reproduzir**: a próxima skill com tracker procura `- [ ]` nessas seções dos últimos 7
-   dias, reproduz em ordem (as regras valem) e troca a linha por `- [x] ... → OL-NNNN`.
+   dias, reproduz em ordem (as regras valem) e troca a linha por
+   `- [x] ... → [OL-NNNN](url) "contexto curto"`.

@@ -54,10 +54,12 @@ em minúsculas, com hífens. Se o servidor recusar, mostre o erro e corrija com 
 
 ## 4. Testar
 
-Ofereça abrir uma ação de teste para o próprio agente, com um caso real e pequeno:
-`tracker_create_action(waiting_on_email=<a pessoa>, personal_agent=<ref>, title=<o pedido, em uma
-linha>, context=<os inputs que não cabem no título e o porquê>)`. Só com o ok. Diga que a próxima execução da rotina vai preparar a proposta e esperar
-o ok dela na tela da OL (botão Aprovar) ou no chat.
+Ofereça um teste pequeno com um caso real. Proponha o pronto e peça confirmação à pessoa
+antes da execução. Só depois do ok abra a OL com
+`tracker_create_action(waiting_on_email=<a pessoa>, personal_agent=<ref>, done_definition=<pronto confirmado>,
+title=<o pedido em uma linha>, context=<os inputs que não cabem no título e o porquê>)`.
+A próxima execução da rotina vai preparar a proposta e esperar o ok dela na tela da OL
+(botão Aprovar) ou no chat.
 
 ## 5. A rotina
 

@@ -56,6 +56,8 @@ def test_agent_has_own_queue_and_brain_and_never_decides(server):
 
     async def owner_delegates(s):
         return await call(s, "tracker_create_action", {"waiting_on_email": AGENT_EMAIL,
+                                                       "done_definition": "Causa do bug documentada.",
+                                                       "context_links": [{"url": "wiki/frete.md"}],
                                                        "title": "Investigar o bug do frete da loja X"})
     delegated = run(base, owner_delegates)
 
@@ -78,6 +80,8 @@ def test_agent_has_own_queue_and_brain_and_never_decides(server):
     me, queue, boot, wrote, asked, decide, approve, answer, register_, peek, mine = run(base, as_agent, token)
     assert me["kind"] == "agent" and me["owner"] == "ana@example.com" and me["email"] == AGENT_EMAIL
     assert [a["id"] for a in queue["on_you"]] == [delegated["id"]]
+    assert queue["on_you"][0]["done_definition"] == "Causa do bug documentada."
+    assert queue["on_you"][0]["context_links"][0]["url"] == "wiki/frete.md"
     assert boot["repo"] == f"agents/{AGENT}" and wrote["head"]
     assert asked["status"] == "open"
     assert decide["error"].startswith("agent_cannot_decide")

@@ -23,6 +23,7 @@ logging transparency and exclusions described in `company.md`.
 
 The morning ritual: two minutes to read, ten to work through. Respond in the person’s language.
 Title: **Daily brief — DATE**.
+Link or name sources inline (`brain.md` → Source links).
 
 The support documents come in `docs` from `os_get_skill`, and the ones that do not fit, in `docs_to_fetch`: fetch
 each with `os_get_skill` and `doc`, one by one. They are: `brain.md`
@@ -90,8 +91,8 @@ had no brief. If the person says they were on vacation, off or away, offer to re
 1. Read the Compass through `os_get_compass` before prioritizing (`compass.md`) and the
    org chart’s professional context in the Playbook (`company.md`).
    `brain_status` (`brain.md` → Before anything else). No brain: offer to create it and continue without it.
-2. `brain_read(path="BRAIN.md")` (`CLAUDE.md` in an older brain): schema, classification table and
-   the person's preferences for the rituals.
+2. `brain_me` (ritual preferences, permissions, style) and `BRAIN.md` (`CLAUDE.md` in an
+   older brain): schema and classification table.
 3. **Window**: the last `## [AAAA-MM-DD] bomdia` or `## [AAAA-MM-DD] sweep` line in
    `wiki/log.md` (`brain_read(path="wiki/log.md", offset=-10)`), until now. No line: the
    last 24 hours. A `reuniao` line (including `lote do bomdia`) does not count.
@@ -102,16 +103,14 @@ had no brief. If the person says they were on vacation, off or away, offer to re
 5. **Short memory**: `wiki/memory.md`, for the queue; with no file, or with `updated` before
    yesterday, rewrite it (`brain.md` → Short memory), according to `autosave`.
 6. **Automatic notes**: `autosave` from `iho_whoami`, one rule for this whole brief
-   (`brain.md` → Automatic notes). `true`: the session notes, the short memory, the meeting
-   pages and their `raw/meet/` copy, `wiki/me/connectors.md`, today's page and the log line are
-   written without asking each time, and the brief says what it wrote. `false` or null: they are
-   shown and written only with the brief's ok. Null means the person never answered (it counts
-   as no). `/setup-brain` already asked; the brief asks once more only in the first brief after
-   setup: `adoption.opened_days` (Collect, item 4) is 2, or 1 when the person's page has no
-   `Agreed to setup-brain` line. Then, at the end, explain what would be noted on its own and
-   ask whether they want it; the answer goes to `brain_set_autosave`. On any other day, or
-   without a clear answer, nothing changes and no brief asks again: the person brings it up
-   when they want.
+   (`brain.md` → Automatic notes). `true`: what it writes (session notes, short memory, meeting
+   pages and their `raw/meet/` copy, `wiki/me/connectors.md`, today's page, the log line) goes in
+   without asking, and the brief says what it wrote. `false`: shown, and written only with the
+   brief's ok. The brief does not ask about it: `/setup-brain` already said it is on.
+7. **Prepared package**: if today's `wiki/daily/AAAA-MM-DD-pacote.md` exists, read it before
+   collecting and show its times at the top. A source read today in `## Sources`: collect only
+   after that time, plus what the package has; failed or absent: collect as usual.
+   `tracker_digest` always runs (it counts the brief as opened).
 
 ## Ingest new meetings (before collecting)
 
@@ -238,8 +237,8 @@ this is a list for the person to decide on.
 
 ## Present
 
-In this order, briefly. An empty section is not shown. Every cited tracker
-item includes its ID and title (`tracker.md` → Cited items include their title).
+Keep this order. Be brief. Skip empty sections. For tracker items, follow
+`tracker.md` → Cited items include their title.
 
 1. **Today**: meetings with times, plus one line of context for those with history or
    an open loop involving a participant. Then **Prepare**: meetings they organize in
@@ -250,14 +249,14 @@ item includes its ID and title (`tracker.md` → Cited items include their title
 <!-- /agents -->
 3. **I can help** (below).
 4. **Cleanup** (below; omitted when `stale` is empty).
-5. **Follow up**: overdue items they await (`overdue_i_am_waiting`), in queue order,
-   one per line: ID and title, whom to follow up with, days overdue, which follow-up
-   (1st, 2nd, 3rd) and where (original thread, linked). **No drafted message**
+5. **Follow up**: `overdue_i_am_waiting`, in queue order. One per line:
+   `[OL-NNNN](url) "short title"`, whom to contact, days overdue, follow-up number
+   (1st, 2nd, 3rd) and original thread link. **No drafted message**
    (`armadilhas.md`): wording only on request; then 1st neutral, 2nd with a deadline,
    3rd proposes moving out of chat.
-6. **Decide**: their decisions approaching or past deadline. Then those decided within
-   the window: one line each with outcome, decider and the page citing `D-NNNN`, where
-   the outcome will go in `## Decisões`.
+6. **Decide**: their overdue or upcoming decisions. Then those decided in the window,
+   one per line: `[D-NNNN](url) "short question"`, outcome, decider and the citing page
+   where the outcome goes under `## Decisões`.
 7. **Your team** (only if the digest returned `team_stuck`; without it, the section is not
    shown). It is the whole tree below the person, not only direct reports, and it is
    there to **help unblock**, never to pressure.
@@ -265,13 +264,12 @@ item includes its ID and title (`tracker.md` → Cited items include their title
      8 to 30 days 12 · over 30 days 7 · 3 waiting on an external party" (`members`, `totals`
      and `totals.bands`). External waits (`totals.external`) appear only in the total, never
      as items.
-   - Then the items from `team_stuck.top` (up to 5, already ordered: overdue first, then
-     oldest), one per line: link and title, who awaits whom and for how long, the follow-up
+   - Then `team_stuck.top` (up to 5, overdue first, then oldest), one per line:
+     link and quoted context, who awaits whom and for how long, follow-up
      status ("never followed up" when `bumped` is false, otherwise "no follow-up for
      `days_without_bump` days") and who can unblock it (`unblocker`). Someone below a direct
      report gets "(Bruno's team)", from `via`. A note to self (`self_note`): "Ana wrote it as a
-     note to self N days ago", without who unblocks. Example: `[OL-0123](url) Freight contract —
-     Dani has been waiting on Ana for 40 days, never followed up — unblocks: Ana`.
+     note to self N days ago", without who unblocks.
    - The unblocker is outside the team (`unblocker_in_team` false): give the name; "talk to
      their manager" only if the org chart is in the session. The unblocker is the person
      themself: "you unblock it"; the item is already in their queue.
@@ -324,8 +322,7 @@ item includes its ID and title (`tracker.md` → Cited items include their title
     future `review_at`);
     decisions overdue more than 7 days.
 16. **Daily brief**: one line with their week, from `adoption.week`, if
-    `adoption.enough_data` (“Your brief: 3 of 4 days this week, goal 4 of 5; 1 day without
-    a brief (14-10), the maximum”). On Monday, last week from `adoption.last_week` (“Last
+    `adoption.enough_data` (“Your brief: 3 of 4 days this week, goal 4 of 5”). On Monday, last week from `adoption.last_week` (“Last
     week: 4 of 5, met”). If the Brief process alert went at the top, skip this line: the top
     already said it.
 17. **Short memory** (if rewritten): the short diff, for them to adjust.
@@ -345,8 +342,7 @@ core: the domain check, privacy, never sending, approval before writing to the t
 
 ### Your queue
 
-One numbered list with **everything that depends on the person today**, so they do
-not have to assemble the order mentally. Include:
+One numbered list with **everything that depends on the person today**. Include:
 
 - their commitments (`overdue_waiting_on_me`, `my_commitments`);
 - decisions they own, overdue or due this week;
@@ -373,10 +369,13 @@ deadline before age; on a tie, **At stake now** of the short memory. New items n
 
 **Format**: up to 10 items; beyond that, “N more”. One per line:
 
-`N. OL-0042 short title — why ("sev2, due tomorrow, a colleague is waiting") — what to do now ("send the value", "reply in the thread")`
+`N. [OL-0042](url) "short title" — why ("sev2, due tomorrow, a colleague is waiting") — what to do now ("send the value", "reply in the thread")`
 
 An item the agent can do or advance gets its offer letter at the end: `(I can: B)`.
 Nothing depends on them: “Nothing in your queue today.”
+
+**Plan**: the first 3 queue items without `suggested_plan` get a proposed one (`tracker.md`),
+with an offer letter; on “go ahead”, save it with `tracker_update_action`. Never the whole tracker.
 
 <!-- agents -->
 ### Personal agents
@@ -386,11 +385,12 @@ and do not mention the plan. The agents are run by the `/my-agents` routine, a s
 the person's Claude account. The brief does not run agents: it shows what waits on the person,
 collects their ok and keeps the routine alive. An empty group is left out; so is an empty section.
 
-For each action, look at the most recent entry in `notes` and put the action in one group:
+For older actions without `done_definition`, show them under **Stopped**, propose a definition
+of done and ask for confirmation. Only then save it with `tracker_update_action` so the routine
+can run. For the rest, look at the most recent entry in `notes` and put the action in one group:
 
-- **Waiting for your ok**: an agent note (with `payload.agent`) that carries `proposal`. One line
-  each: ID and title, the agent, `proposal.summary` and the action's link, where the Approve
-  button is.
+- **Waiting for your ok**: notes with `payload.agent` and `proposal`. One per line:
+  `[OL-NNNN](url) "short title"`, agent and `proposal.summary`. The link opens the Approve button.
 - **Stopped**: an agent note without `proposal`, or with `result.status` `verify_failed` or
   `error`. One line with the reason the note gives and what unblocks it: a missing input means
   asking the requester, with the request's link; `verify_failed` and `error` ask them to check
@@ -415,14 +415,14 @@ Meanwhile they can run `/my-agents` here once. Routine up to date: nothing to sa
 **Requests for agents.** A **New arrivals** item whose request matches the `description` of a
 published agent: instead of an ordinary action, propose asking the agent for the work
 (`tracker.md` → Personal agents → Request the work), with `personal_agent`, the request in the
-title and the inputs that do not fit there in `context`. Their own agent: the action waits on
-them and the routine prepares it. A colleague's
-agent: it waits on the owner. Only with the ok.
+title and the inputs that do not fit there in `context`. Propose the definition of done
+(`done_definition`) and ask the person to confirm before opening the action for execution.
+The action waits on the agent's owner, whether that is the person or a colleague.
 
 <!-- /agents -->
 ### I can help
 
-The brief does more than list: it offers execution. For each queue item, then New
+For each queue item, then New
 arrivals and Decide: can the agent deliver this **in this conversation**, with its
 available tools, **without deciding for the person**? If yes, offer it. Types:
 
@@ -437,6 +437,10 @@ available tools, **without deciding for the person**? If yes, offer it. Types:
   (`tracker_post_project_update`);
 - **message**: ready-to-paste draft when an item calls for one (level 1: the person sends).
   Follow-ups are not offers.
+
+With `suggested_plan`, offers come from its `agente` and `agente_com_ok` steps (the latter
+prepared for approval); a `pessoa` step is never an offer. The plan is a suggestion: **Never
+offer** still applies.
 
 <!-- agents -->
 A personal agent's action is not an offer: the routine runs it (**Personal agents**).
@@ -480,8 +484,8 @@ happened afterwards: a reply, a delivery, a file, a merged PR, a decision. An it
 - **could not tell**: the one-line question that settles it ("did the supplier send the
   spreadsheet?").
 
-**Format**: one per line, lettered after the **I can help** letters: `D. OL-0042 title —
-stalled for 19 days — what the source shows (link) — the proposed way out`. When the signal
+**Format**: one per line, continuing **I can help** lettering: `D. [OL-0042](url) "short title" —
+stalled for 19 days — source finding (link) — proposed next step`. When the signal
 reports more stalled items than these 3, "N more; they come in the next briefs". The reply is
 the same as **I can help** (`go ahead D`), and to close, change the due date or give up the
 "go ahead" is the confirmation (level 2). Never decide for them: "still valid" proposes a
@@ -501,7 +505,7 @@ when they comment on the brief's format (“this doesn't help me”, “I'd like
 follow the same routing below.
 
 **Ask**: up to 3 numbered questions about what they saw today, naming the section or item
-(“Your queue put OL-0042 first; is that what you would do first?”). Not a survey.
+(`[OL-0042](url) "send proposal" topped Your queue. Would you start there?`). Not a survey.
 - 1st brief: what they expected and did not get; a source that was missing (channel, email
   label, recurring meeting, the team's dashboard or system); what was too much.
 - 3rd and 5th: whether the queue order matches theirs; a section they skip or that ran too
@@ -514,8 +518,8 @@ asked for.
 **Where the answer goes**, by the layers in `company.md` (default, company, person; the
 personal one wins). Show the change in one line and write it only after their OK:
 - **Theirs**: a section that does not help them, order, length, tone, a personal priority
-  criterion. Goes to their preferences for the InHouseOS rituals in their brain's `BRAIN.md`
-  (`## Ritual preferences` in the template; they apply only inside these rituals; `brain.md`: re-read, use the head you read, check by reading). A channel or
+  criterion. Goes to their preferences for the InHouseOS rituals, through `brain_set_me` with the
+  reason (they apply only inside these rituals). A channel or
   source to include or exclude goes to `## Fontes` in `wiki/people/<e-mail>.md`. Say it applies
   from the next brief.
 - **The team's or the company's**: what everyone or an area should see or stop seeing (a new

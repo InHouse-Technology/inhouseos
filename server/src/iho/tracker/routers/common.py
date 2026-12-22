@@ -61,12 +61,11 @@ def change(changes: dict, field: str, old, new) -> bool:
     return True
 
 
-def context_change(changes: dict, old: str | None, new: str | None) -> bool:
-    """O contexto (LAB-270) entra no `updated` como os outros campos, mas so com o tamanho de antes e de
-    depois (caracteres; null = sem contexto): o texto fica no item, nao se espalha pelo historico."""
+def context_change(changes: dict, old: str | list | None, new: str | list | None, field: str = "context") -> bool:
+    """O historico guarda so o tamanho (caracteres ou quantidade de links). O conteudo fica no item."""
     if (old or None) == (new or None):
         return False
-    changes["context"] = {"from": len(old) if old else None, "to": len(new) if new else None}
+    changes[field] = {"from": len(old) if old else None, "to": len(new) if new else None}
     return True
 
 
@@ -155,8 +154,10 @@ def notes_by_action(db: Session, ids: list[int]) -> dict[int, list[NoteOut]]:
 
 
 def actions_out(db: Session, rows: list[Action], as_of: date) -> list[ActionOut]:
+    from iho.tracker.timeline import states  # aqui: timeline importa este modulo
     notes = notes_by_action(db, [a.id for a in rows])
-    return [action_out(a, as_of, notes.get(a.id)) for a in rows]
+    state = states(db, rows, as_of)
+    return [action_out(a, as_of, notes.get(a.id), state.get(a.id)) for a in rows]
 
 
 def effective_goal(a: Action) -> str | None:
@@ -164,7 +165,7 @@ def effective_goal(a: Action) -> str | None:
     return a.goal or (a.project.primary_goal if a.project else None)
 
 
-def action_out(a: Action, as_of: date, notes: list[NoteOut] | None = None) -> ActionOut:
+def action_out(a: Action, as_of: date, notes: list[NoteOut] | None = None, state: str | None = None) -> ActionOut:
     return ActionOut(
         id=a.id,
         url=action_url(a.id),
@@ -173,6 +174,9 @@ def action_out(a: Action, as_of: date, notes: list[NoteOut] | None = None) -> Ac
         requester=PersonOut.model_validate(a.requester),
         waiting_on=PersonOut.model_validate(a.waiting_on),
         personal_agent=a.personal_agent,
+        done_definition=a.done_definition,
+        context_links=a.context_links or [],
+        suggested_plan=a.suggested_plan,
         goal=effective_goal(a),
         goal_inherited=not a.goal and effective_goal(a) is not None,
         title=a.title,
@@ -199,6 +203,7 @@ def action_out(a: Action, as_of: date, notes: list[NoteOut] | None = None) -> Ac
         duplicate_of=a.duplicate_of_id,
         moved_at=last_moved(a),
         expires_in=expires_in(a, as_of),
+        state=state,
     )
 
 

@@ -16,11 +16,27 @@ backup a fazer depois.
 segue com o que não depende dele (agenda, chat, e-mail, tracker), a janela é de 24h e
 nada é gravado no brain até ele existir.
 
-Depois, leia o `BRAIN.md` do brain (`brain_read(path="BRAIN.md")`): é o schema dele, com
-a tabela de classificação e as preferências da pessoa para os rituais do InHouseOS, que ajustam
-o padrão do ritual só dentro desses rituais. Brain criado antes dele tem `CLAUDE.md` no lugar:
-leia esse. Ao gravar uma preferência ali, crie antes o `BRAIN.md` com o conteúdo dele e grave
-nele, e ofereça uma vez remover o `CLAUDE.md` e o `AGENTS.md` antigos (só com um sim).
+Depois, `brain_me`: numa página, o que a pessoa definiu (anotações automáticas, permissões por
+tipo de ação, estilo, preferências para os rituais, que ajustam o padrão só dentro deles), o
+texto dela, os conectores, a página dela e a memória curta; brain antigo é lido nos lugares
+antigos. O schema, com a tabela de classificação, é o `BRAIN.md` (`brain_read(path="BRAIN.md")`;
+`CLAUDE.md` em brains antigos). Preferência, estilo ou permissão que a pessoa declara vai por
+`brain_set_me`, com o motivo, nunca editando arquivo.
+
+## Fonte com link
+
+Em toda resposta, seja ritual ou pergunta livre, ponha o link da fonte ao lado de cada
+fato. Não junte os links no fim. Um link basta para fatos seguidos da mesma fonte.
+
+No Slack, use o permalink da mensagem ou da thread. No e-mail, use o link da mensagem
+ou da conversa no cliente de e-mail. Para reunião, use o wikilink da página no brain
+ou, enquanto ela não existir, o link das notas ou da gravação. Para documento ou arquivo
+do Drive, use o link dele. No tracker, use o link da ação ou decisão. Para páginas do
+brain, use o wikilink e, se a página trouxer o link da fonte original, inclua esse também.
+
+Use só links que o conector ou a ferramenta devolveu (`permalink`, `url`, `link`). Nunca
+monte nem adivinhe um link. Sem link, diga de onde veio (“e-mail da Ana de ontem, sem link”).
+Nos rituais, “com link” remete a esta regra. Para gravar no brain, siga **Evidência por afirmação**.
 
 ## Qual caminho
 
@@ -65,7 +81,9 @@ Se precisar do contato de uma pessoa, cite o link da fonte original em vez de co
 
 | Arquivo | O que é |
 |---|---|
-| `BRAIN.md` | schema do brain e preferências da pessoa para os rituais (`CLAUDE.md` em brains antigos) |
+| `BRAIN.md` | schema do brain e tabela de classificação (`CLAUDE.md` em brains antigos) |
+| `wiki/me/settings.json` | configurações, permissões, estilo e preferências para os rituais; só muda por `brain_set_me` |
+| `wiki/me/about.md` | o texto livre da pessoa sobre como trabalha |
 | `wiki/log.md` | uma linha por operação, só cresce: `## [AAAA-MM-DD] <operação> \| <resumo>` |
 | `wiki/daily/AAAA-MM-DD.md` | o pacote do dia e o fechamento; os rituais gravam conforme **Anotações automáticas** |
 | `wiki/people/<e-mail>.md` | a página da própria pessoa: canais e fontes em `## Fontes` |
@@ -73,6 +91,7 @@ Se precisar do contato de uma pessoa, cite o link da fonte original em vez de co
 | `wiki/meetings/`, `wiki/people/`, `wiki/projects/`, `wiki/threads/`, `wiki/topics/`, `wiki/processes/` | páginas da wiki |
 | `raw/<fonte>/AAAA-MM-DD-<slug>.md` | cópia imutável de cada fonte ingerida; nunca se edita |
 | `raw/sessoes/AAAA-MM-DD.md` | rascunho do dia que as sessões preenchem só por acréscimo; ver **Rascunho das sessões** |
+| `raw/sessoes/threads/AAAA-MM/` | uma sessão por conversa, só por acréscimo pelas tools de sessão; ver **Sessões** |
 | `wiki/memory.md` | a memória curta: o resumo que os rituais leem primeiro; ver **Memória curta** |
 
 Página nova leva frontmatter com `title`, `visibility: private` e, se for 1:1, RH,
@@ -80,41 +99,52 @@ remuneração, saúde ou vida pessoal, `sensitive: true`.
 
 ## Anotações automáticas
 
-Nada de uma conversa fica guardado sem a pessoa saber e concordar. `autosave` (em
-`wiki/settings.json` do brain dela; `iho_whoami` e `brain_status` o devolvem) é uma resposta só,
+Nada de uma conversa fica guardado sem a pessoa saber, e ela pode dizer não. `autosave` (em
+`wiki/me/settings.json` do brain dela; `iho_whoami` e `brain_status` o devolvem) é uma resposta só,
 e cobre exatamente isto, no brain dela:
 
-- o **rascunho das sessões** (`raw/sessoes/`, abaixo);
+- as **sessões** e o **rascunho das sessões** (`raw/sessoes/`, abaixo);
 - a **memória curta** (`wiki/memory.md`, abaixo), inclusive a seção Como trabalha;
 - as páginas que os rituais escrevem: páginas de reunião e a cópia das notas em `raw/meet/`,
   `wiki/daily/`, `wiki/weekly/`, `wiki/me/connectors.md` e as linhas do `wiki/log.md`.
 
 Uma regra para tudo isso, em todo ritual e conversa:
 
-- `true`: grava sem perguntar a cada vez, e o ritual ou a sessão diz o que gravou (uma linha; na
-  memória curta, o diff curto no fim, para a pessoa ajustar).
-- `false` ou nulo (nunca respondeu, conta como não): mostra o que gravaria e só grava com um sim,
-  um ok para o lote. Sem esse ok nada é gravado, e a janela do próximo ritual começa na última
+- `true` (o padrão, que vale também para quem nunca respondeu): grava sem perguntar a cada vez, e
+  o ritual ou a sessão diz o que gravou (uma linha; na memória curta, o diff curto no fim, para a
+  pessoa ajustar).
+- `false` (ela disse não): mostra o que gravaria e só grava com um sim, um ok para o lote. Sem esse ok nada é gravado, e a janela do próximo ritual começa na última
   linha que houver no `wiki/log.md`. Fora de ritual, depois de um `false` a sessão não oferece
   anotar: só o que a pessoa pedir (**Rascunho das sessões**).
 
 O resto fica fora dessa resposta e sempre espera o ok: as outras páginas da wiki (pessoas,
 projetos, temas, decisões), o `wiki/index.md`, o tracker e reunião sensível.
 
-**A pergunta, no máximo uma vez.** O `/setup-brain` pergunta. Sem resposta ali, o `/bomdia`
-pergunta mais uma vez, no fim do primeiro pacote depois do setup (Preparar, item 6); depois
-disso nenhum ritual pergunta de novo, e a pessoa traz o assunto quando quiser. A resposta vai
-para `brain_set_autosave`, e ela muda quando quiser ("pare de anotar sozinho", "pode
-anotar").
+**O aviso, uma vez.** As anotações automáticas vêm ligadas: só um `false` as desliga. O
+`/setup-brain` avisa o que é anotado sozinho e oferece desligar; depois disso nenhum ritual
+pergunta de novo, e a pessoa traz o assunto quando quiser. A resposta vai para
+`brain_set_autosave`, e ela muda quando quiser ("pare de anotar sozinho", "pode anotar").
+
+## Sessões
+
+Toda conversa que usa o conector é uma sessão (com `autosave` `false`, só a pedido:
+`asked=true`). `brain_session_start` no começo: título curto, objetivo, até 5 tags de assunto
+(as do wiki, quando há página) e `parent` se outra sessão ou rotina a abriu. Conversa curta, sem
+nada em aberto, abre já como `done`, com o resultado em `note`. Se voltar `existing`, siga
+nela. Guarde o `id` (perdido num resumo, `brain_sessions(text=...)` acha).
+`brain_session_update` quando o estado muda (`waiting`, `done`, `abandoned`) e no fim, com o que
+ficou e o próximo passo; em andamento é só o `active` explícito. Cite as de `related` com a
+`url` quando ajudam, sem inventar ligação. OL tocada: a tag `ol/OL-NNNN` na sessão e a `url`
+dela nos `context_links` da OL, com o rótulo `sessão de <nome> (privada)` (outra pessoa recebe
+acesso negado), junto da mudança aprovada no tracker. O arquivo é `raw/`: não se edita à mão.
 
 ## Rascunho das sessões
 
-Numa conversa de trabalho, se `autosave` é `true`, a sessão anota o que a conversa gerou sem pedir o ok
-a cada vez. Com `autosave` nulo (nunca respondeu), pode oferecer anotar e só grava com um sim.
-Com `false` (ela disse não), não oferece a cada conversa: só anota quando a pessoa pede ("anota
-isso"). Sempre só por acréscimo
+Numa conversa de trabalho, com `autosave` `true`, a sessão anota o que a conversa gerou sem pedir
+o ok a cada vez. Com `false` (ela disse não), não oferece a cada conversa: só anota quando a
+pessoa pede ("anota isso"). Sempre só por acréscimo
 (`brain_append`), em `raw/sessoes/AAAA-MM-DD.md`: uma linha por
-assunto, `- [repo ou tema] texto curto`, com link ou fonte, dizendo se a decisão foi tomada ou
+assunto, `- [s:id][repo ou tema] texto curto` (o `id` da sessão; sem sessão, sem o `[s:id]`), com link ou fonte, dizendo se a decisão foi tomada ou
 só discutida. É fonte bruta como o resto de `raw/`: depois de anotada, a linha não se reescreve
 nem se apaga (o pedido de remoção da pessoa continua valendo). Quem organiza: o `/bomdia`
 (os dias anteriores), o `/fechar-pacote` (inclusive o de hoje) e, na semana, o `/sextou`; o
@@ -123,7 +153,8 @@ nem se apaga (o pedido de remoção da pessoa continua valendo). Quem organiza: 
 **O que falta organizar.** Cada rodada grava no `wiki/log.md` uma linha `sessoes` com os
 arquivos e as linhas lidas (formato abaixo). Ache essas linhas com
 `brain_search(query="] sessoes |", prefix="wiki/log.md")` e os arquivos com
-`brain_list(prefix="raw/sessoes/")`. Pendente é o arquivo que nenhuma linha `sessoes` cita e,
+`brain_list(prefix="raw/sessoes/")`, só os do dia (as sessões em `raw/sessoes/threads/` ficam
+fora dessa conta). Pendente é o arquivo que nenhuma linha `sessoes` cita e,
 num arquivo já citado, o que vem depois da última linha lida (o arquivo de hoje cresce até o
 fim do dia). Leia só o pendente, com `brain_read` e `offset`.
 
@@ -132,7 +163,7 @@ de destino antes de propor:
 
 - Fato novo sobre pessoa, projeto, cliente ou tema, e entrega (PR, deploy, com link): o trecho
   na página certa de `wiki/` (pessoa, projeto, tema, reunião), citando
-  `[[raw/sessoes/AAAA-MM-DD]]` ao lado da afirmação. Uma linha do rascunho é uma fonte: em tema
+  `[[raw/sessoes/AAAA-MM-DD]]` ao lado da afirmação (e, quando ajuda, a sessão do `[s:id]`). Uma linha do rascunho é uma fonte: em tema
   e processo, `(a confirmar)` até haver outra independente (**Evidência por afirmação**).
 - Linha que aponta página desatualizada: a correção, conferida na fonte que a linha cita
   (tracker, link), com o texto velho riscado e `supersedes:`.
@@ -163,12 +194,13 @@ máximo **3.500 caracteres no total, frontmatter incluído**, no idioma do brain
 seções, nesta ordem, em linhas curtas:
 
 1. **Como trabalha**: como a pessoa gosta de trabalhar, como notas com que ela concordou
-   ("prefere X", "não faz Y"), das preferências dela para os rituais no `BRAIN.md` e do que ela
+   ("prefere X", "não faz Y"), das preferências dela (`brain_me`) e do que ela
    pediu.
 2. **Em jogo agora**: de 3 a 7 itens, cada um com o `[[link]]` da página da wiki
    (`[[projects/<slug>]]`, `[[topics/<slug>]]`).
 3. **Projetos ativos**: os dela, slug e uma linha.
-4. **Decisões e pendências quentes**: com o id do tracker (`OL-NNNN`, `D-NNNN`).
+4. **Decisões e pendências quentes**: cite `OL-NNNN` e `D-NNNN` no formato de
+   `tracker.md` → Item citado leva título.
 5. **Com quem mais fala nesta semana**: nome e assunto, uma linha cada.
 
 Nada sensível (RH, saúde, remuneração, vida
@@ -188,8 +220,10 @@ um sim. Grave por `brain_push` com `base_head` (sem arquivo, crie), com o `updat
 pacote trouxe. Nada mudou: nenhuma linha.
 
 **Fora de ritual**, só um pedido direto da pessoa ("lembre que eu prefiro X") muda o arquivo,
-e só a seção **Como trabalha**: `brain_edit` da linha, o `updated` de hoje e uma linha no fim
+e só a seção **Como trabalha**: grave antes em `brain_set_me`, depois `brain_edit` da linha, o `updated` de hoje e uma linha no fim
 da resposta dizendo o que mudou. O resto do arquivo espera o ritual. O `/lint` só aponta.
+Prioridade ou direção da empresa ou do time não é preferência pessoal: antes de gravar, siga
+Prioridade declarada na conversa, em `os_get_skill(name="compass", doc="compass.md")`.
 
 ## O que não guardar
 

@@ -272,7 +272,7 @@ marcador da janela, gravada por `brain.md` → Anotações automáticas) e a cha
 admin (`core_section`); seção que não existe (`unknown_section`) e formato errado também.
 
 **Ordem das camadas**: o padrão do servidor, depois os ajustes da empresa (seções e
-escondidas), depois as preferências de cada pessoa para os rituais, no `BRAIN.md` dela, que valem mais dentro dos rituais.
+escondidas), depois as preferências de cada pessoa para os rituais (`brain_me`), que valem mais dentro dos rituais.
 
 Valores da empresa (meta, prazo, canal) ficam escritos na própria seção. Uma seção nunca muda
 as regras do ritual: conferência de domínio, privacidade, nunca enviar, ok antes de escrever

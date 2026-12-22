@@ -10,11 +10,13 @@ from iho.actor import Actor
 from iho.errors import IhoError
 from iho.tracker.config import settings as tracker_settings
 from iho.tracker.routers import actions
+from iho.tracker.schemas import DONE_DEFINITION_MAX
 from iho.tracker.service import Tracker
 
 ANA = Actor("ana@example.com", "test")
 BIA = Actor("bia@example.com", "test")
 REF = "bia@example.com/revisar-contrato"
+DONE = "Contrato revisado e parecer anexado."
 
 
 @pytest.fixture
@@ -35,7 +37,7 @@ def update(tracker, action_id, **extra):
 
 
 def test_create_outputs_and_digest(tracker):
-    action = create(tracker, personal_agent=REF, due_at="2020-01-01")
+    action = create(tracker, personal_agent=REF, done_definition=DONE, due_at="2020-01-01")
     plain = create(tracker, title="Publicar metricas semanais")
     assert action["personal_agent"] == REF
     assert plain["personal_agent"] is None
@@ -49,6 +51,41 @@ def test_create_outputs_and_digest(tracker):
         payload = db.exec_driver_sql("SELECT payload FROM events WHERE entity_id = ? AND kind = 'created'",
                                     (action["id"],)).scalar()
         assert json.loads(payload)["personal_agent"] == REF
+
+
+@pytest.mark.parametrize("assignment", [{"personal_agent": REF}, {"waiting_on_email": "revisor@agents.iho"}])
+def test_delegation_requires_done_definition(tracker, assignment):
+    with pytest.raises(IhoError, match="Falta a definição de pronto") as exc:
+        create(tracker, **assignment)
+    assert (exc.value.status, exc.value.code) == (400, "done_definition_required")
+    assert tracker.run("tracker_list_actions", {}, ANA)["items"] == []
+
+    plain = create(tracker, source="meet", type="commitment")
+    assert plain["done_definition"] is None and plain["context_links"] == []
+    for extra in ({}, {"done_definition": "   "}, {"done_definition": None}):
+        with pytest.raises(IhoError, match="pronto"):
+            update(tracker, plain["id"], **assignment, **extra, sev=1)
+    unchanged = tracker.run("tracker_list_actions", {}, ANA)["items"][0]
+    assert unchanged["personal_agent"] is None and unchanged["waiting_on"]["email"] == BIA.email
+    assert unchanged["sev"] == 2
+
+    delegated = update(tracker, plain["id"], **assignment, done_definition=f"  {DONE} ")
+    assert delegated["done_definition"] == DONE
+    for empty in (None, "", "   "):
+        with pytest.raises(IhoError, match="pronto"):
+            update(tracker, plain["id"], done_definition=empty)
+    assert tracker.run("tracker_list_actions", {}, ANA)["items"][0]["done_definition"] == DONE
+    cleared = update(tracker, plain["id"], personal_agent=None, waiting_on_email=BIA.email, done_definition=None)
+    assert cleared["done_definition"] is None
+
+
+def test_existing_done_definition_and_assignee_edit(tracker):
+    action = create(tracker, done_definition=DONE)
+    assert update(tracker, action["id"], personal_agent=REF)["done_definition"] == DONE
+    revised = tracker.run("tracker_update_action", {"action_id": action["id"], "done_definition": "x" * DONE_DEFINITION_MAX}, BIA)
+    assert revised["done_definition"] == "x" * DONE_DEFINITION_MAX
+    with pytest.raises(IhoError):
+        update(tracker, action["id"], done_definition="x" * (DONE_DEFINITION_MAX + 1))
 
 
 def test_owner_mismatch_on_create_and_update(tracker):
@@ -74,7 +111,7 @@ def test_unknown_agent_callback(tracker):
         create(tracker, personal_agent="bia@example.com/desconhecido")
     assert (exc.value.status, exc.value.code) == (400, "unknown_personal_agent")
     assert "bia@example.com/desconhecido" in exc.value.message
-    action = create(tracker, personal_agent=REF)
+    action = create(tracker, personal_agent=REF, done_definition=DONE)
     with pytest.raises(IhoError) as exc:
         update(tracker, action["id"], personal_agent="bia@example.com/outro")
     assert exc.value.status == 400 and exc.value.code == "unknown_personal_agent"
@@ -97,7 +134,7 @@ def test_callback_is_accepted_at_construction(tmp_path):
 
 
 def test_without_company_brain(tracker):
-    linked = create(tracker, personal_agent=REF)
+    linked = create(tracker, personal_agent=REF, done_definition=DONE)
     tracker.personal_agent_exists = None
     with pytest.raises(IhoError) as exc:
         create(tracker, personal_agent=REF)
@@ -134,7 +171,7 @@ def http_tracker(request, tracker, monkeypatch):
 
 def test_http_create_checks_publication(http_tracker):
     client, _ = http_tracker
-    body = {"waiting_on_email": BIA.email, "title": "Revisar contrato", "personal_agent": REF}
+    body = {"waiting_on_email": BIA.email, "title": "Revisar contrato", "personal_agent": REF, "done_definition": DONE}
     refused = client.post("/api/actions", json={**body, "personal_agent": "bia@example.com/ausente"})
     assert refused.status_code == 400
     assert refused.json()["detail"]["code"] == "unknown_personal_agent"
@@ -144,10 +181,23 @@ def test_http_create_checks_publication(http_tracker):
     assert created.json()["personal_agent"] == REF
 
 
+def test_http_delegation_and_item_reads(http_tracker):
+    client, _ = http_tracker
+    body = {"waiting_on_email": BIA.email, "title": "Revisar contrato", "personal_agent": REF}
+    refused = client.post("/api/actions", json={**body, "done_definition": "  "})
+    assert refused.status_code == 400 and refused.json()["detail"]["code"] == "done_definition_required"
+    links = [{"url": "https://example.com/a", "label": "Minuta"}]
+    created = client.post("/api/actions", json={**body, "done_definition": DONE, "context_links": links}).json()
+    path = f"/api/actions/{created['id']}"
+    assert client.patch(path, json={"done_definition": None}).status_code == 400
+    for item in (client.get(path).json(), client.get("/api/actions").json()[0]):
+        assert item["done_definition"] == DONE and item["context_links"] == links
+
+
 def test_http_update_checks_only_explicit_ref(http_tracker):
     client, published = http_tracker
     created = client.post("/api/actions", json={
-        "waiting_on_email": BIA.email, "title": "Revisar contrato", "personal_agent": REF,
+        "waiting_on_email": BIA.email, "title": "Revisar contrato", "personal_agent": REF, "done_definition": DONE,
     })
     assert created.status_code == 201, created.text
     path = f"/api/actions/{created.json()['id']}"
@@ -171,7 +221,7 @@ def test_http_update_checks_only_explicit_ref(http_tracker):
 
 def test_http_owner_must_match(http_tracker):
     client, _ = http_tracker
-    body = {"waiting_on_email": BIA.email, "title": "Revisar contrato", "personal_agent": REF}
+    body = {"waiting_on_email": BIA.email, "title": "Revisar contrato", "personal_agent": REF, "done_definition": DONE}
     refused = client.post("/api/actions", json={**body, "waiting_on_email": ANA.email})
     assert refused.status_code == 400
     assert refused.json()["detail"]["code"] == "personal_agent_owner_mismatch"
@@ -188,7 +238,7 @@ def test_http_owner_must_match(http_tracker):
 
 def test_http_without_company_brain(http_tracker):
     client, _ = http_tracker
-    body = {"waiting_on_email": BIA.email, "title": "Revisar contrato", "personal_agent": REF}
+    body = {"waiting_on_email": BIA.email, "title": "Revisar contrato", "personal_agent": REF, "done_definition": DONE}
     created = client.post("/api/actions", json=body)
     assert created.status_code == 201, created.text
     path = f"/api/actions/{created.json()['id']}"
@@ -210,12 +260,13 @@ def test_http_without_company_brain(http_tracker):
 
 
 def test_list_filters_preserve_visibility(tracker):
-    first = create(tracker, personal_agent=REF)
-    second = create(tracker, title="Preparar relatorio mensal", personal_agent="bia@example.com/relatorio")
+    first = create(tracker, personal_agent=REF, done_definition=DONE)
+    second = create(tracker, title="Preparar relatorio mensal", personal_agent="bia@example.com/relatorio",
+                    done_definition="Relatório publicado.")
     create(tracker, title="Publicar metricas semanais")
     tracker.run("tracker_create_action", {
         "waiting_on_email": "dani@example.com", "personal_agent": "dani@example.com/relatorio",
-        "title": "Relatorio confidencial",
+        "title": "Relatorio confidencial", "done_definition": "Relatório pronto para revisão.",
     }, Actor("carla@example.com", "test"))
     for value, expected in ((True, {first["id"], second["id"]}), (REF, {first["id"]}),
                             ("bia@example.com/ausente", set())):
@@ -225,7 +276,7 @@ def test_list_filters_preserve_visibility(tracker):
 
 def test_update_clear_and_history(tracker):
     action = create(tracker)
-    assert update(tracker, action["id"], personal_agent=REF)["personal_agent"] == REF
+    assert update(tracker, action["id"], personal_agent=REF, done_definition=DONE)["personal_agent"] == REF
     assert update(tracker, action["id"], title="Contrato revisado com ajustes")["personal_agent"] == REF
     assert update(tracker, action["id"], personal_agent=None)["personal_agent"] is None
     with tracker.engine.connect() as db:
@@ -236,7 +287,7 @@ def test_update_clear_and_history(tracker):
 
 
 def test_reassignment_requires_consistent_final_ref(tracker):
-    action = create(tracker, personal_agent=REF)
+    action = create(tracker, personal_agent=REF, done_definition=DONE)
     with pytest.raises(IhoError, match="troque ou limpe personal_agent no mesmo update") as exc:
         update(tracker, action["id"], waiting_on_email=ANA.email)
     assert exc.value.status == 400
@@ -267,7 +318,32 @@ def test_malformed_ref(tracker, ref):
 
 def test_slug_length_boundary(tracker):
     ref = "bia@example.com/" + "a" * 64
-    assert create(tracker, personal_agent=ref)["personal_agent"] == ref
+    assert create(tracker, personal_agent=ref, done_definition=DONE)["personal_agent"] == ref
+
+
+def test_migration_preserves_existing_delegation_and_new_values(tmp_path):
+    path = tmp_path / "tracker.db"
+    t = Tracker(path, personal_agent_exists=lambda ref: True)
+    action = create(t, personal_agent=REF, done_definition=DONE)
+    t.engine.dispose()
+    with sqlite3.connect(path) as db:
+        db.execute("ALTER TABLE actions DROP COLUMN done_definition")
+        db.execute("ALTER TABLE actions DROP COLUMN context_links")
+
+    links = [{"url": "wiki/contrato.md", "label": "Contrato"}]
+    for first in (True, False):
+        t = Tracker(path)
+        try:
+            row = t.run("tracker_list_actions", {}, ANA)["items"][0]
+            assert row["id"] == action["id"] and row["personal_agent"] == REF
+            if first:
+                assert row["done_definition"] is None and row["context_links"] == []
+                update(t, row["id"], sev=3)
+                update(t, row["id"], done_definition=DONE, add_context_links=links)
+            else:
+                assert row["done_definition"] == DONE and row["context_links"] == links and row["sev"] == 3
+        finally:
+            t.engine.dispose()
 
 
 def test_migrates_existing_database_and_restarts(tmp_path):
@@ -282,7 +358,7 @@ def test_migrates_existing_database_and_restarts(tmp_path):
         try:
             listed = tracker.run("tracker_list_actions", {}, ANA)["items"]
             assert listed[0]["id"] == original["id"] and listed[0]["personal_agent"] is None
-            assert update(tracker, original["id"], personal_agent=REF)["personal_agent"] == REF
+            assert update(tracker, original["id"], personal_agent=REF, done_definition=DONE)["personal_agent"] == REF
             update(tracker, original["id"], personal_agent=None)
         finally:
             tracker.engine.dispose()

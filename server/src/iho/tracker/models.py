@@ -46,6 +46,10 @@ class Person(Base):
     # fora da meta do pacote do dia (ex.: supervisor de operacao); continua no tracker
     adoption_exempt: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # dicas do catalogo (LAB-428, iho.features): o dia da primeira dica abre as primeiras semanas;
+    # tips_off_at e o "sem dicas" da pessoa (null: com dicas). A tela e a pergunta continuam.
+    tips_since: Mapped[date | None] = mapped_column(Date)
+    tips_off_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Project(Base):
@@ -142,6 +146,10 @@ class Action(Base):
     # contexto em Markdown (LAB-270): o porque, a origem e as opcoes, para o titulo ficar curto. So na
     # pagina do item e em list com include_context; listas, digest e quadro levam so o titulo
     context: Mapped[str | None] = mapped_column(Text)
+    done_definition: Mapped[str | None] = mapped_column(Text)
+    context_links: Mapped[list[dict] | None] = mapped_column(JSONType)
+    # plano sugerido (LAB-424): {steps: [{text, who}], made_at, made_by, session_id}. Sugestao, nao ordem
+    suggested_plan: Mapped[dict | None] = mapped_column(JSONType)
     source: Mapped[str | None] = mapped_column(String(100))  # slack:#canal | dm | email | meet | manual
     source_ref: Mapped[str | None] = mapped_column(Text)  # url
     asked_at: Mapped[date] = mapped_column(Date)
@@ -287,3 +295,23 @@ class OrgPerson(Base):
     c_level: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     source: Mapped[str] = mapped_column(String(10), default="mcp")  # brain | iha (agente, gestor = dono)
     seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class FeatureTip(Base):
+    """O que ja se falou com a pessoa sobre cada item do catalogo de recursos (LAB-428, iho.features): quando e
+    por qual canal foi mostrado (nota, pacote, sextou, tela, pergunta, o ritual que oferece), se ela ja usa (pelo
+    sinal do item: o primeiro uso visto e por onde) e se disse "agora nao". Dado de uso do produto, junto da
+    adocao, nao anotacao da pessoa: nada se repete e da para contar quantas dicas viraram uso."""
+
+    __tablename__ = "feature_tips"
+    __table_args__ = (UniqueConstraint("person_id", "item", name="uq_feature_tip_person_item"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id"), index=True)
+    item: Mapped[str] = mapped_column(String(60))
+    shown_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    shown_via: Mapped[str | None] = mapped_column(String(40))
+    shown_count: Mapped[int] = mapped_column(Integer, default=0)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    used_via: Mapped[str | None] = mapped_column(String(80))
+    declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    person = relationship("Person", foreign_keys=[person_id])

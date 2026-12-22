@@ -64,6 +64,7 @@ deadline first). The rest go in one line.
 
 ## 5. Propose a path
 
+Even in drafts, cite actions in the format from `tracker.md` → Cited items include their title.
 For each finding, one path, the smallest that solves it:
 
 - **Change to the page** (a missing deadline, an unclear step, the step's owner, a rule): draft
@@ -74,8 +75,8 @@ For each finding, one path, the smallest that solves it:
   and the owner to be confirmed. Publishing only through `/promote`, with the ok of whoever will
   own it.
 - **Project**: when solving it takes work beyond the page (a system, another area, people, a
-  contract). Draft the kickoff for `/new-project`: the problem with the numbers and the action
-  ids, the Compass goals it affects, the solution as a hypothesis and the suggested owner (the
+  contract). Draft the kickoff for `/new-project`: the problem with the numbers and the cited
+  actions, the Compass goals it affects, the solution as a hypothesis and the suggested owner (the
   process owner). Open it only with an ok, through `/new-project`.
 - **Tell the owner**: if the person asking is not the process owner, offer an action for the
   owner (`tracker_create_action` with `process=<slug>` and the numbers in `context`).
@@ -87,7 +88,8 @@ Each path the person agrees to see becomes a suggestion:
 ## 6. Link what is loose
 
 Offer, with an ok: among the open actions with no process (`tracker_list_actions(process=none)`),
-those that are clearly a step of a process in use. Show the list (`OL-0123 → compras#2`) and,
+those that are clearly a step of a process in use. Show the list
+(`[OL-0123](url) "qualify supplier" → compras#2`) and,
 with a yes, `tracker_update_action(action_id, process=...)` on each. At most 20 at a time; when
 unsure, leave it loose.
 
@@ -99,7 +101,7 @@ One line: how many actions linked to how many processes, how many with no proces
 
 **Findings**: one block per finding, with the number, the page passage and the proposed path.
 
-**Missing processes**: suggested name, area, how many actions, two or three example titles.
+**Missing processes**: suggested name, area, how many actions, two or three example actions in the same format.
 
 **Next step**: the choices, one per line, for the person to say which one they want now.
 

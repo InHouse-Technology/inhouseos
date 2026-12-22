@@ -16,6 +16,10 @@ During setup, the assistant tells you what it could note on its own: short sessi
 
 You can change your choice at any time. Ask: "Stop noting things on your own" or "You can note things on your own." The assistant records it with `brain_set_autosave`.
 
+## How you like to work, in one place
+
+Your choices live in one place in your brain, `wiki/me/`: whether notes are saved on their own, what the assistant may do for you without asking (for example, preparing an email reply or chasing a colleague's deadline: by default it prepares and asks for your OK), the tone you write in for each audience and your preferences for the rituals. Tell the assistant ("from now on, you can chase my team's deadlines on your own", "with clients I write formally") and it records the change with the reason; each change is kept in your brain's history. Money, messages outside the company, deleting data, decisions that affect other people and sensitive data always wait for your OK. Write anything else about how you work in your own words in `wiki/me/about.md`.
+
 ## Check and correct what is saved
 
 The assistant keeps sources with its notes. It marks uncertain statements and distinguishes deductions from facts. For topics and processes, the writing rules require two independent sources to confirm a claim. A single source remains marked for confirmation.

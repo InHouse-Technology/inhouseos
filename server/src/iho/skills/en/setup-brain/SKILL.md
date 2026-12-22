@@ -3,7 +3,7 @@ name: setup-brain
 description: Personal onboarding: check company connectors, create the private brain on the server (importing an existing second brain, if any), run the first sweep and open the first daily brief in this conversation.
 when: the person asks to "set up my brain", "get started with InHouseOS", "setup-brain", or types /setup-brain
 aliases: setup, configurar-meu-brain
-docs: company.md, brain.md, tracker.md, compass.md, armadilhas.md
+docs: company.md, brain.md, tracker.md, compass.md, armadilhas.md, agendar-pacote.md
 ---
 
 # /setup-brain
@@ -29,25 +29,25 @@ lines:
   1:1s, HR and pay are marked sensitive and never go up to the company.
 - **Who can see it:** nobody in the company, admins included, through the service. Only
   they can download the brain or promote non-sensitive work items, one at a time.
-- **What the agent notes on its own, only if they allow it:** in conversations about their
+- **What the agent notes on its own, on by default (they turn it off whenever they want):** in conversations about their
   work, one line per outcome (decision, request, promise, deadline, fact, delivery with link) in
   the day's draft, `raw/sessoes/AAAA-MM-DD.md`, by appending only, saying at the end of the answer
   what it noted; and, in the rituals, the short memory `wiki/memory.md` (how they work, what is
   at stake, projects, pending items, who they talk to) and the rituals' pages (meeting pages with
   a copy of their notes, the day's and week's pages, their connector status page, the log lines),
-  written without asking each time. With no answer, the agent may offer to note things and writes only on a yes; after a no, it
-  does not offer in each conversation and notes only when they ask. Either way the rituals
-  show what they would write and save it only with their approval. They can change their mind at
-  any time.
+  written without asking each time. Each conversation also becomes a session in their brain,
+  with a title, state and tags. If they turn it off, the agent does not offer in each
+  conversation and notes only when they ask, and the rituals show what they would write and save
+  it only with their approval. They can change their mind at any time.
 - **How to delete:** at any time they can ask the agent to delete a page or a source; the
   file leaves the brain, and the brain's version history keeps the earlier copy until the
   brain is deleted. When they leave the company and their access is deactivated, the brain
   is deleted after 30 days.
 
 Ask whether they agree to go ahead on these terms. Continue only on an explicit yes.
-Answer any questions. In the same message, ask separately whether they want the automatic
-notes: their yes or no stands; no answer counts as no, and only the first brief after setup
-asks once more (`brain.md` → Automatic notes). Record it with `brain_set_autosave` as soon as
+Answer any questions. In the same message, say separately that the automatic notes are on
+and offer to turn them off: their yes or no stands; with no answer they stay on, and no ritual
+asks again (`brain.md` → Automatic notes). Record it with `brain_set_autosave` as soon as
 the brain exists (step 1). If they do not agree, stop without creating the brain or reading
 sources, and say they can run /setup-brain whenever they want. If the brain already
 exists and their page (`wiki/people/<e-mail>.md`) already records the agreement, recall
@@ -114,14 +114,15 @@ or touching the brain, and write only after their ok:
 - With their explicit ok, brain_import_apply with import_id, the preview head as base_head,
   the same exclude and their lang. If the brain moved, preview again. Nothing imported goes
   to the Playbook or the tracker.
-Then read the imported brain's BRAIN.md (CLAUDE.md in a brain from before), wiki/index.md
-and the end of wiki/log.md; its ritual preferences apply inside the rituals. Old OL-/D- ids belong to another tracker; they stay as history and do not
+Then `brain_me` (what they set, with the ritual preferences, which apply inside the rituals,
+also read from BRAIN.md, or CLAUDE.md in a brain from before), wiki/index.md and the end of
+wiki/log.md. Old OL-/D- ids belong to another tracker; they stay as history and do not
 become new actions.
 
 brain_status; if absent, brain_bootstrap without a brain argument (their own).
 With the brain created or imported, record the answer about automatic notes with
-`brain_set_autosave(agree=...)` (step 0); with no answer, record nothing.
-If it exists, resume: do not reset or overwrite. Read BRAIN.md, wiki/index.md
+`brain_set_autosave(agree=...)` (step 0); with no answer, record nothing (they stay on).
+If it exists, resume: do not reset or overwrite. Read `brain_me`, wiki/index.md
 and wiki/log.md. The template has raw/, wiki/ and classification; no tracker copy.
 
 Use the server for every read and write in this onboarding (brain_list,
@@ -165,6 +166,8 @@ area and leadership. Record there the agreement from step 0, with the date
 like every page outside `autosave` (`brain.md` → Automatic notes).
 Read before editing and use base_head for writes; preserve existing rules and sources.
 Do not store secrets or sensitive details on this identity page.
+A preference, style or permission they state goes through `brain_set_me`, with the reason;
+their own words, in wiki/me/about.md.
 Show Compass direction and delegation in three lines before prioritizing.
 
 ## 3. A real first sweep
@@ -210,7 +213,7 @@ block, without sending the person to a terminal:
 - **/meeting**: prepares a meeting beforehand and ingests the notes afterwards.
 Rituals run only when the person asks: by the command or by name together with InHouseOS, for
 example “run the InHouseOS daily brief”. A greeting alone (“good morning”) is just a greeting.
-Close the first brief with the tracker board link (section 6).
+Close the first brief with the package routine offer (section 6) and the tracker board link (section 7).
 The bomdia **Adjust the brief** questions end the message, after the link: they are the
 last thing the person reads.
 
@@ -224,7 +227,13 @@ only when the admin executes the action and approves the list of recipients.
 
 Shortcuts are optional: every ritual starts by name.
 
-## 6. Tracker link
+## 6. Package routine
+
+Once, at the end of the first brief: offer, in one line, to schedule the routine that has the package ready
+before they arrive. On yes, follow `agendar-pacote.md` (in `docs` or `docs_to_fetch`); on "not now",
+`os_tips(not_now="agendar-pacote")`. Package time: {{package_time}}; with "off", skip this section.
+
+## 7. Tracker link
 
 Tracker board in the browser: {{tracker_board}}
 With an address, give this link at the end of the first brief, even if the setup stays

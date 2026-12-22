@@ -75,6 +75,8 @@ Without a source, do not present it as fact.
 ## 3. Present and wait
 
 Read the current Compass and order proposals by its criteria before presenting them.
+For each item drawn from a source, link to it inline or name the source (`brain.md` → Source links).
+Cite existing tracker items in the format from `tracker.md` → Cited items include their title.
 
 - **Close**: actions with evidence of a reply, citing the message that resolves it (`evidence`).
 - **Open**: new actions and commitments with `tracker_create_action` fields: short title,
@@ -102,7 +104,7 @@ Only what was approved, after `armadilhas.md`:
 
 1. `raw/<fonte>/AAAA-MM-DD-<slug>.md` with a copy of each new thread or email.
 2. Tracker: `tracker_create_action` (with the approved title and `context`), `tracker_close_action`,
-   `tracker_bump_action`, `tracker_create_decision` (cite `D-NNNN` on the originating page).
+   `tracker_bump_action`, `tracker_create_decision` (cite the decision in the same format on the originating page).
    Without the tracker: `## Para o tracker` in today’s `wiki/daily/`.
 3. Each proposed item approved, changed or cut: `tracker_create_suggestion` and
    `tracker_suggestion_outcome` (followed, deviated, ignored).
